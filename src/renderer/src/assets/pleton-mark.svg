@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <title>Pleton</title>
+  <desc>Tres módulos de instancia forman la P; una flecha atraviesa el portal para lanzar el juego.</desc>
+  <rect x="8" y="8" width="496" height="496" rx="112" fill="#101B2D" />
+  <rect x="9.5" y="9.5" width="493" height="493" rx="110.5" stroke="#F4F7FB" stroke-opacity=".08" stroke-width="3" />
+  <path d="M178 74H302C385 74 432 121 432 194C432 267 385 314 302 314H246V388C246 416 224 438 196 438H178C150 438 128 416 128 388V124C128 96 150 74 178 74Z" fill="#F4F7FB" />
+  <path d="M246 145H299C330 145 344 160 344 194C344 228 330 243 299 243H246V145Z" fill="#101B2D" />
+  <path d="M256 163H288L319 194L288 225H256L287 194L256 163Z" fill="#32D2B8" />
+  <path d="M146 350H228M146 398H228" stroke="#101B2D" stroke-width="13" stroke-linecap="square" />
+</svg>

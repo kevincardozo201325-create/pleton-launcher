@@ -1,0 +1,41 @@
+# Dependencies and generated output
+node_modules/
+out/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Installers and release metadata (published as GitHub Release assets)
+*.exe
+*.msi
+*.blockmap
+latest.yml
+
+# Local data, logs, verification artifacts and screenshots
+.impeccable/
+screenshots/
+install.log
+typecheck-node.txt
+*.log
+secrets.bin
+
+# Environment files and certificates
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+*.key
+*.cer
+*.crt
+
+# Internal product notes
+PRODUCT.md
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

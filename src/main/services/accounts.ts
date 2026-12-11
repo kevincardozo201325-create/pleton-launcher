@@ -1,0 +1,358 @@
+import { createHash, randomUUID } from 'crypto'
+import { Authflow, Titles } from 'prismarine-auth'
+import type { DeviceCodeInfo, ShellAccount } from '../../shared/types'
+import { EVT } from '../../shared/ipc'
+import { broadcast } from '../broadcast'
+import { accountsFilePath } from '../paths'
+import { readJson, writeJsonAtomic } from '../util/fs'
+import { AppError, errorMessage } from '../util/errors'
+import { log } from '../util/logger'
+import { clearAuthCache, createAuthCacheFactory, encryptionAvailable } from './encryptedCache'
+import { settingsService } from './settings'
+
+interface AccountsFile {
+  version: number
+  accounts: ShellAccount[]
+}
+
+export interface LaunchSession {
+  name: string
+  uuid: string
+  accessToken: string
+  userType: 'msa' | 'legacy'
+  xuid?: string
+}
+
+const USERNAME_RE = /^[A-Za-z0-9_]{3,16}$/
+
+function offlineUuid(name: string): string {
+  return createHash('md5').update(`OfflinePlayer:${name}`, 'utf8').digest('hex')
+}
+
+class AccountService {
+  private accounts: ShellAccount[] = []
+  private pendingLogin: Promise<ShellAccount> | null = null
+  private activeFlow: Authflow | null = null
+  private cancelRequested = false
+
+  async init(): Promise<void> {
+    const data = await readJson<AccountsFile>(accountsFilePath(), { version: 1, accounts: [] })
+    this.accounts = Array.isArray(data.accounts)
+      ? data.accounts.filter(
+          (account) => account && account.id && account.name && (account.type === 'microsoft' || account.type === 'offline')
+        )
+      : []
+    const activeId = settingsService.get().activeAccountId
+    if (activeId && !this.accounts.some((account) => account.id === activeId)) {
+      await settingsService.setActiveAccount(this.accounts.find((account) => account.type === 'offline')?.id ?? null)
+    }
+    log.info('Accounts loaded', { count: this.accounts.length })
+  }
+
+  private async persist(): Promise<void> {
+    await writeJsonAtomic(accountsFilePath(), { version: 1, accounts: this.accounts })
+  }
+
+  list(): ShellAccount[] {
+    return structuredClone(this.accounts)
+  }
+
+  getActive(): ShellAccount | null {
+    const activeId = settingsService.get().activeAccountId
+    return this.accounts.find((account) => account.id === activeId) ?? null
+  }
+
+  isLoginPending(): boolean {
+    return Boolean(this.pendingLogin)
+  }
+
+  isEncryptionAvailable(): boolean {
+    return encryptionAvailable()
+  }
+
+  private broadcastActive(): void {
+    broadcast(EVT.authState, this.getActive())
+  }
+
+  private async setActiveInternal(id: string | null): Promise<void> {
+    await settingsService.setActiveAccount(id)
+    this.broadcastActive()
+  }
+
+  async addOffline(name: string): Promise<ShellAccount> {
+    const trimmed = name.trim()
+    if (!USERNAME_RE.test(trimmed)) {
+      throw new AppError('INVALID_USERNAME', 'Username must be 3-16 characters using letters, numbers or underscores.')
+    }
+    const existing = this.accounts.find(
+      (account) => account.type === 'offline' && account.name.toLowerCase() === trimmed.toLowerCase()
+    )
+    if (existing) {
+      await this.setActiveInternal(existing.id)
+      return structuredClone(existing)
+    }
+    const account: ShellAccount = {
+      id: `offline_${randomUUID()}`,
+      type: 'offline',
+      name: trimmed,
+      uuid: offlineUuid(trimmed),
+      licensed: false,
+      createdAt: new Date().toISOString(),
+      lastUsedAt: new Date().toISOString()
+    }
+    this.accounts.unshift(account)
+    await this.persist()
+    await this.setActiveInternal(account.id)
+    return structuredClone(account)
+  }
+
+  private makeFlow(
+    onDeviceCode?: (info: DeviceCodeInfo) => void,
+    onUnexpectedDeviceCode?: () => void
+  ): Authflow {
+    const cacheFactory = createAuthCacheFactory()
+    return new Authflow(
+      'microsoft-primary',
+      cacheFactory,
+      { flow: 'live', authTitle: Titles.MinecraftJava, deviceType: 'Win32', deviceVersion: '10.0' },
+      (response) => {
+        if (onUnexpectedDeviceCode) {
+          log.warn('Microsoft refresh token expired during launch')
+          onUnexpectedDeviceCode()
+          return
+        }
+        if (this.cancelRequested) return
+        const info: DeviceCodeInfo = {
+          userCode: response.user_code,
+          verificationUri: response.verification_uri,
+          expiresIn: response.expires_in,
+          message: response.message
+        }
+        onDeviceCode?.(info)
+      }
+    )
+  }
+
+  /**
+   * prismarine-auth retries its device-code flow after an error, which would
+   * otherwise start a fresh code after the user has already cancelled. Guard
+   * the underlying flow so retries fail immediately once cancellation is
+   * requested and the pending login settles instead of polling for 15 minutes.
+   */
+  private installCancellationGuard(flow: Authflow): void {
+    const internals = flow as unknown as {
+      msa?: {
+        polling?: boolean
+        authDeviceCode?: (callback: (response: unknown) => void) => Promise<unknown>
+      }
+    }
+    const msa = internals.msa
+    if (!msa || typeof msa.authDeviceCode !== 'function') return
+    const original = msa.authDeviceCode.bind(msa)
+    msa.authDeviceCode = async (callback) => {
+      if (this.cancelRequested) {
+        throw new AppError('AUTH_CANCELLED', 'Microsoft sign-in was cancelled.')
+      }
+      return original(callback)
+    }
+  }
+
+  async beginMicrosoft(): Promise<ShellAccount> {
+    if (this.pendingLogin) {
+      throw new AppError('AUTH_PENDING', 'A Microsoft sign-in is already in progress.')
+    }
+    this.cancelRequested = false
+    const login = this.performMicrosoftLogin()
+    this.pendingLogin = login
+    try {
+      return await login
+    } finally {
+      this.pendingLogin = null
+      this.activeFlow = null
+    }
+  }
+
+  private async performMicrosoftLogin(): Promise<ShellAccount> {
+    const flow = this.makeFlow((info) => {
+      log.info('Microsoft device code generated')
+      broadcast(EVT.deviceCode, info)
+    })
+    this.installCancellationGuard(flow)
+    this.activeFlow = flow
+    try {
+      const result = await flow.getMinecraftJavaToken({ fetchProfile: true, fetchEntitlements: false })
+      if (this.cancelRequested) throw new AppError('AUTH_CANCELLED', 'Microsoft sign-in was cancelled.')
+      const profile = result.profile
+      if (!profile?.id || !profile?.name) {
+        throw new AppError(
+          'MSA_NO_JAVA',
+          'This Microsoft account does not own Minecraft: Java Edition. A valid Java Edition licence is required.'
+        )
+      }
+      let xuid: string | undefined
+      try {
+        xuid = (await flow.getXboxToken()).userXUID
+      } catch {
+        /* profile is still usable if the XSTS lookup fails */
+      }
+      const existing = this.accounts.find((account) => account.type === 'microsoft' && account.uuid === profile.id)
+      const account: ShellAccount = existing ?? {
+        id: `msa_${profile.id}`,
+        type: 'microsoft',
+        name: profile.name,
+        uuid: profile.id,
+        licensed: true,
+        createdAt: new Date().toISOString()
+      }
+      account.name = profile.name
+      account.uuid = profile.id
+      account.licensed = true
+      account.xuid = xuid ?? account.xuid
+      account.skinUrl = profile.skins?.find((skin) => skin.state === 'ACTIVE')?.url ?? profile.skins?.[0]?.url
+      account.lastUsedAt = new Date().toISOString()
+      if (!existing) this.accounts.unshift(account)
+      // PLETON supports one live Microsoft session at a time.
+      this.accounts = this.accounts.filter(
+        (entry) => entry.type !== 'microsoft' || entry.id === account.id
+      )
+      await this.persist()
+      await this.setActiveInternal(account.id)
+      log.info('Microsoft login completed', { uuid: account.uuid, licensed: true })
+      return structuredClone(account)
+    } catch (error) {
+      if (this.cancelRequested) throw new AppError('AUTH_CANCELLED', 'Microsoft sign-in was cancelled.')
+      if (error instanceof AppError) throw error
+      const message = errorMessage(error)
+      if (/does not own|404|profile/i.test(message)) {
+        throw new AppError(
+          'MSA_NO_JAVA',
+          'This Microsoft account does not have a Minecraft: Java Edition licence, or its profile is unavailable.'
+        )
+      }
+      if (/2148916233/.test(message)) {
+        throw new AppError('MSA_NO_XBOX', 'This Microsoft account has no Xbox profile. Create one at xbox.com and try again.')
+      }
+      if (/2148916235/.test(message)) {
+        throw new AppError('MSA_REGION', 'Xbox Live is not available in this account region.')
+      }
+      if (/2148916238/.test(message)) {
+        throw new AppError('MSA_CHILD', 'This is a child account. An adult must add it to a Microsoft Family group first.')
+      }
+      throw new AppError('MSA_LOGIN_FAILED', message)
+    }
+  }
+
+  async cancelMicrosoft(): Promise<void> {
+    this.cancelRequested = true
+    const flow = this.activeFlow
+    if (flow) {
+      try {
+        const msa = (flow as unknown as { msa?: { polling?: boolean } }).msa
+        if (msa) msa.polling = false
+      } catch {
+        /* best effort */
+      }
+    }
+  }
+
+  async setActive(id: string): Promise<ShellAccount> {
+    const account = this.accounts.find((entry) => entry.id === id)
+    if (!account) throw new AppError('ACCOUNT_NOT_FOUND', 'Account not found.')
+    account.lastUsedAt = new Date().toISOString()
+    await this.persist()
+    await this.setActiveInternal(account.id)
+    return structuredClone(account)
+  }
+
+  async logout(): Promise<void> {
+    await clearAuthCache()
+    this.accounts = this.accounts.filter((account) => account.type !== 'microsoft')
+    await this.persist()
+    const offline = this.accounts.find((account) => account.type === 'offline')
+    await this.setActiveInternal(offline?.id ?? null)
+    log.info('Microsoft session closed')
+  }
+
+  async remove(id: string): Promise<void> {
+    const account = this.accounts.find((entry) => entry.id === id)
+    if (!account) return
+    if (account.type === 'microsoft') {
+      await clearAuthCache()
+      this.accounts = this.accounts.filter((entry) => entry.type !== 'microsoft')
+    } else {
+      this.accounts = this.accounts.filter((entry) => entry.id !== id)
+    }
+    await this.persist()
+    if (settingsService.get().activeAccountId === id) {
+      const next = this.accounts.find((entry) => entry.type === 'offline') ?? this.accounts[0]
+      await this.setActiveInternal(next?.id ?? null)
+    } else {
+      this.broadcastActive()
+    }
+  }
+
+  async getLaunchSession(): Promise<LaunchSession> {
+    const active = this.getActive()
+    if (!active) {
+      throw new AppError('NO_ACCOUNT', 'Select an account before launching Minecraft.')
+    }
+    if (active.type === 'offline') {
+      return {
+        name: active.name,
+        uuid: active.uuid ?? offlineUuid(active.name),
+        accessToken: randomUUID().replace(/-/g, ''),
+        userType: 'legacy'
+      }
+    }
+
+    let rejectNeedsLogin: ((error: Error) => void) | null = null
+    const needsLogin = new Promise<never>((_, reject) => {
+      rejectNeedsLogin = reject
+    })
+    let flowRef: Authflow | null = null
+    const flow = this.makeFlow(undefined, () => {
+      rejectNeedsLogin?.(
+        new AppError('MSA_SESSION_EXPIRED', 'The Microsoft session has expired. Sign in again to continue.')
+      )
+      try {
+        const msa = (flowRef as unknown as { msa?: { polling?: boolean } } | null)?.msa
+        if (msa) msa.polling = false
+      } catch {
+        /* best effort */
+      }
+    })
+    flowRef = flow
+    const tokenPromise = flow.getMinecraftJavaToken({ fetchProfile: true, fetchEntitlements: false })
+    tokenPromise.catch(() => undefined)
+    try {
+      const result = await Promise.race([tokenPromise, needsLogin])
+      if (!result.profile?.id || !result.profile?.name) {
+        throw new AppError('MSA_NO_JAVA', 'This account no longer has access to Minecraft: Java Edition.')
+      }
+      let xuid = active.xuid
+      try {
+        const xbox = await flow.getXboxToken()
+        if (xbox?.userXUID) xuid = xbox.userXUID
+      } catch {
+        /* the Java token is enough to launch; XUID is optional */
+      }
+      return {
+        name: result.profile.name,
+        uuid: result.profile.id,
+        accessToken: result.token,
+        userType: 'msa',
+        xuid
+      }
+    } catch (error) {
+      if (error instanceof AppError) throw error
+      throw new AppError('MSA_SESSION_EXPIRED', `Microsoft session could not be refreshed: ${errorMessage(error)}`)
+    }
+  }
+
+  dispose(): void {
+    this.cancelRequested = true
+  }
+}
+
+export const accountService = new AccountService()
+export { offlineUuid, USERNAME_RE }

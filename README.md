@@ -1,0 +1,84 @@
+# PLETON
+
+Launcher de Minecraft Java y Bedrock para Windows, construido con Electron, React y TypeScript.
+
+## Descarga
+
+Los instaladores se publican en la sección **Releases** de este repositorio. El archivo para Windows es `PLETON-Setup-<versión>.exe`.
+
+- Instalación por usuario en `%LOCALAPPDATA%\Programs\PLETON`.
+- Crea accesos directos en el escritorio y en el menú Inicio.
+- No requiere permisos de administrador para la instalación normal.
+
+El instalador no está firmado digitalmente. Windows SmartScreen puede mostrar una advertencia hasta que el proyecto cuente con un certificado de code signing.
+
+## Funciones
+
+- Minecraft Java Edition y Bedrock Edition.
+- Instancias independientes con versión, cargador, memoria, argumentos JVM y resolución propios.
+- Creación, duplicado, importación, edición y eliminación de instancias.
+- Mods, modpacks, resource packs, shader packs, datapacks y mundos por instancia.
+- Importación de instancias de otros launchers compatibles.
+- Modrinth disponible sin configuración.
+- CurseForge con una API key personal gratuita; PLETON la guarda cifrada con `safeStorage`.
+- Cuentas de Microsoft mediante el flujo oficial de código de dispositivo y perfiles sin conexión.
+- Gestión de runtimes de Java y detección del Java instalado en el sistema.
+- Descargas con pausa, reanudación y cancelación.
+- Actualizaciones configurables mediante un canal genérico con `latest.yml`.
+- Interfaz en Español e Inglés.
+
+Bedrock requiere una copia instalada desde Microsoft Store. La disponibilidad de contenido de Bedrock depende de CurseForge y de la API key configurada.
+
+## Datos y privacidad
+
+PLETON guarda los datos del launcher en el equipo del usuario:
+
+- Datos e instancias: `%APPDATA%\PLETON\data`
+- Ajustes: `%APPDATA%\pleton\settings.json`
+- Registros: `%APPDATA%\pleton\logs\pleton.log`
+
+La carpeta de datos se puede cambiar desde **Ajustes → Almacenamiento**.
+
+Este repositorio no incluye cuentas, tokens, API keys, capturas, registros ni datos locales de ningún usuario. Las claves de CurseForge y las sesiones de Microsoft se almacenan cifradas en el equipo y nunca forman parte del código fuente ni de los archivos publicados.
+
+## Desarrollo
+
+Requisitos: Windows 10/11 x64, Node.js 22 o superior y npm.
+
+```powershell
+npm ci
+npm run dev
+npm run typecheck
+npm run build
+npm run dist:win
+```
+
+`npm run dist:win` genera el instalador NSIS y los metadatos de actualización en `dist/`. Esa carpeta y los binarios no se versionan en Git; se adjuntan a una release.
+
+### Estructura
+
+- `src/main`: proceso principal de Electron, servicios y acceso al sistema.
+- `src/preload`: puente de IPC seguro.
+- `src/renderer`: interfaz React.
+- `src/shared`: contratos y tipos compartidos.
+- `build`: iconos y recursos del instalador.
+
+### Publicar una versión
+
+1. Actualiza la versión en `package.json`.
+2. Ejecuta `npm run dist:win`.
+3. Crea una release de GitHub con la etiqueta `v<versión>`.
+4. Adjunta `dist/PLETON-Setup-<versión>.exe`, `dist/latest.yml` y el archivo `.blockmap` correspondiente.
+5. No subas datos locales, capturas con información personal ni archivos de configuración del equipo.
+
+## Aviso legal
+
+PLETON es un proyecto independiente y no está afiliado a Mojang Studios, Microsoft, Modrinth ni CurseForge. Minecraft es una marca de Mojang Studios. Cada usuario debe disponer de una copia legítima del juego y respetar los términos de los servicios que utilice.
+
+## Licencia
+
+MIT. Consulta [LICENSE](LICENSE).
+
+## English
+
+PLETON is a Windows launcher for Minecraft Java and Bedrock built with Electron, React and TypeScript. Windows installers are available under **Releases**. The project does not include user accounts, API keys, local data, logs or personal screenshots. See the sections above for build instructions, data locations and license details.
