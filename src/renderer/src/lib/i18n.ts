@@ -887,7 +887,7 @@ const es = {
     loggedOut: 'Sesión de Microsoft cerrada',
     loginTitle: 'Inicia sesión en Microsoft',
     loginBody:
-      'Abre la página de Microsoft, introduce el código y vuelve a PLETON.',
+      'Abrimos la página de Microsoft en tu navegador. Inicia sesión y vuelve a PLETON; no necesitas copiar ningún código.',
     loginWaiting: 'Esperando a que completes el inicio de sesión…',
     openPage: 'Abrir página de inicio de sesión',
     deviceCode: 'Código',
@@ -1850,7 +1850,8 @@ const en: typeof es = {
     logoutBody: 'Stored tokens and the Microsoft account will be removed from PLETON.',
     loggedOut: 'Signed out of Microsoft',
     loginTitle: 'Sign in to Microsoft',
-    loginBody: 'Open the Microsoft page, enter the code and come back to PLETON.',
+    loginBody:
+      'We opened the Microsoft page in your browser. Sign in and come back to PLETON; you do not need to copy any code.',
     loginWaiting: 'Waiting for you to finish signing in…',
     openPage: 'Open sign-in page',
     deviceCode: 'Code',

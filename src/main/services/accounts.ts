@@ -1,6 +1,8 @@
 import { createHash, randomUUID } from 'crypto'
+import { shell } from 'electron'
 import { Authflow, Titles } from 'prismarine-auth'
 import type { DeviceCodeInfo, ShellAccount } from '../../shared/types'
+import { microsoftLoginUrl } from '../../shared/auth'
 import { EVT } from '../../shared/ipc'
 import { broadcast } from '../broadcast'
 import { accountsFilePath } from '../paths'
@@ -129,6 +131,11 @@ class AccountService {
           message: response.message
         }
         onDeviceCode?.(info)
+        // Open Microsoft's sign-in page with the code prefilled so the user
+        // never has to copy a device code manually.
+        void shell.openExternal(microsoftLoginUrl(info)).catch((error) => {
+          log.warn('Could not open the Microsoft sign-in page', { error: errorMessage(error) })
+        })
       }
     )
   }
@@ -162,7 +169,16 @@ class AccountService {
       throw new AppError('AUTH_PENDING', 'A Microsoft sign-in is already in progress.')
     }
     this.cancelRequested = false
-    const login = this.performMicrosoftLogin()
+    const hasMicrosoftAccount = this.accounts.some((account) => account.type === 'microsoft')
+    const login = (async () => {
+      if (!hasMicrosoftAccount) {
+        // Cached Microsoft/Xbox tokens from a removed session can make the
+        // next sign-in fail with a raw 403 before a device code is issued.
+        log.info('Starting Microsoft sign-in with a clean token cache')
+        await clearAuthCache()
+      }
+      return this.performMicrosoftLogin()
+    })()
     this.pendingLogin = login
     try {
       return await login

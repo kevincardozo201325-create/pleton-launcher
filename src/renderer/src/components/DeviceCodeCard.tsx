@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Check, Copy, ExternalLink, X } from 'lucide-react'
+import { ExternalLink, X } from 'lucide-react'
 import type { DeviceCodeInfo } from '@shared/types'
+import { microsoftLoginUrl } from '@shared/auth'
 import { useT } from '../lib/useT'
 
 interface DeviceCodeCardProps {
@@ -10,7 +11,6 @@ interface DeviceCodeCardProps {
 
 export function DeviceCodeCard({ info, onCancel }: DeviceCodeCardProps) {
   const t = useT()
-  const [copied, setCopied] = useState(false)
   const [remaining, setRemaining] = useState(info.expiresIn)
 
   useEffect(() => {
@@ -22,26 +22,6 @@ export function DeviceCodeCard({ info, onCancel }: DeviceCodeCardProps) {
     return () => window.clearInterval(timer)
   }, [info])
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(info.userCode)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1800)
-    } catch {
-      const area = document.createElement('textarea')
-      area.value = info.userCode
-      document.body.appendChild(area)
-      area.select()
-      try {
-        document.execCommand('copy')
-        setCopied(true)
-        window.setTimeout(() => setCopied(false), 1800)
-      } finally {
-        area.remove()
-      }
-    }
-  }
-
   const minutes = Math.floor(remaining / 60)
   const seconds = remaining % 60
 
@@ -49,13 +29,11 @@ export function DeviceCodeCard({ info, onCancel }: DeviceCodeCardProps) {
     <div className="device-code">
       <div className="device-code-head">
         <div>
-          <div className="device-code-label">{t('account.deviceCode')}</div>
-          <div className="device-code-value mono">{info.userCode}</div>
+          <div className="device-code-label">{t('account.loginTitle')}</div>
+          <p className="hint" style={{ marginTop: 4 }}>
+            {t('account.loginBody')}
+          </p>
         </div>
-        <button type="button" className="btn btn-secondary btn-sm" onClick={() => void copy()}>
-          {copied ? <Check size={13} /> : <Copy size={13} />}
-          {copied ? t('account.codeCopied') : t('account.copyCode')}
-        </button>
       </div>
       <div className="device-code-meta">
         <span>
@@ -73,7 +51,7 @@ export function DeviceCodeCard({ info, onCancel }: DeviceCodeCardProps) {
       <button
         type="button"
         className="btn btn-primary btn-sm"
-        onClick={() => void window.pleton.shell.openExternal(info.verificationUri)}
+        onClick={() => void window.pleton.shell.openExternal(microsoftLoginUrl(info))}
       >
         <ExternalLink size={13} />
         {t('account.openPage')}
