@@ -8,6 +8,7 @@ import { friendlyError } from '../lib/errors'
 import { formatPlaytime, timeAgo } from '../lib/format'
 import { loaderShortLabel, isFavorite } from '../lib/content'
 import { ContentCard } from '../components/ContentCard'
+import { KrillionCard } from '../components/KrillionCard'
 import { MinecraftNewsSection } from '../components/MinecraftNewsSection'
 
 export function HomePage() {
@@ -193,6 +194,8 @@ export function HomePage() {
           <div><span>{t('home.contentInstalled')}</span><strong>{detailsLoading && !content ? t('common.loading') : detailsError && !content ? t('home.statusUnavailable') : itemCount ?? 0}</strong></div>
         </section>
       ) : null}
+
+      <KrillionCard />
 
       <MinecraftNewsSection collapsible={false} />
 

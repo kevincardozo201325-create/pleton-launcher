@@ -444,6 +444,44 @@ export interface NewsItem {
   editionTags: string[]
 }
 
+export type KrillionRarity = 'common' | 'uncommon' | 'rare' | 'deepCut' | 'krillion'
+
+export interface KrillionAnswer {
+  answer: string | null
+  skipped: boolean
+  points: number
+  rarity: KrillionRarity | null
+}
+
+export interface KrillionPrompt {
+  id: string
+  category: string
+  prompt: string
+  answer: KrillionAnswer | null
+}
+
+export interface KrillionGame {
+  date: string
+  prompts: KrillionPrompt[]
+  answeredCount: number
+  totalPoints: number
+  maxPoints: number
+  completed: boolean
+  completedAt: string | null
+  currentStreak: number
+  longestStreak: number
+  nextResetAt: number
+}
+
+export type KrillionReason = 'unknown' | 'already-answered' | 'empty' | 'invalid'
+
+export interface KrillionActionResult {
+  accepted: boolean
+  reason?: KrillionReason
+  answer?: KrillionAnswer
+  game: KrillionGame
+}
+
 export interface UpdateStatus {
   state: 'idle' | 'checking' | 'available' | 'not-available' | 'downloading' | 'downloaded' | 'error' | 'unconfigured'
   version?: string

@@ -3679,6 +3679,180 @@ kbd {
 .minecraft-news-disclosure summary span { color: var(--muted); font-weight: 400; }
 .minecraft-news-content { padding: 0 0 20px; }
 
+/* ---------- Home: daily Minecraft Krillion ---------- */
+.krillion-section {
+  position: relative;
+  margin-top: 22px;
+  border: 1px solid var(--border-strong);
+  background:
+    linear-gradient(180deg, rgba(105, 172, 74, 0.09), transparent 150px),
+    var(--panel);
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+}
+.krillion-section::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 5px;
+  background: repeating-linear-gradient(90deg, #4f8a36 0 18px, #68ad48 18px 36px, #3c6c2a 36px 54px);
+}
+.krillion-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 21px 20px 15px;
+  border-bottom: 1px solid var(--border);
+}
+.krillion-heading { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+.krillion-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  color: #d2f4b8;
+  background: linear-gradient(135deg, #2d5b25, #4b8c3a);
+  border: 2px solid #0d1a0c;
+  box-shadow: 3px 3px 0 #000;
+}
+.krillion-heading-copy { min-width: 0; }
+.krillion-heading-copy h2 {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-size: 21px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.krillion-subtitle { max-width: 64ch; margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.krillion-stats { display: flex; flex: none; gap: 9px; }
+.krillion-stat {
+  min-width: 148px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.16);
+}
+.krillion-stat > span { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 10.5px; white-space: nowrap; }
+.krillion-stat > span svg { color: #8bd35e; }
+.krillion-stat strong { font-family: var(--font-display); font-size: 15px; line-height: 1.2; }
+.krillion-stat small { color: var(--faint); font-size: 10px; line-height: 1.35; }
+.krillion-progress-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.13);
+}
+.krillion-progress { display: flex; flex: 1; gap: 5px; max-width: 430px; }
+.krillion-progress-block {
+  flex: 1;
+  height: 8px;
+  min-width: 12px;
+  background: var(--panel-3);
+  border: 1px solid var(--border);
+  transition: background 0.15s, border-color 0.15s;
+}
+.krillion-progress-block.current { border-color: #8bd35e; box-shadow: 0 0 0 1px rgba(139, 211, 94, 0.22); }
+.krillion-progress-block.done { background: #5f9d42; border-color: #83c55d; }
+.krillion-progress-block.done.skipped { background: var(--panel-3); border-color: var(--border-strong); }
+.krillion-answered-count { color: var(--faint); font-size: 10.5px; white-space: nowrap; }
+.krillion-body { padding: 16px 20px 20px; }
+.krillion-prompt-card { padding: 16px; border: 1px solid var(--border); background: rgba(0, 0, 0, 0.14); }
+.krillion-prompt-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.krillion-question-number { color: #a8d98b; font-size: 10.5px; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; }
+.krillion-category { padding: 4px 8px; border: 1px solid rgba(139, 211, 94, 0.24); background: rgba(139, 211, 94, 0.08); color: #b8e69c; font-size: 10px; white-space: nowrap; }
+.krillion-prompt { margin: 11px 0 14px; font-family: var(--font-display); font-size: clamp(18px, 2.2vw, 24px); line-height: 1.25; letter-spacing: -0.015em; overflow-wrap: anywhere; }
+.krillion-form { display: flex; gap: 8px; }
+.krillion-input { height: 44px; font-size: 14px; }
+.krillion-submit { flex: none; min-width: 132px; }
+.krillion-notice { margin: 8px 0 0; }
+.krillion-prompt-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.krillion-prompt-footer .hint { margin: 0; }
+.krillion-rarity-ladder { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 13px; padding-top: 12px; border-top: 1px dashed var(--border); }
+.krillion-rarity {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.rarity-common { color: #b6c3bf; background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.08); }
+.rarity-uncommon { color: #98d98f; background: rgba(111, 200, 96, 0.11); border-color: rgba(111, 200, 96, 0.2); }
+.rarity-rare { color: #8fc8ff; background: rgba(90, 160, 255, 0.12); border-color: rgba(90, 160, 255, 0.22); }
+.rarity-deepCut { color: #d7a8ff; background: rgba(178, 112, 255, 0.12); border-color: rgba(178, 112, 255, 0.22); }
+.rarity-krillion { color: #ffd77a; background: rgba(255, 190, 70, 0.12); border-color: rgba(255, 190, 70, 0.25); }
+.krillion-privacy { margin: 10px 0 0; color: var(--faint); font-size: 10px; line-height: 1.4; }
+.krillion-feedback {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid rgba(139, 211, 94, 0.25);
+  background: linear-gradient(90deg, rgba(100, 180, 70, 0.09), rgba(100, 180, 70, 0.02));
+}
+.krillion-feedback.skipped { border-color: var(--border); background: rgba(255, 255, 255, 0.03); }
+.krillion-feedback-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(139, 211, 94, 0.2);
+  background: rgba(139, 211, 94, 0.12);
+  color: #a8e27e;
+}
+.krillion-feedback.skipped .krillion-feedback-icon { border-color: var(--border); background: rgba(255, 255, 255, 0.05); color: var(--muted); }
+.krillion-feedback-copy { flex: 1; min-width: 0; }
+.krillion-feedback-kicker { margin: 0; color: var(--muted); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+.krillion-feedback-answer { margin: 3px 0 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.krillion-feedback-meta { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.krillion-feedback-meta strong { color: #a8e27e; font-size: 12px; }
+.krillion-feedback > .btn { flex: none; }
+.krillion-result { display: flex; flex-direction: column; gap: 0; }
+.krillion-result-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid rgba(139, 211, 94, 0.2);
+  background: linear-gradient(135deg, rgba(111, 180, 70, 0.08), transparent 60%);
+}
+.krillion-result-badge { display: inline-flex; align-items: center; gap: 6px; color: #a8e27e; font-size: 10.5px; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; }
+.krillion-final-score { display: flex; align-items: baseline; gap: 8px; }
+.krillion-final-score strong { color: #d8f7c4; font-family: var(--font-display); font-size: 42px; line-height: 1; }
+.krillion-final-score span { color: var(--muted); font-size: 14px; }
+.krillion-rank-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.krillion-rank-row > span:last-child { color: var(--faint); font-size: 11px; }
+.krillion-comeback { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+.krillion-breakdown { margin-top: 14px; }
+.krillion-breakdown h3 { margin: 0 0 8px; color: var(--muted); font-size: 11px; letter-spacing: 0.07em; text-transform: uppercase; }
+.krillion-breakdown-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) minmax(120px, 0.8fr) 50px; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--border); }
+.krillion-breakdown-num { color: var(--faint); font-size: 11px; }
+.krillion-breakdown-prompt { min-width: 0; }
+.krillion-breakdown-prompt strong { display: block; font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.krillion-breakdown-prompt small { display: block; margin-top: 2px; color: var(--faint); font-size: 10px; }
+.krillion-breakdown-answer { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.krillion-breakdown-points { display: flex; align-items: baseline; justify-content: flex-end; gap: 3px; }
+.krillion-breakdown-points strong { font-family: var(--font-display); font-size: 15px; }
+.krillion-breakdown-points small { color: var(--faint); font-size: 9px; text-transform: uppercase; }
+.krillion-result-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); color: var(--faint); font-size: 10.5px; }
+.krillion-result-footer > span { display: inline-flex; align-items: center; gap: 5px; }
+.krillion-result-footer .krillion-privacy { margin: 0 0 0 auto; }
+.krillion-loading { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 140px; color: var(--muted); font-size: 12px; }
+.krillion-loading-error { flex-direction: column; }
+.krillion-loading-error p { margin: 0; }
+
 /* ---------- Responsive ---------- */
 @media (max-width: 1280px) {
   .project-layout {
@@ -4078,4 +4252,33 @@ kbd {
   height: 100%;
   object-fit: cover;
   border-radius: 9px;
+}
+
+/* ---------- Home Krillion: responsive ---------- */
+@media (max-width: 1180px) {
+  .krillion-header { flex-direction: column; }
+  .krillion-stats { width: 100%; }
+  .krillion-stat { flex: 1; min-width: 0; }
+  .krillion-form { flex-direction: column; }
+  .krillion-submit { width: 100%; }
+}
+
+@media (max-width: 760px) {
+  .krillion-stats { flex-direction: column; }
+  .krillion-progress-wrap { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .krillion-progress { width: 100%; max-width: none; }
+  .krillion-prompt-footer { flex-direction: column; align-items: flex-start; }
+  .krillion-feedback { flex-wrap: wrap; }
+  .krillion-feedback > .btn { width: 100%; }
+  .krillion-breakdown-row {
+    grid-template-columns: 20px minmax(0, 1fr) 44px;
+    grid-template-areas:
+      "num prompt points"
+      ". answer answer";
+  }
+  .krillion-breakdown-num { grid-area: num; }
+  .krillion-breakdown-prompt { grid-area: prompt; }
+  .krillion-breakdown-answer { grid-area: answer; font-size: 11px; }
+  .krillion-breakdown-points { grid-area: points; }
+  .krillion-result-footer .krillion-privacy { margin-left: 0; }
 }

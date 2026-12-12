@@ -68,6 +68,7 @@ import {
 } from './services/content'
 import { modsService } from './services/mods'
 import { getNews } from './services/news'
+import { krillionService } from './services/krillion'
 import { updateService } from './services/updater'
 
 const MICROSOFT_CLIENT_ID = '00000000402b5328'
@@ -605,6 +606,10 @@ function registerIpc(): void {
   handle(IPC.downloadsClearHistory, () => downloadManager.clearHistory())
 
   handle(IPC.newsList, (force?: boolean) => getNews(Boolean(force)))
+
+  handle(IPC.krillionGet, () => krillionService.get())
+  handle(IPC.krillionSubmit, (promptId: string, answer: string) => krillionService.submit(promptId, answer))
+  handle(IPC.krillionSkip, (promptId: string) => krillionService.skip(promptId))
 }
 
 async function bootstrap(): Promise<void> {
@@ -625,6 +630,7 @@ async function bootstrap(): Promise<void> {
   await hardenSensitiveStorage()
   await settingsService.init()
   await accountService.init()
+  await krillionService.init()
   await downloadManager.init(settingsService.get().downloads.concurrency)
   registerIpc()
   createWindow()

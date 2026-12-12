@@ -30,6 +30,8 @@ import type {
   JavaEnvironment,
   JavaListResult,
   JavaRuntimeInfo,
+  KrillionActionResult,
+  KrillionGame,
   LoaderKind,
   LoaderVersionInfo,
   LogPreview,
@@ -207,6 +209,12 @@ const api: PletonApi = {
   },
   news: {
     list: (force?: boolean) => invoke<NewsItem[]>(IPC.newsList, force)
+  },
+  krillion: {
+    get: () => invoke<KrillionGame>(IPC.krillionGet),
+    submit: (promptId: string, answer: string) =>
+      invoke<KrillionActionResult>(IPC.krillionSubmit, promptId, answer),
+    skip: (promptId: string) => invoke<KrillionActionResult>(IPC.krillionSkip, promptId)
   },
   events: {
     onDownloads: (callback: (items: DownloadItem[]) => void) => on(EVT.downloads, callback),

@@ -27,6 +27,8 @@ import type {
   JavaEnvironment,
   JavaListResult,
   JavaRuntimeInfo,
+  KrillionActionResult,
+  KrillionGame,
   LoaderKind,
   LoaderVersionInfo,
   LogPreview,
@@ -139,7 +141,11 @@ export const IPC = {
   downloadsRetry: 'pleton:downloads:retry',
   downloadsClearHistory: 'pleton:downloads:clear-history',
 
-  newsList: 'pleton:news:list'
+  newsList: 'pleton:news:list',
+
+  krillionGet: 'pleton:krillion:get',
+  krillionSubmit: 'pleton:krillion:submit',
+  krillionSkip: 'pleton:krillion:skip'
 } as const
 
 export const EVT = {
@@ -270,6 +276,11 @@ export interface PletonApi {
   }
   news: {
     list(force?: boolean): Promise<NewsItem[]>
+  }
+  krillion: {
+    get(): Promise<KrillionGame>
+    submit(promptId: string, answer: string): Promise<KrillionActionResult>
+    skip(promptId: string): Promise<KrillionActionResult>
   }
   events: {
     onDownloads(callback: (items: DownloadItem[]) => void): () => void
