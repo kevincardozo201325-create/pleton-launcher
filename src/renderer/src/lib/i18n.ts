@@ -907,7 +907,9 @@ const es = {
     noMicrosoft: 'Sin cuenta Microsoft',
     manageHint: 'La cuenta activa se usa al iniciar Minecraft Java.',
     encryptionWarning:
-      'El cifrado de Windows no está disponible; la sesión de Microsoft no podrá guardarse de forma segura en este equipo.'
+      'El cifrado de Windows no está disponible; la sesión de Microsoft no podrá guardarse de forma segura en este equipo.',
+    securityNote:
+      'Tu contraseña de Microsoft nunca se guarda en PLETON. Solo se guardan tokens de sesión cifrados con la protección del sistema.'
   },
   game: {
     running: 'En juego',
@@ -1871,7 +1873,9 @@ const en: typeof es = {
     noMicrosoft: 'No Microsoft account',
     manageHint: 'The active account is used when launching Minecraft Java.',
     encryptionWarning:
-      'Windows encryption is unavailable; the Microsoft session cannot be stored securely on this PC.'
+      'Windows encryption is unavailable; the Microsoft session cannot be stored securely on this PC.',
+    securityNote:
+      'Your Microsoft password is never stored in PLETON. Only session tokens encrypted with your system protection are stored.'
   },
   game: {
     running: 'In game',

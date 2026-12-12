@@ -9,7 +9,8 @@ import { accountsFilePath } from '../paths'
 import { readJson, writeJsonAtomic } from '../util/fs'
 import { AppError, errorMessage } from '../util/errors'
 import { log } from '../util/logger'
-import { clearAuthCache, createAuthCacheFactory, encryptionAvailable } from './encryptedCache'
+import { clearAuthCache, createAuthCacheFactory } from './encryptedCache'
+import { encryptionAvailable, restrictPathPermissions } from '../util/secureStorage'
 import { settingsService } from './settings'
 
 interface AccountsFile {
@@ -17,6 +18,7 @@ interface AccountsFile {
   accounts: ShellAccount[]
 }
 
+/** Main-process only: contains a short-lived Minecraft access token. Never send this over IPC. */
 export interface LaunchSession {
   name: string
   uuid: string
@@ -48,11 +50,16 @@ class AccountService {
     if (activeId && !this.accounts.some((account) => account.id === activeId)) {
       await settingsService.setActiveAccount(this.accounts.find((account) => account.type === 'offline')?.id ?? null)
     }
+    // Do not keep tokens for an account that is no longer in the account list.
+    if (!this.accounts.some((account) => account.type === 'microsoft')) {
+      await clearAuthCache()
+    }
     log.info('Accounts loaded', { count: this.accounts.length })
   }
 
   private async persist(): Promise<void> {
     await writeJsonAtomic(accountsFilePath(), { version: 1, accounts: this.accounts })
+    await restrictPathPermissions(accountsFilePath(), false)
   }
 
   list(): ShellAccount[] {

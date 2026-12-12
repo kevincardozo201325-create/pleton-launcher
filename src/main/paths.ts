@@ -69,6 +69,10 @@ export function settingsFilePath(): string {
   return join(configDir(), 'settings.json')
 }
 
+export function secretsFilePath(): string {
+  return join(configDir(), 'secrets.bin')
+}
+
 export function trashRoot(dataRoot: string): string {
   return join(dataRoot, 'trash')
 }

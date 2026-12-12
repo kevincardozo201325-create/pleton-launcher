@@ -41,6 +41,14 @@ La carpeta de datos se puede cambiar desde **Ajustes → Almacenamiento**.
 
 Este repositorio no incluye cuentas, tokens, API keys, capturas, registros ni datos locales de ningún usuario. Las claves de CurseForge y las sesiones de Microsoft se almacenan cifradas en el equipo y nunca forman parte del código fuente ni de los archivos publicados.
 
+### Seguridad de las cuentas
+
+- La contraseña de Microsoft nunca pasa por PLETON: el inicio de sesión ocurre en el navegador, en el sitio de Microsoft.
+- PLETON solo guarda tokens de sesión OAuth. En Windows se cifran con DPAPI mediante `safeStorage`; si el cifrado seguro del sistema no está disponible, la sesión se mantiene únicamente en memoria.
+- Al cerrar sesión se eliminan los tokens, y al iniciar con una cuenta sin conexión se limpia cualquier caché de Microsoft huérfana.
+- La carpeta de configuración se restringe al usuario actual y a las cuentas administrativas del sistema. Esto protege frente a otras cuentas locales, pero no frente a un proceso malicioso que ya se ejecute con la misma cuenta de Windows.
+- Minecraft Java recibe un token de acceso temporal en sus argumentos de inicio; es un requisito del juego y no es la contraseña de Microsoft.
+
 ## Desarrollo
 
 Requisitos: Windows 10/11 x64, Node.js 22 o superior y npm.

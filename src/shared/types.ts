@@ -19,6 +19,11 @@ export type ContentKind =
 
 export type AccountType = 'microsoft' | 'offline'
 
+/**
+ * Account metadata only. This object is persisted as plain JSON and sent to the
+ * renderer, so never add Microsoft passwords, OAuth tokens or refresh tokens.
+ * Session tokens stay in the encrypted cache and in the main process only.
+ */
 export interface ShellAccount {
   id: string
   type: AccountType

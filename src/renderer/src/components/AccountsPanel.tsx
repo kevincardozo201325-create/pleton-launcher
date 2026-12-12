@@ -138,6 +138,11 @@ export function AccountsPanel() {
           <ShieldOff size={16} />
           <span>{t('account.encryptionWarning')}</span>
         </div>
+      ) : microsoft?.encryptionAvailable ? (
+        <div className="notice">
+          <ShieldCheck size={16} />
+          <span>{t('account.securityNote')}</span>
+        </div>
       ) : null}
 
       <div className="stack" style={{ gap: 8 }}>

@@ -1,23 +1,13 @@
 /* OS-encrypted secret storage (CurseForge API key) using Electron safeStorage. */
 import { safeStorage } from 'electron'
 import { readFile } from 'fs/promises'
-import { join } from 'path'
-import { configDir } from '../paths'
+import { secretsFilePath } from '../paths'
 import { pathExists, writeFileAtomic } from '../util/fs'
+import { encryptionAvailable, restrictPathPermissions } from '../util/secureStorage'
 import { log } from '../util/logger'
-
-const secretsPath = (): string => join(configDir(), 'secrets.bin')
 
 let cache: Record<string, string> | null = null
 let memoryOnly = false
-
-function encryptionAvailable(): boolean {
-  try {
-    return safeStorage.isEncryptionAvailable()
-  } catch {
-    return false
-  }
-}
 
 async function load(): Promise<Record<string, string>> {
   if (cache) return cache
@@ -27,11 +17,11 @@ async function load(): Promise<Record<string, string>> {
     return cache
   }
   try {
-    if (!(await pathExists(secretsPath()))) {
+    if (!(await pathExists(secretsFilePath()))) {
       cache = {}
       return cache
     }
-    const encrypted = await readFile(secretsPath())
+    const encrypted = await readFile(secretsFilePath())
     const parsed = JSON.parse(safeStorage.decryptString(encrypted)) as Record<string, unknown>
     cache = {}
     for (const [key, value] of Object.entries(parsed)) {
@@ -52,7 +42,8 @@ async function persist(): Promise<void> {
     return
   }
   const encrypted = safeStorage.encryptString(JSON.stringify(cache))
-  await writeFileAtomic(secretsPath(), encrypted)
+  await writeFileAtomic(secretsFilePath(), encrypted)
+  await restrictPathPermissions(secretsFilePath(), false)
 }
 
 export async function getSecret(name: string): Promise<string | null> {
@@ -75,7 +66,7 @@ export async function setSecret(name: string, value: string): Promise<void> {
 export async function deleteSecret(name: string): Promise<void> {
   const data = await load()
   delete data[name]
-  if (await pathExists(secretsPath())) await persist()
+  if (await pathExists(secretsFilePath())) await persist()
 }
 
 export function secretsEncryptionAvailable(): boolean {

@@ -21,6 +21,7 @@ import type { FileDialogFilter } from '../shared/ipc'
 import { broadcast } from './broadcast'
 import { initLogger, log, readLogs } from './util/logger'
 import { AppError, errorMessage, toAppError } from './util/errors'
+import { hardenSensitiveStorage } from './util/secureStorage'
 import { settingsService } from './services/settings'
 import { accountService } from './services/accounts'
 import { profileService } from './services/profiles'
@@ -621,6 +622,7 @@ async function bootstrap(): Promise<void> {
     })
   }
   await initLogger()
+  await hardenSensitiveStorage()
   await settingsService.init()
   await accountService.init()
   await downloadManager.init(settingsService.get().downloads.concurrency)

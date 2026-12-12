@@ -3,7 +3,8 @@ import { readFile, rm } from 'fs/promises'
 import { dirname, join } from 'path'
 import type { Cache, CacheFactory } from 'prismarine-auth'
 import { authCacheDir } from '../paths'
-import { ensureDir, writeFileAtomic } from '../util/fs'
+import { ensureDir, pathExists, writeFileAtomic } from '../util/fs'
+import { encryptionAvailable, restrictPathPermissions } from '../util/secureStorage'
 import { log } from '../util/logger'
 
 class EncryptedCache implements Cache {
@@ -28,7 +29,7 @@ class EncryptedCache implements Cache {
     if (this.memoryOnly) return {}
     try {
       const encrypted = await readFile(this.path)
-      if (!safeStorage.isEncryptionAvailable()) return {}
+      if (!encryptionAvailable()) return {}
       const json = safeStorage.decryptString(encrypted)
       const parsed = JSON.parse(json)
       return parsed && typeof parsed === 'object' ? parsed : {}
@@ -57,21 +58,14 @@ class EncryptedCache implements Cache {
   private async persist(value: Record<string, unknown>): Promise<void> {
     this.chain = this.chain
       .then(async () => {
-        if (!safeStorage.isEncryptionAvailable()) return
+        if (!encryptionAvailable()) return
         await ensureDir(dirname(this.path))
         const encrypted = safeStorage.encryptString(JSON.stringify(value))
         await writeFileAtomic(this.path, encrypted)
+        await restrictPathPermissions(this.path, false)
       })
       .catch((error) => log.error('Failed to write encrypted auth cache', error))
     await this.chain
-  }
-}
-
-export function encryptionAvailable(): boolean {
-  try {
-    return safeStorage.isEncryptionAvailable()
-  } catch {
-    return false
   }
 }
 
@@ -83,6 +77,12 @@ export function createAuthCacheFactory(): CacheFactory {
 }
 
 export async function clearAuthCache(): Promise<void> {
-  await rm(authCacheDir(), { recursive: true, force: true }).catch(() => undefined)
-  log.info('Microsoft token cache cleared')
+  const dir = authCacheDir()
+  if (!(await pathExists(dir))) return
+  try {
+    await rm(dir, { recursive: true, force: true })
+    log.info('Microsoft token cache cleared')
+  } catch (error) {
+    log.warn('Could not clear the Microsoft token cache', error)
+  }
 }
