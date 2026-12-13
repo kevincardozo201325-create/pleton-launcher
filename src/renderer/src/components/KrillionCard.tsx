@@ -10,6 +10,7 @@ import type {
 } from '@shared/types'
 import { useLocale, useT } from '../lib/useT'
 import { formatEta, formatNumber } from '../lib/format'
+import { KrillionBackdrop } from './KrillionBackdrop'
 
 interface Feedback {
   prompt: KrillionPrompt
@@ -181,6 +182,7 @@ export function KrillionCard() {
   return (
     <section className="krillion-section" aria-labelledby="krillion-title">
       <div className="krillion-header">
+        <KrillionBackdrop />
         <div className="krillion-heading">
           <div className="krillion-mark" aria-hidden="true"><Gem size={22} /></div>
           <div className="krillion-heading-copy">

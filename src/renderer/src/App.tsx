@@ -36,33 +36,52 @@ function BootScreen({
     <div className="app">
       <TitleBar />
       <div className="boot-screen app-boot">
-        <div className="boot-logo"><PletonMark className="boot-logo-mark" /><span>PLETON</span></div>
-        {error ? (
-          <div className="boot-error">
-            <div className="boot-error-icon">
-              <AlertTriangle size={22} />
+        <div className="boot-stage">
+          {error ? (
+            <div className="boot-error">
+              <div className="boot-error-icon">
+                <AlertTriangle size={22} />
+              </div>
+              <div className="boot-error-title">{t('app.bootErrorTitle')}</div>
+              <p className="boot-error-body">{t('app.bootErrorBody')}</p>
+              <div className="notice danger mono small" style={{ maxWidth: 640 }}>
+                {error}
+              </div>
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={retrying}
+                onClick={onRetry}
+              >
+                <RefreshCw size={14} className={retrying ? 'spin' : undefined} />
+                {t('common.retry')}
+              </button>
             </div>
-            <div className="boot-error-title">{t('app.bootErrorTitle')}</div>
-            <p className="boot-error-body">{t('app.bootErrorBody')}</p>
-            <div className="notice danger mono small" style={{ maxWidth: 640 }}>
-              {error}
-            </div>
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={retrying}
-              onClick={onRetry}
-            >
-              <RefreshCw size={14} className={retrying ? 'spin' : undefined} />
-              {t('common.retry')}
-            </button>
-          </div>
-        ) : (
-          <>
-            <span className="spinner" />
-            <div className="boot-sub">{t('app.loading')}</div>
-          </>
-        )}
+          ) : (
+            <>
+              <div className="boot-emblem" aria-hidden="true">
+                <span className="boot-emblem-halo" />
+                <span className="boot-emblem-orbit" />
+                <span className="boot-emblem-orbit boot-emblem-orbit-outer" />
+                <span className="boot-emblem-core">
+                  <PletonMark className="boot-logo-mark" />
+                </span>
+              </div>
+              <div className="boot-heading">
+                <div className="boot-logo">PLETON</div>
+                <div className="boot-tagline">{t('app.tagline')}</div>
+              </div>
+              <div
+                className="boot-progress"
+                role="progressbar"
+                aria-label={t('app.loading')}
+              >
+                <span className="boot-progress-bar" />
+              </div>
+              <div className="boot-sub">{t('app.loading')}</div>
+            </>
+          )}
+        </div>
       </div>
     </div>
   )
@@ -193,6 +212,16 @@ export function App() {
     root.dataset.animations = settings?.animations === false ? 'off' : 'on'
     root.lang = settings?.locale ?? 'es'
     document.title = 'PLETON'
+    if (settings) {
+      try {
+        // Cache the theme so the next boot screen renders in the right palette
+        // instead of defaulting to Aurora until bootstrap finishes.
+        localStorage.setItem('pleton.theme', settings.theme)
+        localStorage.setItem('pleton.animations', settings.animations === false ? 'off' : 'on')
+      } catch {
+        /* storage can be unavailable; the boot screen just falls back to Aurora */
+      }
+    }
   }, [settings?.theme, settings?.animations, settings?.locale])
 
   const routeKey = `${route.page}:${route.instanceId ?? ''}:${route.project?.provider ?? ''}:${route.project?.id ?? ''}`

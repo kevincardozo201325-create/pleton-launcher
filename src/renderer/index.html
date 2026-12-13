@@ -4,6 +4,20 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PLETON</title>
+    <script>
+      // Apply the last known theme before the first paint so the boot screen
+      // and the window background match the palette chosen in Settings.
+      ;(() => {
+        try {
+          const theme = localStorage.getItem('pleton.theme')
+          if (theme) document.documentElement.dataset.theme = theme
+          const animations = localStorage.getItem('pleton.animations')
+          if (animations) document.documentElement.dataset.animations = animations
+        } catch {
+          /* keep the default Aurora theme */
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>
