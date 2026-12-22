@@ -31,6 +31,8 @@ Bedrock requiere una copia instalada desde Microsoft Store. La disponibilidad de
 
 ## Datos y privacidad
 
+Consulta la [Política de privacidad](PRIVACY.md) para conocer los datos que usa PLETON, cómo los protege y con qué servicios externos se conecta.
+
 PLETON guarda los datos del launcher en el equipo del usuario:
 
 - Datos e instancias: `%APPDATA%\PLETON\data`
@@ -89,4 +91,4 @@ MIT. Consulta [LICENSE](LICENSE).
 
 ## English
 
-PLETON is a Windows launcher for Minecraft Java and Bedrock built with Electron, React and TypeScript. Windows installers are available under **Releases**. The project does not include user accounts, API keys, local data, logs or personal screenshots. See the sections above for build instructions, data locations and license details.
+PLETON is a Windows launcher for Minecraft Java and Bedrock built with Electron, React and TypeScript. Windows installers are available under **Releases**. The project does not include user accounts, API keys, local data, logs or personal screenshots. See the [Privacy Policy](PRIVACY.md) (in Spanish) for details about data handling, local storage and third-party services. See the sections above for build instructions, data locations and license details.
