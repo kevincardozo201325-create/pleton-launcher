@@ -14,6 +14,7 @@ import { useT } from '../lib/useT'
 import { friendlyError } from '../lib/errors'
 import { Avatar } from './Avatar'
 import { DeviceCodeCard } from './DeviceCodeCard'
+import { HoldConfirmButton } from './HoldConfirmButton'
 
 export function AccountsPanel() {
   const t = useT()
@@ -202,14 +203,7 @@ export function AccountsPanel() {
                 ) : null}
                 {confirmRemove === account.id ? (
                   <div className="row" style={{ gap: 5 }}>
-                    <button
-                      type="button"
-                      className="btn btn-danger btn-sm"
-                      disabled={busy}
-                      onClick={() => void removeAccount(account.id)}
-                    >
-                      {t('common.confirm')}
-                    </button>
+                    <HoldConfirmButton label={t('common.confirm')} hint={t('common.holdToConfirm')} danger busy={busy} onConfirm={() => void removeAccount(account.id)} />
                     <button
                       type="button"
                       className="btn btn-ghost btn-sm"
@@ -297,14 +291,7 @@ export function AccountsPanel() {
         {microsoftAccounts.length > 0 ? (
           confirmLogout ? (
             <div className="row" style={{ gap: 5, marginLeft: 'auto' }}>
-              <button
-                type="button"
-                className="btn btn-danger btn-sm"
-                disabled={busy}
-                onClick={() => void logout()}
-              >
-                {t('common.confirm')}
-              </button>
+              <HoldConfirmButton label={t('common.confirm')} hint={t('common.holdToConfirm')} danger busy={busy} onConfirm={() => void logout()} />
               <button
                 type="button"
                 className="btn btn-ghost btn-sm"

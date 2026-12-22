@@ -24,7 +24,9 @@ import { useT } from '../lib/useT'
 import { friendlyError } from '../lib/errors'
 import { formatPlaytime } from '../lib/format'
 import { loaderShortLabel } from '../lib/content'
-import { LibraryPage } from './LibraryPage'
+import { InstanceContentPanel } from './InstanceContentPanel'
+import { SlidingTabs } from '../components/SlidingTabs'
+import { MagneticButton } from '../components/MagneticButton'
 
 type InstanceTab = 'content' | 'folders' | 'worlds' | 'logs' | 'console'
 
@@ -155,16 +157,11 @@ export function InstanceDetailPage({ profileId }: { profileId: string }) {
         <div className="instance-identity">
           <InstanceIcon profile={profile} />
           <div className="instance-identity-copy">
-            <div className="eyebrow">{t('instance.eyebrow')}</div>
             <h1 className="instance-title">{profile.name}</h1>
             <div className="instance-subtitle">
-              {profile.edition === 'java' && profile.java
-                ? `${loaderShortLabel(profile.java.loader)} · ${profile.java.versionId} · ${t('edition.java')}`
-                : t('edition.bedrock')}
+              {profile.edition === 'java' ? t('edition.java') : t('edition.bedrock')}
             </div>
             <div className="instance-tags">
-              {profile.java ? <span className="tag">{loaderShortLabel(profile.java.loader)}</span> : null}
-              {profile.java ? <span className="tag"><Box size={11} /> {profile.java.versionId}</span> : null}
               <span className="tag"><HardDrive size={11} /> {t('instance.isolated')}</span>
               {isDefault ? <span className="badge badge-accent">{t('profiles.default')}</span> : null}
               {running ? <span className="badge badge-success"><span className="pulse-dot" /> {t('home.running')}</span> : null}
@@ -181,10 +178,10 @@ export function InstanceDetailPage({ profileId }: { profileId: string }) {
           <button type="button" className="icon-btn" title={t('profiles.editProfile')} aria-label={t('profiles.editProfile')} onClick={() => openModal({ type: 'profile', profileId: profile.id })}>
             <Settings2 size={16} />
           </button>
-          <button type="button" className="btn btn-primary instance-play" disabled={launching || (game.running && !running)} onClick={() => void launch()}>
+          <MagneticButton type="button" className="btn btn-primary instance-play" disabled={launching || (game.running && !running)} onClick={() => void launch()}>
             {launching ? <span className="spinner sm" /> : <Play size={15} fill="currentColor" />}
             {launching ? t('home.launching') : profile.edition === 'bedrock' && !bedrock?.installed ? t('home.openStore') : running ? t('home.running') : t('common.play')}
-          </button>
+          </MagneticButton>
         </div>
       </section>
 
@@ -198,15 +195,13 @@ export function InstanceDetailPage({ profileId }: { profileId: string }) {
       <section className="instance-control">
         <div className="instance-control-head">
           <div>
-            <div className="eyebrow">{t('instance.controlCenter')}</div>
-            <h2>{profile.name}</h2>
-            <p>{t('instance.controlSubtitle')}</p>
+            <h2>{t('instance.controlCenter')}</h2>
           </div>
           <div className="instance-control-meta">
             <Clock3 size={13} /> {formatPlaytime(profile.playTimeMs, settings.locale)}
           </div>
         </div>
-        <div className="instance-tabs" role="tablist" aria-label={t('instance.controlCenter')}>
+        <SlidingTabs className="instance-tabs" label={t('instance.controlCenter')}>
           {profile.edition === 'java' ? (
             <button type="button" className="instance-discover-tab" onClick={() => navigate({ page: 'discover', instanceId: profile.id })}>
               <Globe2 size={15} /> {t('instance.discover')}
@@ -221,11 +216,11 @@ export function InstanceDetailPage({ profileId }: { profileId: string }) {
               </button>
             )
           })}
-        </div>
+        </SlidingTabs>
 
         <div className="instance-tab-panel">
           {tab === 'content' || tab === 'worlds' ? (
-            <LibraryPage embedded profileId={profile.id} initialTab={tab === 'worlds' ? 'worlds' : undefined} key={`${profile.id}-${tab}`} />
+            <InstanceContentPanel profileId={profile.id} initialTab={tab === 'worlds' ? 'worlds' : undefined} key={`${profile.id}-${tab}`} />
           ) : null}
 
           {tab === 'folders' ? (

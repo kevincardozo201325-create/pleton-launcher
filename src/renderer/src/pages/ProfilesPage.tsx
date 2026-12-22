@@ -18,6 +18,8 @@ import {
 } from 'lucide-react'
 import type { Edition, ExternalLauncher, ExternalLauncherId, Profile, ProfileInstallState } from '@shared/types'
 import { useApp } from '../store/app'
+import { DialogLayer } from '../components/DialogLayer'
+import { ListSkeleton } from '../components/ContentSkeleton'
 import { useSettings } from '../lib/hooks'
 import { useLocale, useT } from '../lib/useT'
 import { friendlyError } from '../lib/errors'
@@ -105,6 +107,7 @@ export function ProfilesPage() {
   const t = useT()
   const locale = useLocale()
   const settings = useSettings()
+  const routeEdition = useApp((state) => state.route.edition)
   const profiles = useApp((state) => state.profiles)
   const game = useApp((state) => state.game)
   const bedrock = useApp((state) => state.bedrock)
@@ -116,7 +119,7 @@ export function ProfilesPage() {
   const navigate = useApp((state) => state.navigate)
   const pushToast = useApp((state) => state.pushToast)
 
-  const [filter, setFilter] = useState<'all' | Edition>('all')
+  const [filter, setFilter] = useState<'all' | Edition>(routeEdition ?? 'all')
   const [preparingId, setPreparingId] = useState<string | null>(null)
   const [launchingId, setLaunchingId] = useState<string | null>(null)
   const [importing, setImporting] = useState(false)
@@ -288,20 +291,10 @@ export function ProfilesPage() {
     }
   }
 
-  useEffect(() => {
-    if (!importDialog) return
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !importing) setImportDialog(false)
-    }
-    window.addEventListener('keydown', closeOnEscape)
-    return () => window.removeEventListener('keydown', closeOnEscape)
-  }, [importDialog, importing])
-
   const createProfile = () =>
     openModal({ type: 'profile', edition: filter === 'all' ? undefined : filter })
 
   const openInstance = (profile: Profile) => {
-    useApp.getState().setLibraryProfile(profile.id)
     navigate({ page: 'instance', instanceId: profile.id })
   }
 
@@ -376,10 +369,8 @@ export function ProfilesPage() {
       ) : null}
 
       {importDialog ? (
-        <div className="modal-backdrop" onMouseDown={(event) => {
-          if (event.target === event.currentTarget && !importing) setImportDialog(false)
-        }}>
-          <div className="modal narrow import-instance-modal" role="dialog" aria-modal="true" aria-labelledby="import-instance-title">
+          <DialogLayer className="modal narrow import-instance-modal" titleId="import-instance-title"
+            onDismiss={() => { if (!importing) setImportDialog(false) }}>
             <div className="modal-header">
               <div>
                 <div className="modal-title" id="import-instance-title">{t('profiles.importInstance')}</div>
@@ -405,7 +396,7 @@ export function ProfilesPage() {
               {importStep === 'launchers' ? (
                 <>
                   <button type="button" className="btn btn-ghost import-back" onClick={() => setImportStep('choice')}><ChevronLeft size={15} />{t('common.back')}</button>
-                  {loadingExternal ? <div className="import-loading"><span className="spinner" />{t('profiles.detectingLaunchers')}</div> : (
+                  {loadingExternal ? <ListSkeleton label={t('profiles.detectingLaunchers')} /> : (
                     <div className="import-launcher-list">
                       {externalLaunchers.map((launcher) => (
                         <button key={launcher.id} type="button" className="import-launcher" disabled={!launcher.installed || launcher.instances.length === 0} onClick={() => void chooseExternalLauncher(launcher)}>
@@ -434,8 +425,7 @@ export function ProfilesPage() {
                 </>
               ) : null}
             </div>
-          </div>
-        </div>
+          </DialogLayer>
       ) : null}
 
       {visible.length === 0 ? (

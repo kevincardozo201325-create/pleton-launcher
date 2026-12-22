@@ -21,6 +21,8 @@ import type { ContentProject, ContentVersion, Edition, ProviderId } from '@share
 import { useApp } from '../store/app'
 import { useLocale, useT } from '../lib/useT'
 import { friendlyError } from '../lib/errors'
+import { ListSkeleton, ProjectSkeleton } from '../components/ContentSkeleton'
+import { MagneticButton } from '../components/MagneticButton'
 import { formatBytes, formatCompact, formatDate, timeAgo } from '../lib/format'
 import {
   editionForKind,
@@ -166,10 +168,11 @@ export function ProjectPage() {
   if (loading) {
     return (
       <div className="page">
-        <div className="empty">
-          <span className="spinner" />
-          <span className="hint">{t('project.loading')}</span>
-        </div>
+        <button type="button" className="btn btn-ghost btn-sm" style={{ marginBottom: 14 }}
+          onClick={() => navigate({ page: route.origin ?? 'discover', instanceId: route.instanceId })}>
+          <ArrowLeft size={14} />{t('common.back')}
+        </button>
+        <ProjectSkeleton label={t('project.loading')} />
       </div>
     )
   }
@@ -269,7 +272,7 @@ export function ProjectPage() {
           </div>
         </div>
         <div className="project-actions">
-          <button
+          <MagneticButton
             type="button"
             className="btn btn-primary"
             onClick={() =>
@@ -285,7 +288,7 @@ export function ProjectPage() {
           >
             <Download size={16} />
             {t('project.install')}
-          </button>
+          </MagneticButton>
           <button type="button" className="btn btn-secondary" onClick={() => void toggleFavorite()}>
             <Star size={15} fill={favorite ? 'currentColor' : 'none'} />
             {favorite ? t('project.unfavorite') : t('project.favorite')}
@@ -445,10 +448,7 @@ export function ProjectPage() {
               ) : null}
             </div>
             {versionsLoading ? (
-              <div className="row">
-                <span className="spinner sm" />
-                <span className="hint">{t('common.loading')}</span>
-              </div>
+              <ListSkeleton label={t('common.loading')} />
             ) : versionsError ? (
               <div className="notice danger">{versionsError}</div>
             ) : versions.length === 0 ? (

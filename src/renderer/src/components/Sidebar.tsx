@@ -1,18 +1,11 @@
-import {
-  Compass,
-  Calculator,
-  Download,
-  FolderOpen,
-  Home,
-  Layers,
-  Plus,
-  Settings
-} from 'lucide-react'
+import { Plus } from 'lucide-react'
 import type { Page } from '../store/app'
 import { useApp } from '../store/app'
+import { MagneticButton } from './MagneticButton'
 import { useT } from '../lib/useT'
 import { Avatar } from './Avatar'
 import { loaderShortLabel } from '../lib/content'
+import { LauncherIcon } from './LauncherIcon'
 
 const ACTIVE_DOWNLOAD_STATES = new Set([
   'queued',
@@ -22,14 +15,13 @@ const ACTIVE_DOWNLOAD_STATES = new Set([
   'installing'
 ])
 
-const NAV: Array<{ page: Page; key: string; icon: typeof Home }> = [
-  { page: 'home', key: 'nav.home', icon: Home },
-  { page: 'discover', key: 'nav.discover', icon: Compass },
-  { page: 'enchantments', key: 'nav.enchantments', icon: Calculator },
-  { page: 'profiles', key: 'nav.profiles', icon: Layers },
-  { page: 'library', key: 'nav.library', icon: FolderOpen },
-  { page: 'downloads', key: 'nav.downloads', icon: Download },
-  { page: 'settings', key: 'nav.settings', icon: Settings }
+const NAV: Array<{ page: Page; key: string }> = [
+  { page: 'home', key: 'nav.home' },
+  { page: 'discover', key: 'nav.discover' },
+  { page: 'enchantments', key: 'nav.enchantments' },
+  { page: 'profiles', key: 'nav.profiles' },
+  { page: 'downloads', key: 'nav.downloads' },
+  { page: 'settings', key: 'nav.settings' }
 ]
 
 export function Sidebar() {
@@ -50,9 +42,7 @@ export function Sidebar() {
 
   return (
     <aside className="sidebar">
-      <div className="nav-label">{t('nav.menu')}</div>
       {NAV.map((item) => {
-        const Icon = item.icon
         const active =
           route.page === item.page ||
           (item.page === 'discover' && route.page === 'project') ||
@@ -62,9 +52,11 @@ export function Sidebar() {
             key={item.page}
             type="button"
             className={`nav-item ${active ? 'active' : ''}`}
+            aria-current={active ? 'page' : undefined}
+            title={t(item.key)}
             onClick={() => navigate({ page: item.page })}
           >
-            <Icon size={17} />
+            <LauncherIcon page={item.page} />
             <span>{t(item.key)}</span>
             {item.page === 'downloads' && activeDownloads > 0 ? (
               <span className="nav-badge">{activeDownloads}</span>
@@ -73,7 +65,7 @@ export function Sidebar() {
         )
       })}
 
-      {quickProfiles.length > 0 ? (
+      {profiles.length >= 2 ? (
         <div className="sidebar-quick-instances">
           <div className="nav-label">{t('sidebar.quickInstances')}</div>
           {quickProfiles.map((profile) => {
@@ -106,14 +98,14 @@ export function Sidebar() {
       ) : null}
 
       <div className="sidebar-spacer" />
-      <button
+      <MagneticButton
         type="button"
-        className="btn btn-primary btn-sm"
+        className="btn btn-secondary btn-sm"
         onClick={() => openModal({ type: 'profile' })}
       >
         <Plus size={14} />
         {t('profiles.newProfile')}
-      </button>
+      </MagneticButton>
       <div className="sidebar-divider" />
       <button
         type="button"

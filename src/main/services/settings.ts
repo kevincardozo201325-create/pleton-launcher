@@ -1,6 +1,7 @@
 import { app } from 'electron'
 import { mkdir } from 'fs/promises'
-import type { Locale, Settings, SettingsPatch, ThemeId } from '../../shared/types'
+import type { FontId, Locale, Settings, SettingsPatch, ThemeId } from '../../shared/types'
+import { BUILTIN_FONT_IDS } from '../../shared/types'
 import { DEFAULT_JVM_ARGS, MAX_MEMORY_MB, MIN_MEMORY_MB } from '../../shared/catalog'
 import { EVT } from '../../shared/ipc'
 import { broadcast } from '../broadcast'
@@ -10,6 +11,12 @@ import { log } from '../util/logger'
 
 const LOCALES: Locale[] = ['es', 'en']
 const THEMES: ThemeId[] = ['aurora', 'nether', 'sculk', 'end', 'monochrome', 'redstone', 'copper']
+function isFontId(value: unknown): value is FontId {
+  return typeof value === 'string' && (
+    (BUILTIN_FONT_IDS as readonly string[]).includes(value) ||
+    /^custom:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value)
+  )
+}
 
 export function defaultSettings(): Settings {
   return {
@@ -17,6 +24,8 @@ export function defaultSettings(): Settings {
     onboarded: false,
     locale: 'es',
     theme: 'aurora',
+    fontFamily: 'pleton',
+    minecraftStyle: false,
     animations: true,
     editions: { java: true, bedrock: true },
     dataRoot: defaultDataRoot(),
@@ -56,6 +65,8 @@ function sanitizeSettings(input: Partial<Settings>, base: Settings): Settings {
   merged.version = 1
   merged.locale = LOCALES.includes(merged.locale) ? merged.locale : 'es'
   merged.theme = THEMES.includes(merged.theme) ? merged.theme : 'aurora'
+  merged.fontFamily = isFontId(merged.fontFamily) ? merged.fontFamily : 'pleton'
+  merged.minecraftStyle = merged.minecraftStyle === true
   merged.animations = Boolean(merged.animations)
   merged.editions.java = Boolean(merged.editions.java)
   merged.editions.bedrock = Boolean(merged.editions.bedrock)
@@ -156,6 +167,8 @@ class SettingsService {
     if (reset.resetAppearance) {
       this.data.locale = defaults.locale
       this.data.theme = defaults.theme
+      this.data.fontFamily = defaults.fontFamily
+      this.data.minecraftStyle = defaults.minecraftStyle
       this.data.animations = defaults.animations
     }
     if (reset.resetJava) this.data.java = defaults.java

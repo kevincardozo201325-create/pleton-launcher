@@ -4,6 +4,17 @@ export type Edition = 'java' | 'bedrock'
 export type ProviderId = 'modrinth' | 'curseforge'
 export type LoaderKind = 'vanilla' | 'fabric' | 'forge' | 'neoforge' | 'quilt'
 export type ThemeId = 'aurora' | 'nether' | 'sculk' | 'end' | 'monochrome' | 'redstone' | 'copper'
+export const BUILTIN_FONT_IDS = [
+  'pleton', 'inter', 'segoe', 'mono', 'space-grotesk', 'manrope', 'outfit', 'jetbrains-mono', 'roboto-slab'
+] as const
+export type BuiltinFontId = (typeof BUILTIN_FONT_IDS)[number]
+export type FontId = BuiltinFontId | `custom:${string}`
+export type CustomFontFormat = 'ttf' | 'otf' | 'woff' | 'woff2'
+export interface CustomFont {
+  id: `custom:${string}`
+  name: string
+  format: CustomFontFormat
+}
 export type Locale = 'es' | 'en'
 
 export type ContentKind =
@@ -55,6 +66,8 @@ export interface Settings {
   onboarded: boolean
   locale: Locale
   theme: ThemeId
+  fontFamily: FontId
+  minecraftStyle: boolean
   animations: boolean
   editions: { java: boolean; bedrock: boolean }
   dataRoot: string
@@ -102,6 +115,8 @@ export interface Profile {
   name: string
   edition: Edition
   icon: string | null
+  /** The source of the displayed icon, supplied when the profile is loaded. */
+  iconSource?: 'custom' | 'mod'
   createdAt: string
   updatedAt: string
   lastPlayedAt: string | null
@@ -405,6 +420,7 @@ export interface InstalledModMeta {
   title?: string
   versionNumber?: string
   iconUrl?: string
+  downloads?: number
   requiredDependencies?: Array<{ provider: ProviderId; projectId?: string; versionId?: string; title?: string }>
   incompatible?: Array<{ provider: ProviderId; projectId?: string; title?: string }>
 }
@@ -415,6 +431,7 @@ export interface InstalledMod {
   sizeBytes: number
   modifiedAt: number
   name: string
+  iconDataUrl?: string | null
   modId: string | null
   version: string | null
   authors: string[]
@@ -442,44 +459,6 @@ export interface NewsItem {
   imageUrl: string | null
   link: string | null
   editionTags: string[]
-}
-
-export type KrillionRarity = 'common' | 'uncommon' | 'rare' | 'deepCut' | 'krillion'
-
-export interface KrillionAnswer {
-  answer: string | null
-  skipped: boolean
-  points: number
-  rarity: KrillionRarity | null
-}
-
-export interface KrillionPrompt {
-  id: string
-  category: string
-  prompt: string
-  answer: KrillionAnswer | null
-}
-
-export interface KrillionGame {
-  date: string
-  prompts: KrillionPrompt[]
-  answeredCount: number
-  totalPoints: number
-  maxPoints: number
-  completed: boolean
-  completedAt: string | null
-  currentStreak: number
-  longestStreak: number
-  nextResetAt: number
-}
-
-export type KrillionReason = 'unknown' | 'already-answered' | 'empty' | 'invalid'
-
-export interface KrillionActionResult {
-  accepted: boolean
-  reason?: KrillionReason
-  answer?: KrillionAnswer
-  game: KrillionGame
 }
 
 export interface UpdateStatus {
@@ -607,6 +586,8 @@ export interface SearchSuggestions {
 export interface SettingsPatch {
   locale?: Locale
   theme?: ThemeId
+  fontFamily?: FontId
+  minecraftStyle?: boolean
   animations?: boolean
   editions?: { java: boolean; bedrock: boolean }
   defaultEdition?: Edition

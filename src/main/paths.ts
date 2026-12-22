@@ -69,9 +69,6 @@ export function settingsFilePath(): string {
   return join(configDir(), 'settings.json')
 }
 
-export function krillionFilePath(): string {
-  return join(configDir(), 'krillion.json')
-}
 
 export function secretsFilePath(): string {
   return join(configDir(), 'secrets.bin')

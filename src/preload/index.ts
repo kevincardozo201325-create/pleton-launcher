@@ -11,6 +11,7 @@ import type {
   ContentSearchResult,
   ContentVersion,
   ContentVersionsQuery,
+  CustomFont,
   DeviceCodeInfo,
   DirectoryChoice,
   DownloadItem,
@@ -30,8 +31,6 @@ import type {
   JavaEnvironment,
   JavaListResult,
   JavaRuntimeInfo,
-  KrillionActionResult,
-  KrillionGame,
   LoaderKind,
   LoaderVersionInfo,
   LogPreview,
@@ -104,6 +103,12 @@ const api: PletonApi = {
     completeOnboarding: () => invoke<Settings>(IPC.settingsCompleteOnboarding),
     reset: (options: ResetOptions) => invoke<Settings>(IPC.settingsReset, options),
     migrateData: (newRoot: string) => invoke<Settings>(IPC.settingsMigrateData, newRoot)
+  },
+  fonts: {
+    list: () => invoke<CustomFont[]>(IPC.fontsList),
+    import: (title) => invoke<CustomFont | null>(IPC.fontsImport, title),
+    read: (id) => invoke<string>(IPC.fontsRead, id),
+    remove: (id) => invoke<void>(IPC.fontsRemove, id)
   },
   accounts: {
     beginMicrosoft: () => invoke<ShellAccount>(IPC.authBeginMicrosoft),
@@ -209,12 +214,6 @@ const api: PletonApi = {
   },
   news: {
     list: (force?: boolean) => invoke<NewsItem[]>(IPC.newsList, force)
-  },
-  krillion: {
-    get: () => invoke<KrillionGame>(IPC.krillionGet),
-    submit: (promptId: string, answer: string) =>
-      invoke<KrillionActionResult>(IPC.krillionSubmit, promptId, answer),
-    skip: (promptId: string) => invoke<KrillionActionResult>(IPC.krillionSkip, promptId)
   },
   events: {
     onDownloads: (callback: (items: DownloadItem[]) => void) => on(EVT.downloads, callback),

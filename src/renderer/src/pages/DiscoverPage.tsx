@@ -23,6 +23,7 @@ import { useLocale, useT } from '../lib/useT'
 import { friendlyError } from '../lib/errors'
 import { formatNumber } from '../lib/format'
 import { ContentCard } from '../components/ContentCard'
+import { ContentSkeleton } from '../components/ContentSkeleton'
 import { EmptyState } from '../components/EmptyState'
 import { isFavorite, kindOptions } from '../lib/content'
 import { MinecraftNewsSection } from '../components/MinecraftNewsSection'
@@ -240,7 +241,7 @@ export function DiscoverPage() {
       ) : null}
 
       <div className="filter-bar mt-16">
-        <div className="searchbar">
+        <div className="searchbar search-expand">
           <Search size={15} />
           <input
             value={query}
@@ -352,10 +353,7 @@ export function DiscoverPage() {
           body={t('discover.bedrockUnavailable')}
         />
       ) : loading && !result ? (
-        <div className="empty">
-          <span className="spinner" />
-          <span className="hint">{t('discover.loading')}</span>
-        </div>
+        <ContentSkeleton label={t('discover.loading')} />
       ) : error ? (
         <div className="empty">
           <div className="empty-title">{t('discover.errorTitle')}</div>

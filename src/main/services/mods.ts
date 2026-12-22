@@ -1,6 +1,6 @@
 /* Installed Java mods: JAR metadata parsing, enable/disable, dependency checks. */
 import { randomUUID } from 'crypto'
-import { copyFile, readFile, readdir, rename, rm, stat } from 'fs/promises'
+import { copyFile, readdir, rename, rm, stat } from 'fs/promises'
 import { join } from 'path'
 import { strFromU8, unzipSync } from 'fflate'
 import type {
@@ -17,8 +17,8 @@ import { log } from '../util/logger'
 import { profileGameDir } from '../paths'
 import { settingsService } from './settings'
 import { profileService } from './profiles'
+import { readModJarContents } from './modJarIcons'
 
-const MAX_METADATA_JAR_BYTES = 96 * 1024 * 1024
 const SIDECAR_FILE = '.pleton-index.json'
 
 const BUILTIN_DEPENDENCIES = new Set([
@@ -50,6 +50,7 @@ export interface ParsedJarMetadata {
   loaderHint: InstalledMod['loaderHint']
   dependencies: ParsedDependency[]
   breaks: string[]
+  iconPath?: string | null
 }
 
 interface SidecarEntry extends InstalledModMeta {
@@ -58,6 +59,37 @@ interface SidecarEntry extends InstalledModMeta {
 }
 
 type SidecarFile = Record<string, SidecarEntry>
+
+type JarDetails = { metadata: ParsedJarMetadata; iconDataUrl: string | null }
+const jarDetailsCache = new Map<string, { signature: string; details: JarDetails; bytes: number }>()
+const MAX_JAR_CACHE_BYTES = 48 * 1024 * 1024
+let jarCacheBytes = 0
+
+async function cachedJarDetails(path: string, fileName: string, signature: string): Promise<JarDetails> {
+  const cached = jarDetailsCache.get(path)
+  if (cached) {
+    jarDetailsCache.delete(path)
+    jarCacheBytes -= cached.bytes
+    if (cached.signature === signature) {
+      jarDetailsCache.set(path, cached)
+      jarCacheBytes += cached.bytes
+      return cached.details
+    }
+  }
+  const details = await readModJarContents(path, (files) => parseMetadataFiles(fileName, files))
+  const bytes = (details.iconDataUrl?.length ?? 0) * 2 + 2048
+  const previous = jarDetailsCache.get(path)
+  if (previous) jarCacheBytes -= previous.bytes
+  jarDetailsCache.set(path, { signature, details, bytes })
+  jarCacheBytes += bytes
+  while (jarCacheBytes > MAX_JAR_CACHE_BYTES || jarDetailsCache.size > 1024) {
+    const oldest = jarDetailsCache.entries().next().value
+    if (!oldest) break
+    jarDetailsCache.delete(oldest[0])
+    jarCacheBytes -= oldest[1].bytes
+  }
+  return details
+}
 
 interface TomlTable {
   name: string
@@ -157,13 +189,14 @@ interface FabricModJson {
   contributors?: unknown
   depends?: Record<string, string>
   breaks?: Record<string, string>
+  icon?: string | Record<string, string>
 }
 
 interface QuiltModJson {
   quilt_loader?: {
     id?: string
     version?: string
-    metadata?: { name?: string; description?: string; contributors?: unknown }
+    metadata?: { name?: string; description?: string; contributors?: unknown; icon?: string | Record<string, string> }
     depends?: Array<{ id?: string; optional?: boolean }>
     breaks?: Array<{ id?: string }>
   }
@@ -176,6 +209,16 @@ interface ForgeMcModInfo {
   description?: string
   authorList?: string[]
   authors?: string[]
+  logoFile?: string
+}
+
+function declaredIcon(value: unknown): string | null {
+  if (typeof value === 'string') return value.trim() || null
+  if (!value || typeof value !== 'object') return null
+  const sizes = Object.entries(value as Record<string, unknown>)
+    .filter((entry): entry is [string, string] => typeof entry[1] === 'string' && !!entry[1].trim())
+    .sort(([a], [b]) => (Number(b) || 0) - (Number(a) || 0))
+  return sizes[0]?.[1]?.trim() ?? null
 }
 
 function parseFabric(entry: FabricModJson): ParsedJarMetadata {
@@ -296,24 +339,30 @@ export async function parseJarMetadata(fileName: string, data: Uint8Array): Prom
       breaks: []
     }
   }
+  return parseMetadataFiles(fileName, files)
+}
+
+function parseMetadataFiles(fileName: string, files: Record<string, Uint8Array>): ParsedJarMetadata {
   if (files['fabric.mod.json']) {
     const parsed = safeJson<FabricModJson>(files['fabric.mod.json'])
-    if (parsed) return parseFabric(parsed)
+    if (parsed) return { ...parseFabric(parsed), iconPath: declaredIcon(parsed.icon) }
   }
   if (files['quilt.mod.json']) {
     const parsed = safeJson<QuiltModJson>(files['quilt.mod.json'])
-    if (parsed?.quilt_loader) return parseQuilt(parsed)
+    if (parsed?.quilt_loader) return { ...parseQuilt(parsed), iconPath: declaredIcon(parsed.quilt_loader.metadata?.icon) }
   }
   if (files['META-INF/neoforge.mods.toml']) {
-    return parseForgeToml(strFromU8(files['META-INF/neoforge.mods.toml']), 'neoforge')
+    const text = strFromU8(files['META-INF/neoforge.mods.toml'])
+    return { ...parseForgeToml(text, 'neoforge'), iconPath: /^\s*logoFile\s*=\s*["']([^"']+)["']/im.exec(text)?.[1] ?? null }
   }
   if (files['META-INF/mods.toml']) {
-    return parseForgeToml(strFromU8(files['META-INF/mods.toml']), 'forge')
+    const text = strFromU8(files['META-INF/mods.toml'])
+    return { ...parseForgeToml(text, 'forge'), iconPath: /^\s*logoFile\s*=\s*["']([^"']+)["']/im.exec(text)?.[1] ?? null }
   }
   if (files['mcmod.info']) {
     const parsed = safeJson<ForgeMcModInfo[] | { modList?: ForgeMcModInfo[] }>(files['mcmod.info'])
-    if (Array.isArray(parsed)) return parseMcmodInfo(parsed)
-    if (parsed && Array.isArray(parsed.modList)) return parseMcmodInfo(parsed.modList)
+    if (Array.isArray(parsed)) return { ...parseMcmodInfo(parsed), iconPath: parsed[0]?.logoFile ?? null }
+    if (parsed && Array.isArray(parsed.modList)) return { ...parseMcmodInfo(parsed.modList), iconPath: parsed.modList[0]?.logoFile ?? null }
   }
   const fallback = fallbackFromFileName(fileName)
   let manifestName = ''
@@ -402,6 +451,7 @@ export class ModsService {
       fileNames = []
     }
     const mods: InstalledMod[] = []
+    const breaksByFile = new Map<string, string[]>()
     const parsedById = new Map<string, { name: string; minecraftId: string | null }>()
     const installedIds = new Set<string>()
     const installedProjectIds = new Set<string>()
@@ -420,14 +470,16 @@ export class ModsService {
         dependencies: [],
         breaks: []
       }
-      if (info.size <= MAX_METADATA_JAR_BYTES) {
-        try {
-          parsed = await parseJarMetadata(fileName, new Uint8Array(await readFile(fullPath)))
-        } catch (error) {
-          log.warn('Could not read mod metadata', { fileName, error: errorMessage(error) })
-        }
+      let iconDataUrl: string | null = null
+      try {
+        const details = await cachedJarDetails(fullPath, fileName, `${info.size}:${info.mtimeMs}`)
+        parsed = details.metadata
+        iconDataUrl = details.iconDataUrl
+      } catch (error) {
+        log.warn('Could not read mod metadata', { fileName, error: errorMessage(error) })
       }
       const entry = sidecar[fileName]
+      breaksByFile.set(fileName, parsed.breaks)
       const enabled = !/\.disabled$/i.test(fileName)
       const meta = entry
         ? {
@@ -447,6 +499,7 @@ export class ModsService {
         sizeBytes: info.size,
         modifiedAt: info.mtimeMs,
         name: entry?.title ?? parsed.name,
+        iconDataUrl,
         modId: parsed.modId,
         version: entry?.versionNumber ?? parsed.version,
         authors: parsed.authors,
@@ -528,17 +581,7 @@ export class ModsService {
     }
     for (const mod of mods) {
       if (!mod.enabled) continue
-      const fullPath = join(modsPath, mod.fileName)
-      let breaks: string[] = []
-      const info = await stat(fullPath).catch(() => null)
-      if (info && info.size <= MAX_METADATA_JAR_BYTES) {
-        try {
-          breaks = (await parseJarMetadata(mod.fileName, new Uint8Array(await readFile(fullPath)))).breaks
-        } catch {
-          /* metadata unavailable */
-        }
-      }
-      for (const target of breaks) {
+      for (const target of breaksByFile.get(mod.fileName) ?? []) {
         const installed = parsedById.get(target)
         if (installed) addIncompatibility(mod.name, installed.name, 'Declarado incompatible por el autor del mod.')
       }
@@ -584,6 +627,7 @@ export class ModsService {
       delete sidecar[fileName]
       await writeSidecar(modsPath, sidecar)
     }
+    await profileService.queueAutomaticIconForProfile(profileId)
     return this.overview(profileId)
   }
 
@@ -599,6 +643,7 @@ export class ModsService {
       delete sidecar[fileName]
       await writeSidecar(modsPath, sidecar)
     }
+    await profileService.queueAutomaticIconForProfile(profileId)
     return this.overview(profileId)
   }
 
@@ -618,6 +663,7 @@ export class ModsService {
         await copyFile(path, destination)
       }
     }
+    await profileService.queueAutomaticIconForProfile(profileId)
     return this.overview(profileId)
   }
 
@@ -633,6 +679,7 @@ export class ModsService {
       recordedAt: Date.now()
     }
     await writeSidecar(modsPath, sidecar)
+    await profileService.queueAutomaticIconForProfile(profileId)
   }
 
   async removeRecord(profileId: string, fileName: string): Promise<void> {
@@ -643,6 +690,7 @@ export class ModsService {
     if (!sidecar[fileName]) return
     delete sidecar[fileName]
     await writeSidecar(modsPath, sidecar)
+    await profileService.queueAutomaticIconForProfile(profileId)
   }
 
   async dependencySource(

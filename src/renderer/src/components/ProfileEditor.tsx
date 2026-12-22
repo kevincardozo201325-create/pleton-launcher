@@ -47,7 +47,7 @@ export function ProfileEditor({ profileId, edition, initialVersionId }: ProfileE
   const lockedEdition = editing ? profile?.edition ?? null : null
 
   const [name, setName] = useState(profile?.name ?? '')
-  const [iconDataUrl, setIconDataUrl] = useState<string | null>(profile?.icon ?? null)
+  const [iconDataUrl, setIconDataUrl] = useState<string | null>(profile?.iconSource === 'mod' ? null : profile?.icon ?? null)
   const [profileEdition, setProfileEdition] = useState<Edition>(
     lockedEdition ?? initialEdition(settings.defaultEdition, edition, settings.editions)
   )

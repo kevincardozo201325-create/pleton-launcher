@@ -24,6 +24,7 @@ import { useSettings } from '../lib/hooks'
 import { useT } from '../lib/useT'
 import { friendlyError } from '../lib/errors'
 import { THEME_OPTIONS } from '../lib/theme'
+import { ThemeSwatch } from '../components/ThemeSwatch'
 import { Avatar } from '../components/Avatar'
 import { DeviceCodeCard } from '../components/DeviceCodeCard'
 import { VersionPicker } from '../components/VersionPicker'
@@ -423,10 +424,7 @@ export function OnboardingPage() {
                       aria-pressed={settings.theme === theme.id}
                       onClick={() => void updateSettings({ theme: theme.id })}
                     >
-                      <span
-                        className="theme-swatch"
-                        style={{ background: theme.gradient }}
-                      />
+                      <ThemeSwatch colors={theme.colors} />
                       <span className="theme-name">{t(theme.nameKey)}</span>
                     </button>
                   ))}

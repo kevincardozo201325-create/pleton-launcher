@@ -14,6 +14,7 @@ import { useLocale, useT } from '../lib/useT'
 import { friendlyError } from '../lib/errors'
 import { formatBytes, formatCompact, formatDate } from '../lib/format'
 import { editionForKind, loaderShortLabel, providerLabel } from '../lib/content'
+import { ListSkeleton } from './ContentSkeleton'
 
 interface InstallModalProps {
   provider: ProviderId
@@ -317,12 +318,7 @@ export function InstallModal({
   }
 
   if (!project) {
-    return (
-      <div className="empty" style={{ border: 0 }}>
-        <span className="spinner" />
-        <span className="hint">{t('common.loading')}</span>
-      </div>
-    )
+    return <ListSkeleton label={t('common.loading')} />
   }
 
   const needsProfile = !isModpack && !isBedrock
@@ -446,10 +442,7 @@ export function InstallModal({
       <div className="field">
         <span className="label">{t('install.chooseVersion')}</span>
         {versionsLoading ? (
-          <div className="row">
-            <span className="spinner sm" />
-            <span className="hint">{t('install.loadingVersions')}</span>
-          </div>
+          <ListSkeleton label={t('install.loadingVersions')} />
         ) : versionsError ? (
           <div className="notice danger">{versionsError}</div>
         ) : versions.length === 0 ? (

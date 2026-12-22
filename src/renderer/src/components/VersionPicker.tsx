@@ -3,6 +3,7 @@ import { Search } from 'lucide-react'
 import type { JavaVersionInfo } from '@shared/types'
 import { useLocale, useT } from '../lib/useT'
 import { formatDate } from '../lib/format'
+import { ListSkeleton } from './ContentSkeleton'
 
 interface VersionPickerProps {
   versions: JavaVersionInfo[]
@@ -41,12 +42,7 @@ export function VersionPicker({
   }, [versions, search])
 
   if (loading) {
-    return (
-      <div className="version-empty">
-        <span className="spinner sm" style={{ margin: '0 auto 8px' }} />
-        {t('editor.loadingVersions')}
-      </div>
-    )
+    return <ListSkeleton label={t('editor.loadingVersions')} />
   }
 
   if (error) {

@@ -30,7 +30,7 @@ export function Avatar({ name, skinUrl, size = 36, square = false, className = '
       width: size,
       height: size,
       fontSize: Math.max(10, Math.round(size * 0.36)),
-      background: `linear-gradient(135deg, hsl(${hue} 42% 26%), hsl(${(hue + 48) % 360} 45% 15%))`,
+      background: `hsl(${hue} 28% 22%)`,
       color: `hsl(${hue} 75% 78%)`
     }
   }, [name, skinUrl, size])

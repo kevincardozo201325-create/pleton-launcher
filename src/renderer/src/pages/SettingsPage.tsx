@@ -12,11 +12,14 @@ import {
   RefreshCw,
   RotateCcw,
   ShieldCheck,
+  Plus,
   Trash2,
   Users
 } from 'lucide-react'
 import type {
+  CustomFont,
   Edition,
+  FontId,
   Locale,
   ResetOptions,
   Settings,
@@ -28,7 +31,9 @@ import { useApp } from '../store/app'
 import { useSettings } from '../lib/hooks'
 import { useT } from '../lib/useT'
 import { friendlyError } from '../lib/errors'
-import { THEME_OPTIONS } from '../lib/theme'
+import { FONT_OPTIONS, THEME_OPTIONS } from '../lib/theme'
+import { forgetCustomFont, loadCustomFont } from '../lib/customFonts'
+import { ThemeSwatch } from '../components/ThemeSwatch'
 import { AccountsPanel } from '../components/AccountsPanel'
 
 type Section =
@@ -126,6 +131,8 @@ export function SettingsPage() {
   const [migrating, setMigrating] = useState(false)
   const [checkingUpdate, setCheckingUpdate] = useState(false)
   const [savingFeed, setSavingFeed] = useState(false)
+  const [customFonts, setCustomFonts] = useState<CustomFont[]>([])
+  const [fontBusy, setFontBusy] = useState(false)
   const [resetOptions, setResetOptions] = useState<ResetOptions>({
     resetAppearance: true,
     resetJava: true,
@@ -149,6 +156,14 @@ export function SettingsPage() {
   useEffect(() => {
     setFeedDraft(settings.updates.feedUrl ?? '')
   }, [settings.updates.feedUrl])
+
+  useEffect(() => {
+    let active = true
+    void window.pleton.fonts.list().then((fonts) => {
+      if (active) setCustomFonts(fonts)
+    }).catch(() => undefined)
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     document.querySelector('.main-scroll')?.scrollTo({ top: 0 })
@@ -188,6 +203,54 @@ export function SettingsPage() {
       pushToast({ kind: 'error', title: friendlyError(error, t) })
       return null
     }
+  }
+
+  const selectFont = async (id: FontId) => {
+    setFontBusy(true)
+    try {
+      if (id.startsWith('custom:')) await loadCustomFont(id as CustomFont['id'])
+      await update({ fontFamily: id })
+    } catch {
+      pushToast({ kind: 'error', title: t('settings.fontLoadError') })
+    } finally {
+      setFontBusy(false)
+    }
+  }
+
+  const addFont = async () => {
+    setFontBusy(true)
+    let imported: CustomFont | null = null
+    try {
+      imported = await window.pleton.fonts.import(t('settings.addFont'))
+      if (!imported) return
+      await loadCustomFont(imported.id)
+      setCustomFonts((fonts) => [...fonts, imported!])
+      await update({ fontFamily: imported.id })
+    } catch (error) {
+      if (imported) {
+        await forgetCustomFont(imported.id)
+        await window.pleton.fonts.remove(imported.id).catch(() => undefined)
+      }
+      pushToast({ kind: 'error', title: imported ? t('settings.fontLoadError') : friendlyError(error, t) })
+    } finally {
+      setFontBusy(false)
+    }
+  }
+
+  const removeFont = (font: CustomFont) => {
+    openModal({
+      type: 'confirm',
+      title: t('settings.removeFont'),
+      body: t('settings.removeFontBody'),
+      confirmLabel: t('common.remove'),
+      danger: true,
+      hold: true,
+      onConfirm: async () => {
+        await window.pleton.fonts.remove(font.id)
+        await forgetCustomFont(font.id)
+        setCustomFonts((fonts) => fonts.filter((entry) => entry.id !== font.id))
+      }
+    })
   }
 
   const toggleEdition = async (edition: Edition) => {
@@ -275,6 +338,7 @@ export function SettingsPage() {
         title: t('settings.changeFolder'),
         body: t('settings.migrateHint'),
         confirmLabel: t('settings.changeFolder'),
+        hold: true,
         onConfirm: async () => {
           setMigrating(true)
           try {
@@ -512,6 +576,17 @@ export function SettingsPage() {
               />
               <div className="setting-row">
                 <div className="setting-info">
+                  <div className="setting-label">{t('settings.minecraftStyle')}</div>
+                  <div className="setting-desc">{t('settings.minecraftStyleHint')}</div>
+                </div>
+                <div className="setting-control">
+                  <button type="button" role="switch" aria-label={t('settings.minecraftStyle')}
+                    aria-checked={settings.minecraftStyle} className={`switch ${settings.minecraftStyle ? 'on' : ''}`}
+                    onClick={() => void update({ minecraftStyle: !settings.minecraftStyle })} />
+                </div>
+              </div>
+              <div className="setting-row">
+                <div className="setting-info">
                   <div className="setting-label">
                     <span className="row" style={{ gap: 7 }}>
                       <Languages size={14} />
@@ -551,14 +626,36 @@ export function SettingsPage() {
                         aria-pressed={settings.theme === theme.id}
                         onClick={() => void update({ theme: theme.id })}
                       >
-                        <span
-                          className="theme-swatch"
-                          style={{ background: theme.gradient }}
-                        />
+                        <ThemeSwatch colors={theme.colors} />
                         <span className="theme-name">{t(theme.nameKey)}</span>
                       </button>
                     ))}
                   </div>
+                </div>
+              </div>
+              <div className="setting-row">
+                <div className="setting-info">
+                  <div className="setting-label">{t('settings.fontFamily')}</div>
+                  <div className="setting-desc">{t('settings.fontFamilyHint')}</div>
+                  <div className="setting-desc">{t('settings.fontImportHint')}</div>
+                </div>
+                <div className="setting-control font-setting-control">
+                  <select className="select" aria-label={t('settings.fontFamily')} value={settings.fontFamily ?? 'pleton'}
+                    disabled={fontBusy} onChange={(event) => void selectFont(event.target.value as FontId)}>
+                    {FONT_OPTIONS.map((font) => <option key={font.id} value={font.id}>{font.id === 'mono' ? t('settings.fontMono') : font.label}</option>)}
+                    {customFonts.length > 0 && <optgroup label={t('settings.customFonts')}>
+                      {customFonts.map((font) => <option key={font.id} value={font.id}>{font.name}</option>)}
+                    </optgroup>}
+                  </select>
+                  <button type="button" className="btn btn-secondary" disabled={fontBusy} onClick={() => void addFont()}>
+                    <Plus size={14} /> {t('settings.addFont')}
+                  </button>
+                  {customFonts.filter((font) => font.id === settings.fontFamily).map((font) => (
+                    <button type="button" key={font.id} className="icon-btn" title={t('settings.removeFont')}
+                      aria-label={t('settings.removeFont')} onClick={() => removeFont(font)}>
+                      <Trash2 size={15} />
+                    </button>
+                  ))}
                 </div>
               </div>
               <div className="setting-row">

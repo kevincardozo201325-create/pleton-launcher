@@ -1,5 +1,6 @@
 /* PLETON main process: application lifecycle, window, IPC bridge and game coordination. */
 import { app, BrowserWindow, dialog, ipcMain, session, shell } from 'electron'
+import { existsSync } from 'fs'
 import { cp, readFile } from 'fs/promises'
 import { join, resolve, sep } from 'path'
 import type {
@@ -23,6 +24,8 @@ import { initLogger, log, readLogs } from './util/logger'
 import { AppError, errorMessage, toAppError } from './util/errors'
 import { hardenSensitiveStorage } from './util/secureStorage'
 import { settingsService } from './services/settings'
+import { customFontService } from './services/customFonts'
+import { applyThemeIcon, themeIconPath } from './themeIcon'
 import { accountService } from './services/accounts'
 import { profileService } from './services/profiles'
 import { listExternalInstances, listExternalLaunchers } from './services/launcherImport'
@@ -68,7 +71,6 @@ import {
 } from './services/content'
 import { modsService } from './services/mods'
 import { getNews } from './services/news'
-import { krillionService } from './services/krillion'
 import { updateService } from './services/updater'
 
 const MICROSOFT_CLIENT_ID = '00000000402b5328'
@@ -86,7 +88,30 @@ function resolvePreload(): string {
   return join(__dirname, '../preload/index.js')
 }
 
+const UI_SCALE_BASE_WIDTH = 2800
+const UI_SCALE_MAX = 1.75
+
+// Keep the interface comfortable on ultrawide and large monitors by matching
+// the CSS viewport to roughly a 2800px desktop canvas instead of leaving tiny
+// controls and oversized empty margins on high-resolution screens.
+function uiZoomForWidth(width: number): number {
+  const raw = Math.max(1, Math.min(UI_SCALE_MAX, width / UI_SCALE_BASE_WIDTH))
+  return Math.round(raw * 100) / 100
+}
+
+function syncResponsiveZoom(win: BrowserWindow): void {
+  if (win.isDestroyed()) return
+  const width = win.getContentBounds().width
+  const zoom = uiZoomForWidth(width)
+  const contents = win.webContents
+  if (contents.isDestroyed()) return
+  if (Math.abs(contents.getZoomFactor() - zoom) > 0.001) {
+    contents.setZoomFactor(zoom)
+  }
+}
+
 function createWindow(): void {
+  const themeIcon = themeIconPath(settingsService.get().theme)
   mainWindow = new BrowserWindow({
     width: 1440,
     height: 900,
@@ -96,6 +121,7 @@ function createWindow(): void {
     frame: false,
     backgroundColor: '#08080d',
     title: 'PLETON',
+    icon: existsSync(themeIcon) ? themeIcon : undefined,
     webPreferences: {
       preload: resolvePreload(),
       contextIsolation: true,
@@ -106,7 +132,14 @@ function createWindow(): void {
   })
 
   mainWindow.setMenuBarVisibility(false)
+  const syncZoom = (): void => {
+    if (mainWindow) syncResponsiveZoom(mainWindow)
+  }
+  mainWindow.on('resize', syncZoom)
+  mainWindow.webContents.on('did-finish-load', syncZoom)
+  syncZoom()
   mainWindow.on('ready-to-show', () => {
+    syncZoom()
     mainWindow?.show()
   })
   mainWindow.on('maximize', () => {
@@ -281,6 +314,18 @@ function registerIpc(): void {
   handle(IPC.pickFiles, (title: string, filters: FileDialogFilter[], multi?: boolean) =>
     pickFiles(title, filters, multi !== false)
   )
+  handle(IPC.fontsList, () => customFontService.list())
+  handle(IPC.fontsImport, async (title: string) => {
+    const choice = await pickFiles(String(title || 'Selecciona una tipografía').slice(0, 120), [
+      { name: 'Fonts', extensions: ['ttf', 'otf', 'woff', 'woff2'] }
+    ], false)
+    return choice.paths[0] ? customFontService.importFile(choice.paths[0]) : null
+  })
+  handle(IPC.fontsRead, (id: `custom:${string}`) => customFontService.read(id))
+  handle(IPC.fontsRemove, async (id: `custom:${string}`) => {
+    await customFontService.remove(id)
+    if (settingsService.get().fontFamily === id) await settingsService.update({ fontFamily: 'pleton' })
+  })
   handle(IPC.readLogs, () => readLogs())
   handle(IPC.checkUpdates, () => updateService.check())
   handle(IPC.updateStatus, () => updateService.status())
@@ -294,6 +339,9 @@ function registerIpc(): void {
     if (next.java.defaultJavaPath !== previous.java.defaultJavaPath) {
       invalidateJavaEnvironment()
     }
+    if (next.theme !== previous.theme) {
+      applyThemeIcon(next.theme)
+    }
     return next
   })
   handle(IPC.settingsCompleteOnboarding, () => settingsService.markOnboarded())
@@ -301,6 +349,7 @@ function registerIpc(): void {
     const reset = await settingsService.reset(options)
     downloadManager.setConcurrency(reset.downloads.concurrency)
     invalidateJavaEnvironment()
+    applyThemeIcon(reset.theme)
     return reset
   })
   handle(IPC.settingsMigrateData, async (newRoot: string) => {
@@ -607,9 +656,6 @@ function registerIpc(): void {
 
   handle(IPC.newsList, (force?: boolean) => getNews(Boolean(force)))
 
-  handle(IPC.krillionGet, () => krillionService.get())
-  handle(IPC.krillionSubmit, (promptId: string, answer: string) => krillionService.submit(promptId, answer))
-  handle(IPC.krillionSkip, (promptId: string) => krillionService.skip(promptId))
 }
 
 async function bootstrap(): Promise<void> {
@@ -630,10 +676,10 @@ async function bootstrap(): Promise<void> {
   await hardenSensitiveStorage()
   await settingsService.init()
   await accountService.init()
-  await krillionService.init()
   await downloadManager.init(settingsService.get().downloads.concurrency)
   registerIpc()
   createWindow()
+  applyThemeIcon(settingsService.get().theme)
   log.info('PLETON ready', { version: app.getVersion() })
   // Warm expensive detections in the background so later calls are instant.
   void getJavaEnvironment().catch((error) => log.warn('Java detection failed', error))

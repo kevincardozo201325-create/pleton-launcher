@@ -9,6 +9,7 @@ import type {
   ContentSearchResult,
   ContentVersion,
   ContentVersionsQuery,
+  CustomFont,
   DeviceCodeInfo,
   DirectoryChoice,
   DownloadItem,
@@ -27,8 +28,6 @@ import type {
   JavaEnvironment,
   JavaListResult,
   JavaRuntimeInfo,
-  KrillionActionResult,
-  KrillionGame,
   LoaderKind,
   LoaderVersionInfo,
   LogPreview,
@@ -70,6 +69,10 @@ export const IPC = {
   settingsReset: 'pleton:settings:reset',
   settingsMigrateData: 'pleton:settings:migrate-data',
   settingsCompleteOnboarding: 'pleton:settings:complete-onboarding',
+  fontsList: 'pleton:fonts:list',
+  fontsImport: 'pleton:fonts:import',
+  fontsRead: 'pleton:fonts:read',
+  fontsRemove: 'pleton:fonts:remove',
 
   authBeginMicrosoft: 'pleton:auth:begin-microsoft',
   authCancelMicrosoft: 'pleton:auth:cancel-microsoft',
@@ -143,9 +146,6 @@ export const IPC = {
 
   newsList: 'pleton:news:list',
 
-  krillionGet: 'pleton:krillion:get',
-  krillionSubmit: 'pleton:krillion:submit',
-  krillionSkip: 'pleton:krillion:skip'
 } as const
 
 export const EVT = {
@@ -195,6 +195,12 @@ export interface PletonApi {
     completeOnboarding(): Promise<Settings>
     reset(options: ResetOptions): Promise<Settings>
     migrateData(newRoot: string): Promise<Settings>
+  }
+  fonts: {
+    list(): Promise<CustomFont[]>
+    import(title: string): Promise<CustomFont | null>
+    read(id: CustomFont['id']): Promise<string>
+    remove(id: CustomFont['id']): Promise<void>
   }
   accounts: {
     beginMicrosoft(): Promise<ShellAccount>
@@ -276,11 +282,6 @@ export interface PletonApi {
   }
   news: {
     list(force?: boolean): Promise<NewsItem[]>
-  }
-  krillion: {
-    get(): Promise<KrillionGame>
-    submit(promptId: string, answer: string): Promise<KrillionActionResult>
-    skip(promptId: string): Promise<KrillionActionResult>
   }
   events: {
     onDownloads(callback: (items: DownloadItem[]) => void): () => void

@@ -21,6 +21,9 @@ import { log } from '../util/logger'
 import { settingsService } from './settings'
 import { getJavaEnvironment } from './javaRuntime'
 import { readJavaVersionJson } from './minecraftMeta'
+import { queueAutomaticIcon, readAutomaticIcon } from './automaticInstanceIcon'
+import { broadcast } from '../broadcast'
+import { EVT } from '../../shared/ipc'
 
 const MAX_ICON_BYTES = 2 * 1024 * 1024
 
@@ -66,15 +69,35 @@ export class ProfileService {
   }
 
   private async decorate(dataRoot: string, profile: Profile): Promise<Profile> {
-    const icon = await iconToDataUrl(profileDir(dataRoot, profile.id), profile.icon)
+    const customIcon = await iconToDataUrl(profileDir(dataRoot, profile.id), profile.icon)
+    const automaticIcon = !customIcon && profile.edition === 'java'
+      ? await readAutomaticIcon(dataRoot, profile.id)
+      : null
+    if (!customIcon && profile.edition === 'java') this.queueIcon(dataRoot, profile.id)
     return {
       ...profile,
-      icon,
+      icon: customIcon ?? automaticIcon,
+      iconSource: customIcon ? 'custom' : automaticIcon ? 'mod' : undefined,
       playCount: Number(profile.playCount ?? 0),
       playTimeMs: Number(profile.playTimeMs ?? 0),
       lastPlayedAt: profile.lastPlayedAt ?? null,
       updatedAt: profile.updatedAt ?? profile.createdAt
     }
+  }
+
+  private queueIcon(dataRoot: string, id: string): void {
+    queueAutomaticIcon({
+      root: dataRoot,
+      id,
+      allowCurseForge: settingsService.get().curseforge.enabled,
+      onChanged: () => { void this.list().then((profiles) => broadcast(EVT.profiles, profiles)).catch(() => undefined) }
+    })
+  }
+
+  async queueAutomaticIconForProfile(id: string): Promise<void> {
+    const dataRoot = settingsService.getDataRoot()
+    const profile = await this.readRaw(dataRoot, id)
+    if (profile?.edition === 'java' && !profile.icon) this.queueIcon(dataRoot, id)
   }
 
   async list(): Promise<Profile[]> {
@@ -355,6 +378,7 @@ export class ProfileService {
       if (!copyable.has(entry.name.toLowerCase())) continue
       await cp(join(gamePath, entry.name), join(destination, entry.name), { recursive: true, force: true })
     }
+    await this.queueAutomaticIconForProfile(profile.id)
     log.info('Instance imported', { id: profile.id, source: gamePath, versionId, loader })
     return { profileId: profile.id, profileName: profile.name, source: gamePath }
   }

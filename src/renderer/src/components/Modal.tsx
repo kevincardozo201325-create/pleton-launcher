@@ -1,32 +1,29 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { AlertTriangle, X } from 'lucide-react'
-import { useApp } from '../store/app'
+import { useApp, type ModalState } from '../store/app'
 import { useT } from '../lib/useT'
 import { friendlyError } from '../lib/errors'
 import { AccountsPanel } from './AccountsPanel'
 import { InstallModal } from './InstallModal'
 import { LogsModal } from './LogsModal'
 import { ProfileEditor } from './ProfileEditor'
+import { HoldConfirmButton } from './HoldConfirmButton'
+import { DialogLayer } from './DialogLayer'
 
 export function Modal() {
-  const t = useT()
   const modal = useApp((state) => state.modal)
-  const closeModal = useApp((state) => state.closeModal)
-  const pushToast = useApp((state) => state.pushToast)
-
-  useEffect(() => {
-    if (!modal) return
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeModal()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [modal, closeModal])
-
+  const history = useApp((state) => state.modalHistory)
   if (!modal) return null
+  const layers = [...history, modal]
+  return <>{layers.map((entry, depth) => <ModalLayer key={depth} modal={entry} depth={depth} active={depth === layers.length - 1} />)}</>
+}
+
+function ModalLayer({ modal, depth, active }: { modal: ModalState; depth: number; active: boolean }) {
+  const t = useT()
+  const closeModal = useApp((state) => state.closeModal)
 
   if (modal.type === 'confirm') {
-    return <ConfirmModal />
+    return <ConfirmModal modal={modal} depth={depth} active={active} />
   }
 
   let title = ''
@@ -77,16 +74,11 @@ export function Modal() {
   }
 
   return (
-    <div
-      className="modal-backdrop"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) closeModal()
-      }}
-    >
-      <div className={`modal ${wide ? 'wide' : ''} ${narrow ? 'narrow' : ''}`}>
+    <DialogLayer className={`modal ${wide ? 'wide' : ''} ${narrow ? 'narrow' : ''}`} titleId={`dialog-title-${depth}`}
+      depth={depth} active={active} onDismiss={closeModal}>
         <div className="modal-header">
           <div>
-            <div className="modal-title">{title}</div>
+            <div className="modal-title" id={`dialog-title-${depth}`}>{title}</div>
             {subtitle ? <div className="modal-subtitle">{subtitle}</div> : null}
           </div>
           <button type="button" className="icon-btn" aria-label={t('common.close')} onClick={closeModal}>
@@ -94,19 +86,17 @@ export function Modal() {
           </button>
         </div>
         <div className="modal-body">{content}</div>
-      </div>
-    </div>
+    </DialogLayer>
   )
 }
 
-function ConfirmModal() {
+function ConfirmModal({ modal, depth, active }: {
+  modal: Extract<ModalState, { type: 'confirm' }>; depth: number; active: boolean
+}) {
   const t = useT()
-  const modal = useApp((state) => state.modal)
   const closeModal = useApp((state) => state.closeModal)
   const pushToast = useApp((state) => state.pushToast)
   const [busy, setBusy] = useState(false)
-
-  if (!modal || modal.type !== 'confirm') return null
 
   const run = async () => {
     setBusy(true)
@@ -121,21 +111,16 @@ function ConfirmModal() {
   }
 
   return (
-    <div
-      className="modal-backdrop"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) closeModal()
-      }}
-    >
-      <div className="modal narrow">
+    <DialogLayer className="modal narrow" titleId={`dialog-title-${depth}`} depth={depth} active={active}
+      onDismiss={() => { if (!busy) closeModal() }}>
         <div className="modal-header">
           <div className="row" style={{ alignItems: 'center' }}>
             <div className={`settings-section-icon ${modal.danger ? 'danger' : ''}`}>
               <AlertTriangle size={18} />
             </div>
-            <div className="modal-title">{modal.title}</div>
+            <div className="modal-title" id={`dialog-title-${depth}`}>{modal.title}</div>
           </div>
-          <button type="button" className="icon-btn" aria-label={t('common.close')} onClick={closeModal}>
+          <button type="button" className="icon-btn" aria-label={t('common.close')} onClick={closeModal} disabled={busy}>
             <X size={17} />
           </button>
         </div>
@@ -150,17 +135,16 @@ function ConfirmModal() {
           <button type="button" className="btn btn-ghost" onClick={closeModal} disabled={busy}>
             {t('common.cancel')}
           </button>
-          <button
+          {modal.danger || modal.hold ? <HoldConfirmButton label={modal.confirmLabel ?? t('common.confirm')} hint={t('common.holdToConfirm')} danger={Boolean(modal.danger)} busy={busy} onConfirm={() => void run()} /> : <button
             type="button"
-            className={`btn ${modal.danger ? 'btn-danger' : 'btn-primary'}`}
+            className="btn btn-primary"
             disabled={busy}
             onClick={() => void run()}
           >
             {busy ? <span className="spinner sm" /> : null}
             {modal.confirmLabel ?? t('common.confirm')}
-          </button>
+          </button>}
         </div>
-      </div>
-    </div>
+    </DialogLayer>
   )
 }

@@ -3,16 +3,17 @@
  */
 import { randomUUID } from 'crypto'
 import { cp, rm } from 'fs/promises'
-import { join } from 'path'
+import { basename, join } from 'path'
 import extract from 'extract-zip'
 import type {
   ContentKind,
+  InstalledModMeta,
   LoaderKind,
   ModpackInstallResult,
   ProviderId
 } from '../../shared/types'
 import { CF_CLASS_IDS } from '../../shared/catalog'
-import { ensureDir, pathExists, readJson, safeFileName, safeJoin } from '../util/fs'
+import { ensureDir, pathExists, readJson, safeFileName, safeJoin, writeJsonAtomic } from '../util/fs'
 import { AppError, errorMessage } from '../util/errors'
 import { log } from '../util/logger'
 import { modpacksCacheRoot, profileGameDir } from '../paths'
@@ -159,6 +160,7 @@ interface PendingDownload {
   sha512?: string
   size?: number
   required: boolean
+  modMeta?: InstalledModMeta
 }
 
 async function enqueueAll(
@@ -289,7 +291,15 @@ async function resolveCurseforgeEntries(
       sha1: file.hashes?.find((hash) => hash.algo === 1)?.value,
       sha512: file.hashes?.find((hash) => hash.algo === 2)?.value,
       size: file.fileLength,
-      required: requestedFile.required !== false
+      required: requestedFile.required !== false,
+      modMeta: mod && (kind === 'mod' || (!kind && /\.jar$/i.test(file.fileName))) ? {
+        provider: 'curseforge',
+        projectId: String(mod.id),
+        versionId: String(file.id),
+        title: mod.name,
+        iconUrl: mod.logo?.thumbnailUrl ?? mod.logo?.url ?? undefined,
+        downloads: Number(mod.downloadCount ?? 0)
+      } : undefined
     })
   }
   return pending
@@ -451,9 +461,19 @@ export async function installModpackArchive(options: InstallModpackOptions): Pro
       report({ stage: 'overrides', ratio: 0.92 })
       const overridesFolder = manifest.overrides || 'overrides'
       await copyOverrides(join(workDir, overridesFolder), gameDir)
+      const indexPath = join(gameDir, 'mods', '.pleton-index.json')
+      const index = await readJson<Record<string, InstalledModMeta>>(indexPath, {})
+      let hasModMetadata = false
+      for (const file of pending) {
+        if (!file.modMeta || !(await pathExists(file.destination))) continue
+        index[basename(file.destination)] = file.modMeta
+        hasModMetadata = true
+      }
+      if (hasModMetadata) await writeJsonAtomic(indexPath, index)
     }
 
     const fileCount = downloaded
+    await profileService.queueAutomaticIconForProfile(profile.id)
     report({ stage: 'done', ratio: 1 })
     log.info('Modpack installed', {
       profile: profileId,

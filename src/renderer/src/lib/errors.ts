@@ -34,7 +34,9 @@ const CODES: Record<string, string> = {
   MODPACK_INVALID: 'errors.modpackInvalid',
   MODPACK_FILE_INVALID: 'errors.modpackInvalid',
   DOWNLOAD_FAILED: 'errors.downloadFailed',
-  INVALID_USERNAME: 'errors.invalidUsername'
+  INVALID_USERNAME: 'errors.invalidUsername',
+  FONT_INVALID: 'settings.fontInvalid',
+  FONT_NOT_FOUND: 'settings.fontLoadError'
 }
 
 export function errorCode(error: unknown): string | undefined {

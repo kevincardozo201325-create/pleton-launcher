@@ -8,9 +8,9 @@ import {
   FolderOpen,
   Globe2,
   Import,
-  Layers,
   Package,
   RefreshCw,
+  Search,
   Star,
   Store,
   Trash2,
@@ -21,17 +21,18 @@ import type {
   ContentKind,
   Edition,
   FavoriteEntry,
+  InstalledMod,
   ModsOverview,
   InstanceContentOverview,
-  Profile,
   WorldEntry
 } from '@shared/types'
 import { useApp } from '../store/app'
-import { useSettings } from '../lib/hooks'
 import { useLocale, useT } from '../lib/useT'
 import { friendlyError } from '../lib/errors'
 import { formatDate, timeAgo } from '../lib/format'
 import { EmptyState } from '../components/EmptyState'
+import { ListSkeleton } from '../components/ContentSkeleton'
+import { SlidingTabs } from '../components/SlidingTabs'
 import { kindLabel } from '../lib/content'
 
 type LibraryTab = 'mods' | 'datapacks' | 'resourcepacks' | 'shaders' | 'worlds' | 'packs' | 'favorites'
@@ -39,6 +40,20 @@ type LibraryTab = 'mods' | 'datapacks' | 'resourcepacks' | 'shaders' | 'worlds' 
 interface TabDef {
   id: LibraryTab
   label: string
+}
+
+function ModIcon({ mod }: { mod: InstalledMod }) {
+  const [failed, setFailed] = useState<string[]>([])
+  const source = [mod.iconDataUrl, mod.meta?.iconUrl].find((url): url is string => !!url && !failed.includes(url))
+  return (
+    <div className="mod-icon">
+      {source ? (
+        <img key={source} src={source} alt="" loading="lazy" onError={() => setFailed((urls) => [...urls, source])} />
+      ) : (
+        mod.name.slice(0, 1).toUpperCase()
+      )}
+    </div>
+  )
 }
 
 function packTypeLabel(t: (key: string) => string, type: BedrockPack['type']): string {
@@ -51,19 +66,15 @@ function editionLabel(t: (key: string) => string, edition: Edition): string {
   return edition === 'java' ? t('edition.javaShort') : t('edition.bedrockShort')
 }
 
-interface LibraryPageProps {
-  embedded?: boolean
-  profileId?: string
+interface InstanceContentPanelProps {
+  profileId: string
   initialTab?: LibraryTab
 }
 
-export function LibraryPage({ embedded = false, profileId: fixedProfileId, initialTab }: LibraryPageProps = {}) {
+export function InstanceContentPanel({ profileId, initialTab }: InstanceContentPanelProps) {
   const t = useT()
   const locale = useLocale()
-  const settings = useSettings()
   const profiles = useApp((state) => state.profiles)
-  const libraryProfileId = useApp((state) => state.libraryProfileId)
-  const setLibraryProfile = useApp((state) => state.setLibraryProfile)
   const favorites = useApp((state) => state.favorites)
   const refreshFavorites = useApp((state) => state.refreshFavorites)
   const bedrock = useApp((state) => state.bedrock)
@@ -72,21 +83,12 @@ export function LibraryPage({ embedded = false, profileId: fixedProfileId, initi
   const navigate = useApp((state) => state.navigate)
   const pushToast = useApp((state) => state.pushToast)
 
-  const preferredProfile = (): string => {
-    if (libraryProfileId && profiles.some((profile) => profile.id === libraryProfileId)) {
-      return libraryProfileId
-    }
-    if (settings.defaultProfileId && profiles.some((profile) => profile.id === settings.defaultProfileId)) {
-      return settings.defaultProfileId
-    }
-    return profiles[0]?.id ?? ''
-  }
-
-  const [profileId, setProfileId] = useState(fixedProfileId ?? preferredProfile)
   const [tab, setTab] = useState<LibraryTab>(initialTab ?? 'mods')
   const [overview, setOverview] = useState<ModsOverview | null>(null)
   const [instanceContent, setInstanceContent] = useState<InstanceContentOverview | null>(null)
-  const [modsLoading, setModsLoading] = useState(false)
+  const [modsLoading, setModsLoading] = useState(true)
+  const [modsError, setModsError] = useState(false)
+  const [modQuery, setModQuery] = useState('')
   const [worlds, setWorlds] = useState<WorldEntry[]>([])
   const [worldsLoading, setWorldsLoading] = useState(false)
   const [importingWorld, setImportingWorld] = useState(false)
@@ -100,6 +102,15 @@ export function LibraryPage({ embedded = false, profileId: fixedProfileId, initi
 
   const selected = profiles.find((profile) => profile.id === profileId) ?? null
   const ignoredAlertTypes = ignoredAlertState.profileId === selected?.id ? ignoredAlertState.types : []
+  const filteredMods = (overview?.mods ?? []).filter((mod) =>
+    `${mod.name} ${mod.fileName} ${mod.version ?? ''}`.toLocaleLowerCase().includes(modQuery.trim().toLocaleLowerCase())
+  )
+
+  useEffect(() => {
+    setOverview(null)
+    setModsError(false)
+    setModQuery('')
+  }, [selected?.id])
 
   useEffect(() => {
     if (!selected) {
@@ -123,21 +134,6 @@ export function LibraryPage({ embedded = false, profileId: fixedProfileId, initi
   }
 
   useEffect(() => {
-    if (fixedProfileId) {
-      if (fixedProfileId !== profileId) setProfileId(fixedProfileId)
-      return
-    }
-    const next = preferredProfile()
-    if (next && next !== profileId) setProfileId(next)
-    if (!next && profileId) setProfileId('')
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profiles, settings.defaultProfileId, libraryProfileId, fixedProfileId])
-
-  useEffect(() => {
-    if (selected) setLibraryProfile(selected.id)
-  }, [selected, setLibraryProfile])
-
-  useEffect(() => {
     if (!selected) {
       setTab('favorites')
       return
@@ -157,6 +153,7 @@ export function LibraryPage({ embedded = false, profileId: fixedProfileId, initi
     if (!selected || tab !== 'mods' || selected.edition !== 'java') return
     let cancelled = false
     setModsLoading(true)
+    setModsError(false)
     window.pleton.mods
       .overview(selected.id)
       .then((result) => {
@@ -165,6 +162,7 @@ export function LibraryPage({ embedded = false, profileId: fixedProfileId, initi
       .catch((error) => {
         if (!cancelled) {
           setOverview(null)
+          setModsError(true)
           pushToast({ kind: 'error', title: friendlyError(error, t) })
         }
       })
@@ -410,81 +408,24 @@ export function LibraryPage({ embedded = false, profileId: fixedProfileId, initi
     navigate({
       page: 'project',
       project: { provider: favorite.provider, id: favorite.id, edition: favorite.edition },
-      origin: 'library'
+      origin: 'instance',
+      instanceId: selected?.id
     })
-  }
-
-  if (profiles.length === 0) {
-    return (
-      <div className="page">
-        <div className="page-header">
-          <div>
-            <h1 className="page-title">{t('library.title')}</h1>
-            <p className="page-subtitle">{t('library.subtitle')}</p>
-          </div>
-        </div>
-        <EmptyState
-          icon={<Layers size={20} />}
-          title={t('library.noProfileTitle')}
-          body={t('library.noProfileBody')}
-          action={
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => openModal({ type: 'profile' })}
-            >
-              {t('profiles.newProfile')}
-            </button>
-          }
-        />
-      </div>
-    )
   }
 
   const bedrockContentWarning =
     selected?.edition === 'bedrock' && (!bedrock?.installed || !bedrock.contentReady)
 
   return (
-    <div className={embedded ? 'instance-library-embedded' : 'page'}>
-      {!embedded ? <div className="page-header">
-        <div>
-          <h1 className="page-title">{t('library.title')}</h1>
-          <p className="page-subtitle">{t('library.subtitle')}</p>
-        </div>
-        <div className="page-actions">
-          {profiles.length > 0 ? (
-            <select
-              className="filter-select"
-              value={profileId}
-              aria-label={t('library.selectProfile')}
-              onChange={(event) => setProfileId(event.target.value)}
-            >
-              {profiles.map((profile: Profile) => (
-                <option key={profile.id} value={profile.id}>
-                  {profile.name} · {editionLabel(t, profile.edition)}
-                </option>
-              ))}
-            </select>
-          ) : null}
-          <button type="button" className="btn btn-secondary" onClick={refresh}>
-            <RefreshCw size={14} />
-            {t('library.refresh')}
-          </button>
-          <button type="button" className="btn btn-secondary" onClick={() => void openProfileFolder()}>
-            <FolderOpen size={14} />
-            {selected?.edition === 'bedrock'
-              ? t('library.openBedrockFolder')
-              : t('library.openModsFolder')}
-          </button>
-        </div>
-      </div> : null}
-
+    <div className="instance-library-embedded">
       {selected ? (
-        <div className="tabs">
+        <SlidingTabs className="tabs" label={t('library.content')}>
           {tabs.map((entry) => (
             <button
               key={entry.id}
               type="button"
+              role="tab"
+              aria-selected={tab === entry.id}
               className={`tab ${tab === entry.id ? 'active' : ''}`}
               onClick={() => setTab(entry.id)}
             >
@@ -511,7 +452,7 @@ export function LibraryPage({ embedded = false, profileId: fixedProfileId, initi
               ) : null}
             </button>
           ))}
-        </div>
+        </SlidingTabs>
       ) : (
         <div className="notice warning mt-10">
           <AlertTriangle size={16} />
@@ -542,6 +483,10 @@ export function LibraryPage({ embedded = false, profileId: fixedProfileId, initi
             {overview ? (
               <span className="hint right">{t('library.fileCount', { count: overview.mods.length })}</span>
             ) : null}
+            {overview && overview.mods.length > 0 ? <div className="searchbar search-expand library-mod-search">
+              <Search size={15} />
+              <input value={modQuery} onChange={(event) => setModQuery(event.target.value)} placeholder={t('library.searchMods')} aria-label={t('library.searchMods')} />
+            </div> : null}
           </div>
 
           {overview && ((ignoredAlertTypes.includes('dependencies') && overview.missingDependencies.length > 0) || (ignoredAlertTypes.includes('incompatibilities') && overview.incompatibilities.length > 0)) ? (
@@ -614,9 +559,10 @@ export function LibraryPage({ embedded = false, profileId: fixedProfileId, initi
           ) : null}
 
           {modsLoading && !overview ? (
-            <div className="empty">
-              <span className="spinner" />
-              <span className="hint">{t('library.loadingContent')}</span>
+            <ListSkeleton label={t('library.loadingContent')} />
+          ) : modsError ? (
+            <div className="notice warning"><AlertTriangle size={16} /><span className="grow">{t('library.loadModsFailed')}</span>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setReloadKey((key) => key + 1)}>{t('common.retry')}</button>
             </div>
           ) : !overview || overview.mods.length === 0 ? (
             <EmptyState
@@ -630,28 +576,23 @@ export function LibraryPage({ embedded = false, profileId: fixedProfileId, initi
                 </button>
               }
             />
+          ) : filteredMods.length === 0 ? (
+            <div className="notice"><span className="grow">{t('library.noModMatches')}</span><button type="button" className="btn btn-ghost btn-sm" onClick={() => setModQuery('')}>{t('common.clear')}</button></div>
           ) : (
-            <div className="mod-list">
-              {overview.mods.map((mod) => {
+            <div className="mod-list content-handoff">
+              <div className="mod-list-heading" aria-hidden="true">
+                <span>{t('library.modsTab')}</span><span>{t('common.version')}</span><span>{t('common.actions')}</span>
+              </div>
+              {filteredMods.map((mod) => {
                 const missing = overview.missingDependencies.filter(
                   (dependency) => dependency.modName === mod.name
                 )
                 return (
                   <div key={mod.fileName} className={`mod-row ${mod.enabled ? '' : 'disabled'}`}>
-                    <div className="mod-icon">
-                      {mod.meta?.iconUrl ? (
-                        <img src={mod.meta.iconUrl} alt="" />
-                      ) : (
-                        mod.name.slice(0, 1).toUpperCase()
-                      )}
-                    </div>
+                    <ModIcon mod={mod} />
                     <div className="mod-info">
                       <div className="mod-name">
                         {mod.name}
-                        {mod.version ? <span className="badge">{mod.version}</span> : null}
-                        {mod.loaderHint !== 'unknown' ? (
-                          <span className="tag">{mod.loaderHint}</span>
-                        ) : null}
                         {!mod.enabled ? (
                           <span className="badge badge-warning">{t('common.disabled')}</span>
                         ) : null}
@@ -664,15 +605,19 @@ export function LibraryPage({ embedded = false, profileId: fixedProfileId, initi
                           </span>
                         ) : null}
                       </div>
-                      <div className="mod-desc">{mod.description || '—'}</div>
-                      <div className="row wrap" style={{ gap: 5, marginTop: 4 }}>
-                        <span className="tag mono">{mod.fileName}</span>
+                      {mod.description ? <div className="mod-desc">{mod.description}</div> : null}
+                      <div className="mod-file-meta">
+                        <span className="mono">{mod.fileName}</span>
                         {mod.authors.length > 0 ? (
-                          <span className="tag">
+                          <span>
                             {t('common.by')} {mod.authors.join(', ')}
                           </span>
                         ) : null}
                       </div>
+                    </div>
+                    <div className="mod-meta">
+                      {mod.version ? <strong>{mod.version}</strong> : null}
+                      {mod.loaderHint !== 'unknown' ? <span>{mod.loaderHint}</span> : null}
                     </div>
                     <div className="mod-actions">
                       <button
@@ -771,10 +716,7 @@ export function LibraryPage({ embedded = false, profileId: fixedProfileId, initi
           </div>
 
           {packsLoading && packs.length === 0 ? (
-            <div className="empty">
-              <span className="spinner" />
-              <span className="hint">{t('library.loadingContent')}</span>
-            </div>
+            <ListSkeleton label={t('library.loadingContent')} />
           ) : packs.length === 0 ? (
             <EmptyState
               icon={<Boxes size={20} />}
@@ -873,10 +815,7 @@ export function LibraryPage({ embedded = false, profileId: fixedProfileId, initi
             </button>
           </div>
           {worldsLoading && worlds.length === 0 ? (
-            <div className="empty">
-              <span className="spinner" />
-              <span className="hint">{t('library.loadingContent')}</span>
-            </div>
+            <ListSkeleton label={t('library.loadingContent')} />
           ) : worlds.length === 0 ? (
             <EmptyState
               icon={<Globe2 size={20} />}

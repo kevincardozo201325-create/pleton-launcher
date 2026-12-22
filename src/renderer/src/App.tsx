@@ -3,6 +3,7 @@ import type { ErrorInfo, ReactNode } from 'react'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
 import { useApp } from './store/app'
 import { createT } from './lib/i18n'
+import { loadCustomFont } from './lib/customFonts'
 import { useT } from './lib/useT'
 import { TitleBar } from './components/TitleBar'
 import { Sidebar } from './components/Sidebar'
@@ -10,11 +11,12 @@ import { GameDock } from './components/GameDock'
 import { Modal } from './components/Modal'
 import { Toasts } from './components/Toasts'
 import { HomePage } from './pages/HomePage'
+import { MinecraftHomePage } from './pages/MinecraftHomePage'
+import { MinecraftHeader, MinecraftSidebar } from './components/MinecraftNavigation'
 import { DiscoverPage } from './pages/DiscoverPage'
 import { ProjectPage } from './pages/ProjectPage'
 import { ProfilesPage } from './pages/ProfilesPage'
 import { InstanceDetailPage } from './pages/InstanceDetailPage'
-import { LibraryPage } from './pages/LibraryPage'
 import { DownloadsPage } from './pages/DownloadsPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { EnchantmentPlannerPage } from './pages/EnchantmentPlannerPage'
@@ -208,23 +210,46 @@ export function App() {
 
   useEffect(() => {
     const root = document.documentElement
-    root.dataset.theme = settings?.theme ?? 'aurora'
-    root.dataset.animations = settings?.animations === false ? 'off' : 'on'
-    root.lang = settings?.locale ?? 'es'
     document.title = 'PLETON'
-    if (settings) {
-      try {
-        // Cache the theme so the next boot screen renders in the right palette
-        // instead of defaulting to Aurora until bootstrap finishes.
-        localStorage.setItem('pleton.theme', settings.theme)
-        localStorage.setItem('pleton.animations', settings.animations === false ? 'off' : 'on')
-      } catch {
-        /* storage can be unavailable; the boot screen just falls back to Aurora */
-      }
+    // The external theme-boot script already applied the cached palette before
+    // the first paint. Do not replace it with the default while settings load.
+    if (!settings) return
+    root.dataset.theme = settings.theme
+    root.dataset.animations = settings.animations === false ? 'off' : 'on'
+    root.lang = settings.locale
+    try {
+      // Cache the theme so the next boot screen renders in the right palette
+      // instead of defaulting to Aurora until bootstrap finishes.
+      localStorage.setItem('pleton.theme', settings.theme)
+      localStorage.setItem('pleton.font', settings.fontFamily ?? 'pleton')
+      localStorage.setItem('pleton.animations', settings.animations === false ? 'off' : 'on')
+    } catch {
+      /* storage can be unavailable; the boot screen just falls back to Aurora */
     }
-  }, [settings?.theme, settings?.animations, settings?.locale])
+  }, [settings?.theme, settings?.fontFamily, settings?.animations, settings?.locale])
 
-  const routeKey = `${route.page}:${route.instanceId ?? ''}:${route.project?.provider ?? ''}:${route.project?.id ?? ''}`
+  useEffect(() => {
+    if (!settings) return
+    const root = document.documentElement
+    const font = settings.fontFamily ?? 'pleton'
+    let current = true
+    if (font.startsWith('custom:')) {
+      root.dataset.font = 'pleton'
+      void loadCustomFont(font as `custom:${string}`).then((face) => {
+        if (!current) return
+        root.style.setProperty('--custom-font', `"${face.family}"`)
+        root.dataset.font = 'custom'
+      }).catch(() => {
+        if (current) root.dataset.font = 'pleton'
+      })
+    } else {
+      root.dataset.font = font
+      root.style.removeProperty('--custom-font')
+    }
+    return () => { current = false }
+  }, [settings?.fontFamily])
+
+  const routeKey = `${route.page}:${route.edition ?? ''}:${route.section ?? ''}:${route.instanceId ?? ''}:${route.project?.provider ?? ''}:${route.project?.id ?? ''}`
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0, left: 0 })
@@ -265,7 +290,7 @@ export function App() {
   let page = <HomePage />
   switch (route.page) {
     case 'home':
-      page = <HomePage />
+      page = settings.minecraftStyle ? <MinecraftHomePage /> : <HomePage />
       break
     case 'discover':
       page = <DiscoverPage />
@@ -282,9 +307,6 @@ export function App() {
     case 'instance':
       page = <InstanceDetailPage profileId={route.instanceId ?? ''} />
       break
-    case 'library':
-      page = <LibraryPage />
-      break
     case 'downloads':
       page = <DownloadsPage />
       break
@@ -294,11 +316,12 @@ export function App() {
   }
 
   return (
-    <div className="app">
+    <div className={`app ${settings.minecraftStyle ? 'minecraft-mode' : ''}`}>
       <TitleBar />
       <div className="app-body">
-        <Sidebar />
+        {settings.minecraftStyle ? <MinecraftSidebar /> : <Sidebar />}
         <main className="main-scroll" ref={scrollRef}>
+          {settings.minecraftStyle && ['home', 'profiles', 'instance'].includes(route.page) && <MinecraftHeader />}
           <PageErrorBoundary key={routeKey} onBack={() => useApp.getState().navigate({ page: 'profiles' })}>
             {page}
           </PageErrorBoundary>

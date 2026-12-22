@@ -551,6 +551,7 @@ async function recordInstalledMod(profileId: string, entry: PlannedJavaFile): Pr
     title: entry.project.title,
     versionNumber: entry.version.versionNumber,
     iconUrl: entry.project.iconUrl ?? undefined,
+    downloads: entry.project.downloads,
     requiredDependencies,
     incompatible
   })

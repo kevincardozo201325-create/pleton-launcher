@@ -28,9 +28,7 @@ export function TitleBar() {
             {' · '}
             {game.profileName ?? t('game.running')}
           </span>
-        ) : (
-          t('app.tagline')
-        )}
+        ) : null}
       </div>
       <div className="window-controls">
         <button

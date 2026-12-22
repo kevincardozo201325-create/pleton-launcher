@@ -29,12 +29,13 @@ export type Page =
   | 'project'
   | 'profiles'
   | 'instance'
-  | 'library'
   | 'downloads'
   | 'settings'
 
 export interface Route {
   page: Page
+  edition?: Edition
+  section?: 'news'
   project?: { provider: ProviderId; id: string; edition?: Edition }
   origin?: Page
   instanceId?: string
@@ -50,6 +51,7 @@ export type ModalState =
       body?: string
       confirmLabel?: string
       danger?: boolean
+      hold?: boolean
       onConfirm: () => Promise<void> | void
     }
   | { type: 'logs' }
@@ -85,10 +87,10 @@ interface AppStore {
   versionsError: string | null
   route: Route
   modal: ModalState | null
+  modalHistory: ModalState[]
   toasts: ToastItem[]
   deviceCode: DeviceCodeInfo | null
   authBusy: boolean
-  libraryProfileId: string | null
   init: () => Promise<void>
   refreshAccounts: () => Promise<void>
   refreshProfiles: () => Promise<void>
@@ -110,7 +112,6 @@ interface AppStore {
   setUpdateStatus: (status: UpdateStatus) => void
   setNews: (news: NewsItem[]) => void
   setFavorites: (favorites: FavoriteEntry[]) => void
-  setLibraryProfile: (id: string | null) => void
   setDeviceCode: (info: DeviceCodeInfo | null) => void
   setAuthBusy: (busy: boolean) => void
   navigate: (route: Route) => void
@@ -152,10 +153,10 @@ export const useApp = create<AppStore>((set, get) => ({
   versionsError: null,
   route: { page: 'home' },
   modal: null,
+  modalHistory: [],
   toasts: [],
   deviceCode: null,
   authBusy: false,
-  libraryProfileId: null,
 
   init: async () => {
     set({ fatalError: null })
@@ -276,13 +277,18 @@ export const useApp = create<AppStore>((set, get) => ({
   setUpdateStatus: (updateStatus) => set({ updateStatus }),
   setNews: (news) => set({ news }),
   setFavorites: (favorites) => set({ favorites }),
-  setLibraryProfile: (libraryProfileId) => set({ libraryProfileId }),
   setDeviceCode: (deviceCode) => set({ deviceCode }),
   setAuthBusy: (authBusy) => set({ authBusy }),
 
   navigate: (route) => set({ route }),
-  openModal: (modal) => set({ modal }),
-  closeModal: () => set({ modal: null }),
+  openModal: (modal) => set((state) => ({
+    modal,
+    modalHistory: state.modal ? [...state.modalHistory, state.modal] : state.modalHistory
+  })),
+  closeModal: () => set((state) => ({
+    modal: state.modalHistory.at(-1) ?? null,
+    modalHistory: state.modalHistory.slice(0, -1)
+  })),
 
   pushToast: (toast) => {
     const id = newId()
@@ -298,7 +304,6 @@ export const useApp = create<AppStore>((set, get) => ({
     await get().refreshProfiles()
     await get().refreshSettings()
     set({
-      libraryProfileId: result.profileId,
       route: { page: 'profiles' }
     })
   }
