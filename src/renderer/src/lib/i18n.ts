@@ -280,7 +280,9 @@ const es = {
     searchAction: 'Buscar',
     providerModrinth: 'Modrinth',
     providerCurseforge: 'CurseForge',
-    attribution: 'Resultados de {provider}'
+    attribution: 'Resultados de {provider}',
+    thirdPartyNotice:
+      'Los mods, modpacks, packs y mundos son contenido de terceros publicado en Modrinth o CurseForge. PLETON no los crea ni los revisa. Instálalos bajo tu responsabilidad y reporta contenido dañino en la plataforma de origen.'
   },
   category: {
     mod: 'Mods',
@@ -320,6 +322,8 @@ const es = {
     optionalDependency: 'Dependencia opcional',
     attributionModrinth: 'Datos de Modrinth',
     attributionCurseForge: 'Datos de CurseForge',
+    thirdPartyNotice:
+      'Contenido de terceros: este proyecto lo publica su autor en {provider}. PLETON no lo crea ni lo revisa.',
     clientSide: 'Cliente',
     serverSide: 'Servidor',
     notFound: 'No se pudo cargar el proyecto',
@@ -819,9 +823,15 @@ const es = {
     minecraftInstallations: 'Instalaciones',
     minecraftNews: 'Noticias',
     minecraftCreate: 'Crea una instancia para empezar a jugar.',
-    aboutBody: 'PLETON es un launcher de Minecraft Java y Bedrock para Windows.',
+    aboutBody: 'PLETON es un launcher no oficial de Minecraft Java y Bedrock para Windows.',
+    privacyPolicy: 'Política de privacidad',
+    privacyPolicyDesc:
+      'Consulta qué datos guarda PLETON en tu equipo y con qué servicios externos se conecta.',
+    privacyPolicyOpen: 'Abrir política de privacidad',
+    thirdPartyBody:
+      'Los mods, modpacks, packs y mundos de Descubrir son creados y publicados por sus autores en Modrinth y CurseForge. PLETON no los crea, revisa ni garantiza. Instálalos bajo tu responsabilidad y reporta contenido dañino en la plataforma de origen.',
     disclaimer:
-      'PLETON no está afiliado a Mojang ni Microsoft. Minecraft es una marca de Mojang Studios.'
+      'NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.\nPLETON no está afiliado a Mojang Studios ni Microsoft. Minecraft es una marca de Mojang Studios.'
   },
   onboarding: {
     welcome: 'Bienvenido a PLETON',
@@ -1275,7 +1285,9 @@ const en: typeof es = {
     searchAction: 'Search',
     providerModrinth: 'Modrinth',
     providerCurseforge: 'CurseForge',
-    attribution: 'Results from {provider}'
+    attribution: 'Results from {provider}',
+    thirdPartyNotice:
+      'Mods, modpacks, packs and worlds are third-party content published on Modrinth or CurseForge. PLETON does not create or review them. Install them at your own risk and report harmful content on the source platform.'
   },
   category: {
     mod: 'Mods',
@@ -1315,6 +1327,8 @@ const en: typeof es = {
     optionalDependency: 'Optional dependency',
     attributionModrinth: 'Data from Modrinth',
     attributionCurseForge: 'Data from CurseForge',
+    thirdPartyNotice:
+      'Third-party content: this project is published by its author on {provider}. PLETON does not create or review it.',
     clientSide: 'Client',
     serverSide: 'Server',
     notFound: 'Could not load the project',
@@ -1809,9 +1823,15 @@ const en: typeof es = {
     minecraftInstallations: 'Installations',
     minecraftNews: 'News',
     minecraftCreate: 'Create an instance to start playing.',
-    aboutBody: 'PLETON is a Minecraft Java & Bedrock launcher for Windows.',
+    aboutBody: 'PLETON is an unofficial Minecraft Java & Bedrock launcher for Windows.',
+    privacyPolicy: 'Privacy policy',
+    privacyPolicyDesc:
+      'See what data PLETON stores on your computer and which external services it connects to.',
+    privacyPolicyOpen: 'Open privacy policy',
+    thirdPartyBody:
+      'Mods, modpacks, packs and worlds in Discover are created and published by their authors on Modrinth and CurseForge. PLETON does not create, review or guarantee them. Install them at your own risk and report harmful content on the source platform.',
     disclaimer:
-      'PLETON is not affiliated with Mojang or Microsoft. Minecraft is a Mojang Studios brand.'
+      'NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.\nPLETON is not affiliated with Mojang Studios or Microsoft. Minecraft is a Mojang Studios brand.'
   },
   onboarding: {
     welcome: 'Welcome to PLETON',

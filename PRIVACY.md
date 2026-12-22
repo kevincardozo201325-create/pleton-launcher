@@ -54,6 +54,10 @@ PLETON solo se conecta cuando una función lo necesita. En esas conexiones se co
 
 PLETON también abre enlaces externos en tu navegador cuando pulsas enlaces a Microsoft, Modrinth, CurseForge, noticias de Minecraft o sitios relacionados. Esos sitios tienen sus propias políticas.
 
+## Contenido de terceros
+
+Los mods, modpacks, resource packs, shader packs, data packs y mundos que muestra **Descubrir** son creados y publicados por sus autores en Modrinth o CurseForge. PLETON solo muestra sus datos públicos y descarga los archivos que el usuario elige instalar. PLETON no crea, revisa ni garantiza ese contenido. Los archivos descargados se guardan en tu equipo y se ejecutan dentro de Minecraft bajo tu responsabilidad. Si un mod o paquete contiene código dañino, el responsable es su autor; repórtalo en Modrinth o CurseForge, según la plataforma de origen.
+
 ## Qué no hace PLETON
 
 - No vende, alquila ni comparte datos personales con terceros con fines comerciales.

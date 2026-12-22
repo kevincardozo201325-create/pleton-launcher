@@ -5,6 +5,7 @@ import {
   Filter,
   Globe2,
   Hash,
+  Info,
   ArrowLeft,
   Search
 } from 'lucide-react'
@@ -217,6 +218,11 @@ export function DiscoverPage() {
             </div>
           ) : null}
         </div>
+      </div>
+
+      <div className="notice mt-16">
+        <Info size={16} />
+        <span>{t('discover.thirdPartyNotice')}</span>
       </div>
 
       {targetProfile ? (

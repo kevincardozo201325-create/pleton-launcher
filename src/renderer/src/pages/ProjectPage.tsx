@@ -550,6 +550,11 @@ export function ProjectPage() {
                 ? t('project.attributionModrinth')
                 : t('project.attributionCurseForge')}
             </div>
+            <div className="hint mt-10">
+              {t('project.thirdPartyNotice', {
+                provider: project.provider === 'modrinth' ? 'Modrinth' : 'CurseForge'
+              })}
+            </div>
           </div>
         </div>
       </div>
