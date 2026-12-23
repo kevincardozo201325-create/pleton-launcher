@@ -94,6 +94,7 @@ export interface Settings {
     defaultJavaPath: string | null
     resolution: { width: number; height: number; fullscreen: boolean }
     closeLauncherOnPlay: boolean
+    showSnapshots: boolean
   }
   downloads: { concurrency: number }
   updates: { enabled: boolean }

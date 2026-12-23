@@ -81,7 +81,10 @@ export function ProfileEditor({ profileId, edition, initialVersionId }: ProfileE
   const [formError, setFormError] = useState<string | null>(null)
   const iconInput = useRef<HTMLInputElement | null>(null)
 
-  const javaVersions: JavaVersionInfo[] = versions?.manifest.versions ?? []
+  const showSnapshots = settings.java.showSnapshots
+  const javaVersions: JavaVersionInfo[] = (versions?.manifest.versions ?? []).filter(
+    (version) => showSnapshots || version.type !== 'snapshot'
+  )
 
   useEffect(() => {
     if (profileEdition !== 'java') return
@@ -117,7 +120,9 @@ export function ProfileEditor({ profileId, edition, initialVersionId }: ProfileE
     if (profileEdition !== 'java') return
     if (loader !== 'vanilla' && supportedIds) {
       if (versionId && supportedIds.has(versionId)) return
-      const manifest = versions?.manifest.versions ?? []
+      const manifest = (versions?.manifest.versions ?? []).filter(
+        (entry) => showSnapshots || entry.type !== 'snapshot'
+      )
       const next =
         manifest.find((entry) => entry.type === 'release' && supportedIds.has(entry.id)) ??
         manifest.find((entry) => supportedIds.has(entry.id))
@@ -127,7 +132,7 @@ export function ProfileEditor({ profileId, edition, initialVersionId }: ProfileE
     if (versionId) return
     const latest = versions?.manifest.latest.release
     if (latest) setVersionId(latest)
-  }, [profileEdition, versionId, versions, loader, supportedIds])
+  }, [profileEdition, versionId, versions, loader, supportedIds, showSnapshots])
 
   useEffect(() => {
     if (profileEdition !== 'java') return

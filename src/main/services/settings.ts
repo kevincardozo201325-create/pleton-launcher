@@ -36,7 +36,8 @@ export function defaultSettings(): Settings {
       defaultJvmArgs: DEFAULT_JVM_ARGS,
       defaultJavaPath: null,
       resolution: { width: 1280, height: 720, fullscreen: false },
-      closeLauncherOnPlay: false
+      closeLauncherOnPlay: false,
+      showSnapshots: false
     },
     downloads: { concurrency: 3 },
     updates: { enabled: true },
@@ -77,6 +78,7 @@ function sanitizeSettings(input: Partial<Settings>, base: Settings): Settings {
   merged.java.resolution.height = clamp(merged.java.resolution.height, 240, 4320, 720)
   merged.java.resolution.fullscreen = Boolean(merged.java.resolution.fullscreen)
   merged.java.defaultJvmArgs = String(merged.java.defaultJvmArgs ?? DEFAULT_JVM_ARGS)
+  merged.java.showSnapshots = Boolean(merged.java.showSnapshots)
   merged.downloads.concurrency = clamp(merged.downloads.concurrency, 1, 8, 3)
   // Drop the old manual feed URL; updates always come from the GitHub repository.
   merged.updates = { enabled: Boolean(merged.updates.enabled) }

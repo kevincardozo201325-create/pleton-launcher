@@ -246,7 +246,9 @@ export function OnboardingPage() {
     if (profileEdition !== 'java') return
     if (loader !== 'vanilla' && supportedIds) {
       if (versionId && supportedIds.has(versionId)) return
-      const manifest = versions?.manifest.versions ?? []
+      const manifest = (versions?.manifest.versions ?? []).filter(
+        (entry) => settings.java.showSnapshots || entry.type !== 'snapshot'
+      )
       const next =
         manifest.find((entry) => entry.type === 'release' && supportedIds.has(entry.id)) ??
         manifest.find((entry) => supportedIds.has(entry.id))
@@ -256,7 +258,7 @@ export function OnboardingPage() {
     if (versionId) return
     const latest = versions?.manifest.latest.release
     if (latest) setVersionId(latest)
-  }, [profileEdition, versionId, versions, loader, supportedIds])
+  }, [profileEdition, versionId, versions, loader, supportedIds, settings.java.showSnapshots])
 
   useEffect(() => {
     if (step !== 3 || profileEdition !== 'java') return
@@ -672,11 +674,11 @@ export function OnboardingPage() {
                   <div className="field">
                     <span className="label">{t('onboarding.minecraftVersion')}</span>
                     <VersionPicker
-                      versions={
-                        loader === 'vanilla' || !supportedIds
-                          ? versions?.manifest.versions ?? []
-                          : (versions?.manifest.versions ?? []).filter((version) => supportedIds.has(version.id))
-                      }
+                      versions={(versions?.manifest.versions ?? []).filter(
+                        (version) =>
+                          (settings.java.showSnapshots || version.type !== 'snapshot') &&
+                          (loader === 'vanilla' || !supportedIds || supportedIds.has(version.id))
+                      )}
                       value={versionId}
                       onChange={setVersionId}
                       loading={(versionsLoading && !versions) || (loader !== 'vanilla' && supportLoading)}

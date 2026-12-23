@@ -718,6 +718,26 @@ export function SettingsPage() {
               </div>
               <div className="setting-row">
                 <div className="setting-info">
+                  <div className="setting-label">{t('settings.showSnapshots')}</div>
+                  <div className="setting-desc">{t('settings.showSnapshotsHint')}</div>
+                </div>
+                <div className="setting-control">
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={settings.java.showSnapshots}
+                    aria-label={t('settings.showSnapshots')}
+                    className={`switch ${settings.java.showSnapshots ? 'on' : ''}`}
+                    onClick={() =>
+                      void update({
+                        java: { showSnapshots: !settings.java.showSnapshots }
+                      })
+                    }
+                  />
+                </div>
+              </div>
+              <div className="setting-row">
+                <div className="setting-info">
                   <div className="setting-label">{t('settings.javaDefaultPath')}</div>
                   <div className="setting-desc">{t('settings.javaDefaultPathHint')}</div>
                 </div>

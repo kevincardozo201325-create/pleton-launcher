@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import type { JavaVersionInfo, Profile } from '@shared/types'
 import { useApp } from '../store/app'
+import { useSettings } from '../lib/hooks'
 import { useLocale, useT } from '../lib/useT'
 import { friendlyError } from '../lib/errors'
 import { formatDate } from '../lib/format'
@@ -36,6 +37,8 @@ function profileCount(profiles: Profile[], versionId: string): number {
 export function VersionsPage() {
   const t = useT()
   const locale = useLocale()
+  const settings = useSettings()
+  const showSnapshots = settings.java.showSnapshots
   const versions = useApp((state) => state.versions)
   const versionsLoading = useApp((state) => state.versionsLoading)
   const versionsError = useApp((state) => state.versionsError)
@@ -62,6 +65,10 @@ export function VersionsPage() {
     setLimit(PAGE_SIZE)
   }, [typeFilter, search])
 
+  useEffect(() => {
+    if (!showSnapshots && typeFilter === 'snapshot') setTypeFilter('all')
+  }, [showSnapshots, typeFilter])
+
   const manifest = versions?.manifest
   const installed = useMemo(() => new Set(versions?.installedVersions ?? []), [versions])
 
@@ -69,11 +76,12 @@ export function VersionsPage() {
     const list = manifest?.versions ?? []
     const query = search.trim().toLowerCase()
     return list.filter((version) => {
+      if (!showSnapshots && version.type === 'snapshot') return false
       if (typeFilter !== 'all' && version.type !== typeFilter) return false
       if (query && !version.id.toLowerCase().includes(query)) return false
       return true
     })
-  }, [manifest, typeFilter, search])
+  }, [manifest, typeFilter, search, showSnapshots])
 
   const visible = filtered.slice(0, limit)
   const latestRelease = useMemo(
@@ -84,6 +92,7 @@ export function VersionsPage() {
     () => manifest?.versions.find((version) => version.type === 'snapshot') ?? null,
     [manifest]
   )
+  const summaryColumns = showSnapshots ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)'
 
   const managedMajors = new Set(
     (javaEnvironment?.managedRuntimes ?? []).map((runtime) => runtime.major)
@@ -150,7 +159,7 @@ export function VersionsPage() {
       {manifest ? (
         <div
           className="summary-grid"
-          style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}
+          style={{ gridTemplateColumns: summaryColumns }}
         >
           <div className="summary-tile">
             <div className="summary-label">{t('versions.latestRelease')}</div>
@@ -168,6 +177,7 @@ export function VersionsPage() {
               </div>
             ) : null}
           </div>
+          {showSnapshots ? (
           <div className="summary-tile">
             <div className="summary-label">{t('versions.latestSnapshot')}</div>
             <div className="summary-value">{latestSnapshot?.id ?? manifest.latest.snapshot}</div>
@@ -184,6 +194,7 @@ export function VersionsPage() {
               </div>
             ) : null}
           </div>
+          ) : null}
         </div>
       ) : null}
 
@@ -196,7 +207,7 @@ export function VersionsPage() {
             </div>
             <div className="section-subtitle">
               {manifest
-                ? t('versions.manifestCount', { count: manifest.versions.length })
+                ? t('versions.manifestCount', { count: filtered.length })
                 : t('versions.loadingManifest')}
             </div>
           </div>
@@ -228,13 +239,15 @@ export function VersionsPage() {
             >
               {t('versions.releases')}
             </button>
-            <button
-              type="button"
-              className={`chip ${typeFilter === 'snapshot' ? 'active' : ''}`}
-              onClick={() => setTypeFilter('snapshot')}
-            >
-              {t('versions.snapshots')}
-            </button>
+            {showSnapshots ? (
+              <button
+                type="button"
+                className={`chip ${typeFilter === 'snapshot' ? 'active' : ''}`}
+                onClick={() => setTypeFilter('snapshot')}
+              >
+                {t('versions.snapshots')}
+              </button>
+            ) : null}
           </div>
           <span className="hint right">
             {filtered.length > 0
