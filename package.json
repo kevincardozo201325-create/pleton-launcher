@@ -1,6 +1,6 @@
 {
   "name": "pleton",
-  "version": "1.0.13",
+  "version": "1.0.14",
   "description": "PLETON — Minecraft Java & Bedrock launcher",
   "main": "./out/main/index.js",
   "author": "PLETON",

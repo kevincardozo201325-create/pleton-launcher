@@ -228,7 +228,7 @@
     top: 0;
     height: 100%;
     width: max(0px, calc((100% - var(--mc-hero-height) * 2.34 * 1.22) / 2));
-    background-image: url('../assets/pleton-hero.jpg');
+    background-image: url('../assets/minecraft-deep-freeze.jpg');
     background-size: auto 122%;
     background-repeat: no-repeat;
     transform: scaleX(-1);

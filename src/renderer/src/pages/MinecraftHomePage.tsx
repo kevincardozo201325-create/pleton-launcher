@@ -7,7 +7,7 @@ import { friendlyError } from '../lib/errors'
 import { formatPlaytime } from '../lib/format'
 import { loaderShortLabel } from '../lib/content'
 import { MinecraftNewsSection } from '../components/MinecraftNewsSection'
-import hero from '../assets/pleton-hero.jpg'
+import hero from '../assets/minecraft-deep-freeze.jpg'
 
 export function MinecraftHomePage() {
   const t = useT()
@@ -57,7 +57,7 @@ export function MinecraftHomePage() {
 
   const playtime = instances.reduce((total, instance) => total + instance.playTimeMs, 0)
   return <div className="mc-home">
-    {/* Original PLETON artwork. */}
+    {/* Artwork from the official Minecraft Deep Freeze update page. */}
     <div className="mc-hero">
       <img src={hero} alt="" />
     </div>
