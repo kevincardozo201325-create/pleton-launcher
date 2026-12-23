@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.0.16 - 2026-12-23
+
+- Los packs de Bedrock se leen y se instalan en la carpeta que usan las versiones 1.21.120 y posteriores. Antes iban a la carpeta antigua, que el juego ya no lee.
+- La lista de mundos de Bedrock incluye los de todos los jugadores del equipo.
+- Al importar un mundo en esas versiones, el launcher se lo pasa a Minecraft, que lo guarda en el jugador con la sesión iniciada.
+
+## 1.0.15 - 2026-12-22
+
+- Corrige el inicio de Minecraft Bedrock, que abría la carpeta Documentos con las versiones 1.21.120 y posteriores. El launcher lee ahora de Windows el identificador del juego instalado.
+- Jugar a Bedrock pide una cuenta de Microsoft: si no hay ninguna, avisa y abre la ventana de cuentas.
+
+## 1.0.14 - 2026-12-22
+
+- Cambia `extract-zip`, que tiene una vulnerabilidad alta sin corregir, por un extractor propio en `src/main/util/archive.ts`. Rechaza los ZIP con enlaces simbólicos, rutas que salen de la carpeta de destino o tamaños falsos.
+- Elimina `@xmcl/installer`, que no se usaba y arrastraba nueve avisos de `npm audit`.
+- Fija versiones corregidas de dependencias indirectas con `overrides`: `minimatch`, `plist`, `semver`, `tar` y `uuid`.
+- Añade `npm test`, con pruebas del extractor frente a archivos maliciosos.
+
 ## 1.0.13 - 2026-12-22
 
 - Añade `docs/IA-SLOP.md`, la guía de diseño contra la IA Slop, y la aplica a toda la interfaz.

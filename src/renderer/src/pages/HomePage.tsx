@@ -96,7 +96,7 @@ export function HomePage() {
     if (!selected) return
     setLaunching(true)
     try {
-      if (selected.edition === 'bedrock') await window.pleton.game.launchBedrock()
+      if (selected.edition === 'bedrock') await useApp.getState().launchBedrock()
       else await window.pleton.game.launchJava(selected.id)
     } catch (error) {
       pushToast({ kind: 'error', title: friendlyError(error, t) })

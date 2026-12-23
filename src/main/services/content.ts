@@ -2,7 +2,6 @@
 import { randomUUID } from 'crypto'
 import { basename, join } from 'path'
 import { cp, readdir, readFile, rm, stat } from 'fs/promises'
-import extract from 'extract-zip'
 import type {
   ContentDependency,
   ContentHit,
@@ -35,8 +34,8 @@ import { profileService } from './profiles'
 import { modsService } from './mods'
 import { installModpackArchive } from './modpack'
 import {
-  getBedrockContentPath,
   getBedrockStatus,
+  getBedrockWorldRoots,
   importBedrockFiles
 } from './bedrock'
 import * as modrinth from './providers/modrinth'
@@ -47,6 +46,7 @@ import {
   modpacksCacheRoot,
   profileGameDir
 } from '../paths'
+import { extractZip } from '../util/archive'
 import {
   ensureDir,
   pathExists,
@@ -699,7 +699,7 @@ export async function importJavaWorld(
   try {
     if (archive) {
       await ensureDir(temp)
-      await extract(sourcePath, { dir: temp })
+      await extractZip(sourcePath, temp)
       worldRoot = await findWorldRoot(temp)
     } else {
       worldRoot = await findWorldRoot(sourcePath)
@@ -737,7 +737,7 @@ async function installJavaMap(
   await ensureDir(savesRoot)
   try {
     await ensureDir(temp)
-    await extract(archive, { dir: temp })
+    await extractZip(archive, temp)
     const worldRoot = await findWorldRoot(temp)
     if (!worldRoot) {
       throw new AppError('MAP_INVALID', 'El archivo del mapa no contiene una carpeta de mundo de Minecraft (level.dat).')
@@ -980,36 +980,30 @@ export async function listWorlds(profileId: string): Promise<WorldEntry[]> {
   const profile = await profileService.get(profileId)
   const dataRoot = settingsService.getDataRoot()
   if (profile.edition === 'bedrock') {
-    const status = await getBedrockStatus()
-    if (!status.installed || !status.contentPath) return []
-    const root = join(status.contentPath, 'minecraftWorlds')
-    let entries
-    try {
-      entries = await readdir(root, { withFileTypes: true })
-    } catch {
-      return []
-    }
     const worlds: WorldEntry[] = []
-    for (const entry of entries) {
-      if (!entry.isDirectory()) continue
-      const path = join(root, entry.name)
-      const levelDat = join(path, 'level.dat')
-      const levelNameFile = join(path, 'levelname.txt')
-      if (!(await pathExists(levelDat)) && !(await pathExists(levelNameFile))) continue
-      let name = entry.name
-      try {
-        const text = await readFile(levelNameFile, 'utf8')
-        if (text.trim()) name = text.trim()
-      } catch {
-        /* fall back to folder name */
+    for (const root of await getBedrockWorldRoots()) {
+      const entries = await readdir(root, { withFileTypes: true }).catch(() => [])
+      for (const entry of entries) {
+        if (!entry.isDirectory()) continue
+        const path = join(root, entry.name)
+        const levelDat = join(path, 'level.dat')
+        const levelNameFile = join(path, 'levelname.txt')
+        if (!(await pathExists(levelDat)) && !(await pathExists(levelNameFile))) continue
+        let name = entry.name
+        try {
+          const text = await readFile(levelNameFile, 'utf8')
+          if (text.trim()) name = text.trim()
+        } catch {
+          /* fall back to folder name */
+        }
+        const info = await stat(levelDat).catch(() => stat(levelNameFile).catch(() => null))
+        worlds.push({
+          folder: entry.name,
+          name,
+          path,
+          lastModified: info?.mtimeMs ?? 0
+        })
       }
-      const info = await stat(levelDat).catch(() => stat(levelNameFile).catch(() => null))
-      worlds.push({
-        folder: entry.name,
-        name,
-        path,
-        lastModified: info?.mtimeMs ?? 0
-      })
     }
     return worlds.sort((a, b) => b.lastModified - a.lastModified)
   }

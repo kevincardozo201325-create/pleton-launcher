@@ -155,7 +155,7 @@ export function ProfilesPage() {
     }
     setLaunchingId(profile.id)
     try {
-      if (profile.edition === 'bedrock') await window.pleton.game.launchBedrock()
+      if (profile.edition === 'bedrock') await useApp.getState().launchBedrock()
       else await window.pleton.game.launchJava(profile.id)
     } catch (error) {
       pushToast({ kind: 'error', title: friendlyError(error, t) })

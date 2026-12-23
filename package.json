@@ -1,6 +1,6 @@
 {
   "name": "pleton",
-  "version": "1.0.13",
+  "version": "1.0.16",
   "description": "PLETON — Minecraft Java & Bedrock launcher",
   "main": "./out/main/index.js",
   "author": "PLETON",
@@ -10,6 +10,7 @@
     "dev": "electron-vite dev",
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "test": "node --test \"tests/*.test.ts\"",
     "build": "npm run typecheck && electron-vite build",
     "desktop:update": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/update-desktop.ps1",
     "icons:theme": "npx electron scripts/generate-theme-icons.cjs",
@@ -83,10 +84,8 @@
     "@fontsource-variable/outfit": "^5.3.1",
     "@fontsource-variable/roboto-slab": "^5.3.1",
     "@xmcl/core": "^2.13.0",
-    "@xmcl/installer": "^5.4.0",
     "@xmcl/unzip": "^2.1.2",
     "electron-updater": "^6.8.11",
-    "extract-zip": "^2.0.1",
     "fflate": "^0.8.2",
     "prismarine-auth": "^3.1.1",
     "react": "^19.3.1",
@@ -98,7 +97,13 @@
     "zustand": "^5.1.0"
   },
   "overrides": {
-    "@xmcl/unzip": "$@xmcl/unzip"
+    "@xmcl/unzip": "$@xmcl/unzip",
+    "minimatch@9": "^11.0.8",
+    "minimatch@10": "^11.0.8",
+    "plist@3": "^5.0.1",
+    "semver@7": "^7.8.6",
+    "tar@7": "^8.0.2",
+    "uuid@8": "^11.1.1"
   },
   "devDependencies": {
     "@fontsource-variable/inter": "^5.3.1",

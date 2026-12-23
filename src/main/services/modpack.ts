@@ -4,7 +4,6 @@
 import { randomUUID } from 'crypto'
 import { cp, rm } from 'fs/promises'
 import { basename, join } from 'path'
-import extract from 'extract-zip'
 import type {
   ContentKind,
   InstalledModMeta,
@@ -13,6 +12,7 @@ import type {
   ProviderId
 } from '../../shared/types'
 import { CF_CLASS_IDS } from '../../shared/catalog'
+import { extractZip } from '../util/archive'
 import { ensureDir, pathExists, readJson, safeFileName, safeJoin, writeJsonAtomic } from '../util/fs'
 import { AppError, errorMessage } from '../util/errors'
 import { log } from '../util/logger'
@@ -144,7 +144,7 @@ async function copyOverrides(source: string, gameDir: string): Promise<void> {
 
 async function extractArchive(archivePath: string, target: string): Promise<void> {
   await ensureDir(target)
-  await extract(archivePath, { dir: target })
+  await extractZip(archivePath, target)
 }
 
 function mrpackDownloadUrl(file: MrpackFile): string | null {

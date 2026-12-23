@@ -969,6 +969,7 @@ const es = {
   errors: {
     gameRunning: 'Ya hay una partida en ejecución.',
     noAccount: 'Selecciona una cuenta antes de jugar.',
+    noMicrosoftAccount: 'Añade una cuenta de Microsoft para jugar a Bedrock.',
     msaSessionExpired: 'La sesión de Microsoft caducó. Vuelve a iniciar sesión.',
     msaNoJava: 'Esta cuenta de Microsoft no tiene Minecraft: Java Edition.',
     msaNoXbox: 'La cuenta no tiene perfil de Xbox. Créalo en xbox.com.',
@@ -1966,6 +1967,7 @@ const en: typeof es = {
   errors: {
     gameRunning: 'A game is already running.',
     noAccount: 'Select an account before playing.',
+    noMicrosoftAccount: 'Add a Microsoft account to play Bedrock.',
     msaSessionExpired: 'The Microsoft session expired. Sign in again.',
     msaNoJava: 'This Microsoft account does not own Minecraft: Java Edition.',
     msaNoXbox: 'The account has no Xbox profile. Create one at xbox.com.',

@@ -554,6 +554,9 @@ function registerIpc(): void {
     if (launchInFlight || getGameState().running) {
       throw new AppError('GAME_RUNNING', 'Cierra Minecraft Java Edition antes de iniciar Bedrock.')
     }
+    if (!accountService.hasMicrosoftAccount()) {
+      throw new AppError('NO_MICROSOFT_ACCOUNT', 'Add a Microsoft account before launching Minecraft Bedrock.')
+    }
     await launchBedrock()
     if (settingsService.get().java.closeLauncherOnPlay) mainWindow?.minimize()
   })

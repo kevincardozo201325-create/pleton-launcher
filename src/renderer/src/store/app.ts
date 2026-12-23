@@ -97,6 +97,7 @@ interface AppStore {
   refreshSettings: () => Promise<void>
   refreshDownloads: () => Promise<void>
   refreshBedrock: (force?: boolean) => Promise<void>
+  launchBedrock: () => Promise<void>
   refreshJava: () => Promise<void>
   refreshNews: (force?: boolean) => Promise<void>
   refreshFavorites: () => Promise<void>
@@ -215,6 +216,14 @@ export const useApp = create<AppStore>((set, get) => ({
     } catch {
       /* non critical */
     }
+  },
+  launchBedrock: async () => {
+    // Checked here too because contextBridge drops the error code of the main process.
+    if (!get().accounts.some((account) => account.type === 'microsoft')) {
+      get().openModal({ type: 'account' })
+      throw Object.assign(new Error('Microsoft account required.'), { code: 'NO_MICROSOFT_ACCOUNT' })
+    }
+    await window.pleton.game.launchBedrock()
   },
   refreshBedrock: async (force = false) => {
     try {

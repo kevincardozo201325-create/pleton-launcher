@@ -3,6 +3,7 @@ import type { TFunction } from './i18n'
 const CODES: Record<string, string> = {
   GAME_RUNNING: 'errors.gameRunning',
   NO_ACCOUNT: 'errors.noAccount',
+  NO_MICROSOFT_ACCOUNT: 'errors.noMicrosoftAccount',
   MSA_SESSION_EXPIRED: 'errors.msaSessionExpired',
   MSA_NO_JAVA: 'errors.msaNoJava',
   MSA_NO_XBOX: 'errors.msaNoXbox',
