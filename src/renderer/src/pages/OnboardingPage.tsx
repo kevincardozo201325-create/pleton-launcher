@@ -1,15 +1,10 @@
 import { useEffect, useState } from 'react'
 import {
-  Boxes,
   Check,
   FolderOpen,
-  Layers,
   LogIn,
-  Monitor,
   Plus,
-  ShieldCheck,
-  Sparkles,
-  UserRound
+  ShieldCheck
 } from 'lucide-react'
 import type {
   Edition,
@@ -29,6 +24,7 @@ import { Avatar } from '../components/Avatar'
 import { DeviceCodeCard } from '../components/DeviceCodeCard'
 import { VersionPicker } from '../components/VersionPicker'
 import { PletonMark } from '../components/PletonMark'
+import { VoxelScene } from '../components/VoxelScene'
 
 const TOTAL_STEPS = 5
 
@@ -64,7 +60,6 @@ export function OnboardingPage() {
   const versionsError = useApp((state) => state.versionsError)
   const loadVersions = useApp((state) => state.loadVersions)
   const pushToast = useApp((state) => state.pushToast)
-  const appVersion = useApp((state) => state.appVersion)
   const game = useApp((state) => state.game)
 
   const [step, setStep] = useState(0)
@@ -336,53 +331,23 @@ export function OnboardingPage() {
   return (
     <div className="onboarding">
       <aside className="onboarding-left">
-        <div>
-          <div className="onboarding-wordmark"><PletonMark className="onboarding-wordmark-icon" /><span>PLETON</span></div>
-          <p className="onboarding-tagline">{t('onboarding.welcomeBody')}</p>
-        </div>
-        <div className="onboarding-features">
-          <div className="onboarding-feature">
-            <div className="onboarding-feature-icon">
-              <ShieldCheck size={16} />
-            </div>
-            <div>
-              <div className="onboarding-feature-title">{t('onboarding.microsoftSignIn')}</div>
-              <div className="onboarding-feature-text">{t('onboarding.secureAuth')}</div>
-            </div>
-          </div>
-          <div className="onboarding-feature">
-            <div className="onboarding-feature-icon">
-              <Boxes size={16} />
-            </div>
-            <div>
-              <div className="onboarding-feature-title">{t('onboarding.javaEnabled')}</div>
-              <div className="onboarding-feature-text">{t('onboarding.javaEnabledHint')}</div>
-            </div>
-          </div>
-          <div className="onboarding-feature">
-            <div className="onboarding-feature-icon">
-              <Layers size={16} />
-            </div>
-            <div>
-              <div className="onboarding-feature-title">{t('profiles.title')}</div>
-              <div className="onboarding-feature-text">{t('profiles.subtitle')}</div>
-            </div>
-          </div>
-        </div>
-        <div className="hint mono">v{appVersion || '1.0.0'}</div>
+        <div className="onboarding-wordmark"><PletonMark className="onboarding-wordmark-icon" /><span>PLETON</span></div>
+        <ol className="onboarding-steps" aria-label={t('onboarding.step', { current: step + 1, total: TOTAL_STEPS })}>
+          {STEP_KEYS.map(([key], index) => (
+            <li
+              key={key}
+              className={index < step ? 'done' : index === step ? 'active' : undefined}
+              aria-current={index === step ? 'step' : undefined}
+            >
+              {t(key)}
+            </li>
+          ))}
+        </ol>
+        <div className="onboarding-scene"><VoxelScene /></div>
       </aside>
 
       <div className="onboarding-right">
         <div className="onboarding-panel" key={step}>
-          <div className="steps">
-            {Array.from({ length: TOTAL_STEPS }, (_, index) => (
-              <div
-                key={index}
-                className={`step-dot ${index < step ? 'done' : index === step ? 'active' : ''}`}
-              />
-            ))}
-          </div>
-
           <div>
             <div className="onboarding-step-label">
               {t('onboarding.step', { current: step + 1, total: TOTAL_STEPS })}
@@ -453,9 +418,6 @@ export function OnboardingPage() {
                   aria-pressed={editions.java}
                   onClick={() => toggleEdition('java')}
                 >
-                  <div className="toggle-card-icon">
-                    <Monitor size={18} />
-                  </div>
                   <div className="grow">
                     <div className="toggle-card-title">{t('onboarding.javaEnabled')}</div>
                     <div className="toggle-card-text">{t('onboarding.javaEnabledHint')}</div>
@@ -469,9 +431,6 @@ export function OnboardingPage() {
                   aria-pressed={editions.bedrock}
                   onClick={() => toggleEdition('bedrock')}
                 >
-                  <div className="toggle-card-icon">
-                    <Boxes size={18} />
-                  </div>
                   <div className="grow">
                     <div className="toggle-card-title">{t('onboarding.bedrockEnabled')}</div>
                     <div className="toggle-card-text">
@@ -545,7 +504,7 @@ export function OnboardingPage() {
                       {activeAccount.name}
                       <span
                         className={`badge ${
-                          activeAccount.type === 'microsoft' ? 'badge-java' : 'badge-warning'
+                          activeAccount.type === 'microsoft' ? '' : 'badge-warning'
                         }`}
                       >
                         {activeAccount.type === 'microsoft'
@@ -573,12 +532,7 @@ export function OnboardingPage() {
                     {t('onboarding.accountReadyShort')}
                   </span>
                 </div>
-              ) : (
-                <div className="notice accent">
-                  <UserRound size={16} />
-                  <span>{t('onboarding.stepAccountBody')}</span>
-                </div>
-              )}
+              ) : null}
 
               {deviceCode ? (
                 <DeviceCodeCard info={deviceCode} onCancel={() => void cancelSignIn()} />
@@ -663,9 +617,6 @@ export function OnboardingPage() {
                       }`}
                       onClick={() => setProfileEdition('java')}
                     >
-                      <div className="toggle-card-icon">
-                        <Monitor size={17} />
-                      </div>
                       <div style={{ textAlign: 'left' }}>
                         <div className="toggle-card-title">{t('edition.javaShort')}</div>
                         <div className="toggle-card-text">{t('editor.javaHint')}</div>
@@ -678,9 +629,6 @@ export function OnboardingPage() {
                       }`}
                       onClick={() => setProfileEdition('bedrock')}
                     >
-                      <div className="toggle-card-icon">
-                        <Boxes size={17} />
-                      </div>
                       <div style={{ textAlign: 'left' }}>
                         <div className="toggle-card-title">{t('edition.bedrockShort')}</div>
                         <div className="toggle-card-text">{t('editor.bedrockHint')}</div>
@@ -786,7 +734,6 @@ export function OnboardingPage() {
                 </>
               ) : (
                 <div className="notice accent">
-                  <Sparkles size={16} />
                   <span>{t('profiles.bedrockNote')}</span>
                 </div>
               )}
@@ -822,10 +769,7 @@ export function OnboardingPage() {
                   </span>
                 </div>
               </div>
-              <div className="notice accent">
-                <Sparkles size={16} />
-                <span>{t('onboarding.finishHint')}</span>
-              </div>
+              <p className="hint">{t('onboarding.finishHint')}</p>
             </div>
           ) : null}
           </div>

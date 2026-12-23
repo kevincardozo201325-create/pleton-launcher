@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Anvil, Check, Plus, RotateCcw, Sparkles, X } from 'lucide-react'
+import { Anvil, Plus, RotateCcw, X } from 'lucide-react'
 import { useT } from '../lib/useT'
 import { ENCHANTMENTS, GEAR, planEnchantments, type Gear } from '../lib/enchantmentPlanner'
 
@@ -170,14 +170,13 @@ export function EnchantmentPlannerPage() {
                 )
               })}
             </div>
-          ) : <div className="enchant-picked-empty"><Sparkles size={17} /><span>{t('enchantments.noBooksYet')}</span></div>}
+          ) : <div className="enchant-picked-empty"><span>{t('enchantments.noBooksYet')}</span></div>}
           <p className="enchant-method-note">{t('enchantments.javaNote')}</p>
         </section>
 
         <section className="panel enchant-plan-panel" aria-live="polite">
           <div className="enchant-plan-header">
             <div>
-              <span className="enchant-plan-icon"><Sparkles size={17} /></span>
               <div><h2>{t('enchantments.plan')}</h2><p>{t('enchantments.total')}</p></div>
             </div>
             {selected.length > 0 && plan ? <strong className="enchant-total">{plan.total} <small>{t('enchantments.levels')}</small></strong> : null}
@@ -185,7 +184,6 @@ export function EnchantmentPlannerPage() {
 
           {selected.length === 0 ? (
             <div className="enchant-plan-empty">
-              <Anvil size={26} />
               <strong>{t('enchantments.emptyTitle')}</strong>
               <span>{t('enchantments.emptyBody')}</span>
             </div>
@@ -203,10 +201,8 @@ export function EnchantmentPlannerPage() {
                           })
                         : t('enchantments.applyBooks', { books: step.ids.map((id) => `${t(`enchantments.names.${id}`)} ${selectedLevel.get(id) ?? 1}`).join(' + ') })}
                     </strong>
-                    <small>{t('enchantments.step')} {index + 1}</small>
                   </span>
                   <span className="enchant-step-cost">{step.cost} {t('enchantments.levels')}</span>
-                  <Check size={15} className="enchant-step-check" />
                 </li>
               ))}
             </ol>

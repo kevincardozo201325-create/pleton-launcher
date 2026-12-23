@@ -10,7 +10,6 @@ import {
   Pause,
   Play,
   RefreshCw,
-  Trash2,
   X
 } from 'lucide-react'
 import type { DownloadItem, DownloadStatus } from '@shared/types'
@@ -25,6 +24,7 @@ import {
   percent
 } from '../lib/format'
 import { EmptyState } from '../components/EmptyState'
+import { HoldButton } from '../components/HoldButton'
 
 type DownloadsTab = 'active' | 'history'
 
@@ -87,7 +87,6 @@ export function DownloadsPage() {
   const locale = useLocale()
   const downloads = useApp((state) => state.downloads)
   const refreshDownloads = useApp((state) => state.refreshDownloads)
-  const openModal = useApp((state) => state.openModal)
   const pushToast = useApp((state) => state.pushToast)
 
   const [tab, setTab] = useState<DownloadsTab>('active')
@@ -147,75 +146,45 @@ export function DownloadsPage() {
     }
   }
 
-  const clearHistory = () => {
-    openModal({
-      type: 'confirm',
-      title: t('downloads.clearTitle'),
-      body: t('downloads.clearBody'),
-      confirmLabel: t('downloads.clearHistory'),
-      danger: true,
-      onConfirm: async () => {
-        await window.pleton.downloads.clearHistory()
-        await refreshDownloads()
-        pushToast({ kind: 'success', title: t('downloads.clearDone') })
-      }
-    })
+  const clearHistory = async () => {
+    try {
+      await window.pleton.downloads.clearHistory()
+      await refreshDownloads()
+      pushToast({ kind: 'success', title: t('downloads.clearDone') })
+      return true
+    } catch (error) {
+      pushToast({ kind: 'error', title: friendlyError(error, t) })
+      return false
+    }
   }
 
   return (
     <div className="page">
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">{t('downloads.title')}</h1>
-          <p className="page-subtitle">{t('downloads.subtitle')}</p>
+      <h1 className="sr-only">{t('downloads.title')}</h1>
+      <div className="filter-bar">
+        <div className="segmented" role="group" aria-label={t('downloads.title')}>
+          {([['active', activeItems.length], ['history', historyItems.length]] as const).map(([id, count]) => (
+            <button key={id} type="button" className={`segment ${tab === id ? 'active' : ''}`} aria-pressed={tab === id} onClick={() => setTab(id)}>
+              {t(`downloads.${id}`)}<span className="tab-count">{count}</span>
+            </button>
+          ))}
         </div>
-        <div className="page-actions">
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={refreshing}
-            onClick={() => void refresh()}
-          >
-            <RefreshCw size={15} className={refreshing ? 'spin' : undefined} />
+        <span className="hint">
+          {t('downloads.completedCount', { count: completedCount })}
+          {failedCount > 0 ? `, ${t('downloads.failedCount', { count: failedCount })}` : ''}
+        </span>
+        <div className="page-actions right">
+          <button type="button" className="btn btn-secondary" disabled={refreshing} onClick={() => void refresh()}>
+            <RefreshCw size={16} className={refreshing ? 'spin' : undefined} />
             {t('common.refresh')}
           </button>
-          {historyItems.length > 0 ? (
-            <button type="button" className="btn btn-danger" onClick={clearHistory}>
-              <Trash2 size={15} />
-              {t('downloads.clearHistory')}
-            </button>
-          ) : null}
+          {historyItems.length > 0 ? <HoldButton label={t('downloads.holdToClear')} onConfirm={clearHistory} /> : null}
         </div>
-      </div>
-
-      <div className="tabs">
-        <button
-          type="button"
-          className={`tab ${tab === 'active' ? 'active' : ''}`}
-          onClick={() => setTab('active')}
-        >
-          {t('downloads.active')}
-          <span className="tab-count">{activeItems.length}</span>
-        </button>
-        <button
-          type="button"
-          className={`tab ${tab === 'history' ? 'active' : ''}`}
-          onClick={() => setTab('history')}
-        >
-          {t('downloads.history')}
-          <span className="tab-count">{historyItems.length}</span>
-        </button>
-        <span className="hint right">
-          {t('downloads.completedCount', { count: completedCount })}
-          {' · '}
-          {t('downloads.failedCount', { count: failedCount })}
-        </span>
       </div>
 
       {visible.length === 0 ? (
         tab === 'active' ? (
           <EmptyState
-            icon={<Download size={20} />}
             title={t('downloads.noActive')}
             body={t('downloads.noActiveBody')}
             action={
@@ -232,7 +201,6 @@ export function DownloadsPage() {
           />
         ) : (
           <EmptyState
-            icon={<Download size={20} />}
             title={t('downloads.empty')}
             body={t('downloads.emptyBody')}
             action={
@@ -255,7 +223,7 @@ export function DownloadsPage() {
             const terminal = TERMINAL_STATUSES.has(item.status)
             const downloading = item.status === 'downloading'
             const progress = item.status === 'completed' ? 100 : percent(item.progress)
-            const subtitle = [item.batchTitle, item.subtitle].filter(Boolean).join(' · ')
+            const subtitle = [item.batchTitle, item.subtitle].filter(Boolean).join(', ')
             const pauseKey = `pause:${item.id}`
             const resumeKey = `resume:${item.id}`
             const retryKey = `retry:${item.id}`

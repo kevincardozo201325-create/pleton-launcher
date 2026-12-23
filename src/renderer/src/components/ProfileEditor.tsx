@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ImagePlus, Monitor, Settings2, Trash2 } from 'lucide-react'
+import { ImagePlus, Monitor, Settings2, X } from 'lucide-react'
 import type {
   Edition,
   JavaVersionInfo,
@@ -264,7 +264,7 @@ export function ProfileEditor({ profileId, edition, initialVersionId }: ProfileE
       </div>
 
       <div className="row" style={{ alignItems: 'flex-start' }}>
-        <div className="profile-icon" style={{ width: 72, height: 72, borderRadius: 18 }}>
+        <div className="profile-icon" style={{ width: 72, height: 72 }}>
           {iconDataUrl ? (
             <img
               src={iconDataUrl}
@@ -288,7 +288,7 @@ export function ProfileEditor({ profileId, edition, initialVersionId }: ProfileE
                 className="btn btn-ghost btn-sm"
                 onClick={() => setIconDataUrl(null)}
               >
-                <Trash2 size={13} />
+                <X size={13} />
                 {t('editor.removeIcon')}
               </button>
             ) : null}
@@ -317,9 +317,6 @@ export function ProfileEditor({ profileId, edition, initialVersionId }: ProfileE
                 className={`toggle-card ${profileEdition === 'java' ? 'selected' : ''}`}
                 onClick={() => setProfileEdition('java')}
               >
-                <div className="toggle-card-icon">
-                  <Monitor size={18} />
-                </div>
                 <div style={{ textAlign: 'left' }}>
                   <div className="toggle-card-title">{t('edition.javaShort')}</div>
                   <div className="toggle-card-text">{t('editor.javaHint')}</div>
@@ -332,9 +329,6 @@ export function ProfileEditor({ profileId, edition, initialVersionId }: ProfileE
                 className={`toggle-card ${profileEdition === 'bedrock' ? 'selected' : ''}`}
                 onClick={() => setProfileEdition('bedrock')}
               >
-                <div className="toggle-card-icon">
-                  <Monitor size={18} />
-                </div>
                 <div style={{ textAlign: 'left' }}>
                   <div className="toggle-card-title">{t('edition.bedrockShort')}</div>
                   <div className="toggle-card-text">{t('editor.bedrockHint')}</div>
@@ -408,7 +402,7 @@ export function ProfileEditor({ profileId, edition, initialVersionId }: ProfileE
                 {loaderVersions.length === 0 ? <option value="">{t('common.noResults')}</option> : null}
                 {loaderVersions.map((entry) => (
                   <option key={entry.version} value={entry.version}>
-                    {entry.version}{entry.stable ? ' · stable' : ''}
+                    {entry.version}{entry.stable ? ' (stable)' : ''}
                   </option>
                 ))}
               </select>
@@ -514,11 +508,11 @@ export function ProfileEditor({ profileId, edition, initialVersionId }: ProfileE
                   {javaPath ? (
                     <button
                       type="button"
-                      className="icon-btn danger"
+                      className="icon-btn"
                       title={t('common.clear')}
                       onClick={() => setJavaPath('')}
                     >
-                      <Trash2 size={15} />
+                      <X size={15} />
                     </button>
                   ) : null}
                 </div>

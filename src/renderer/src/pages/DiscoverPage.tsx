@@ -2,9 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   ChevronLeft,
   ChevronRight,
-  Filter,
   Globe2,
-  Hash,
   Info,
   ArrowLeft,
   Search
@@ -26,7 +24,7 @@ import { formatNumber } from '../lib/format'
 import { ContentCard } from '../components/ContentCard'
 import { ContentSkeleton } from '../components/ContentSkeleton'
 import { EmptyState } from '../components/EmptyState'
-import { isFavorite, kindOptions } from '../lib/content'
+import { isFavorite, kindOptions, instanceSummary } from '../lib/content'
 import { MinecraftNewsSection } from '../components/MinecraftNewsSection'
 
 interface DiscoverCache {
@@ -51,6 +49,7 @@ export function DiscoverPage() {
   const favorites = useApp((state) => state.favorites)
   const refreshFavorites = useApp((state) => state.refreshFavorites)
   const navigate = useApp((state) => state.navigate)
+  const openModal = useApp((state) => state.openModal)
   const pushToast = useApp((state) => state.pushToast)
   const route = useApp((state) => state.route)
   const profiles = useApp((state) => state.profiles)
@@ -193,45 +192,13 @@ export function DiscoverPage() {
 
   return (
     <div className="page">
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">{t('discover.title')}</h1>
-          <p className="page-subtitle">{t('discover.subtitle')}</p>
-        </div>
-        <div className="page-actions">
-          {!targetProfile && settings.editions.java && settings.editions.bedrock ? (
-            <div className="segmented">
-              <button
-                type="button"
-                className={`segment ${edition === 'java' ? 'active' : ''}`}
-                onClick={() => changeEdition('java')}
-              >
-                {t('edition.javaShort')}
-              </button>
-              <button
-                type="button"
-                className={`segment ${edition === 'bedrock' ? 'active' : ''}`}
-                onClick={() => changeEdition('bedrock')}
-              >
-                {t('edition.bedrockShort')}
-              </button>
-            </div>
-          ) : null}
-        </div>
-      </div>
-
-      <div className="notice mt-16">
-        <Info size={16} />
-        <span>{t('discover.thirdPartyNotice')}</span>
-      </div>
-
+      <h1 className="sr-only">{t('discover.title')}</h1>
       {targetProfile ? (
         <section className="instance-direct-banner">
           <div className="instance-direct-icon"><span>{targetProfile.name.slice(0, 1).toUpperCase()}</span></div>
           <div className="instance-direct-info">
-            <div className="eyebrow">{t('discover.directInstall')}</div>
-            <strong>{targetProfile.name}</strong>
-            <span>{targetProfile.java?.loader} · {targetProfile.java?.versionId}</span>
+            <strong>{t('install.installToInstance', { name: targetProfile.name })}</strong>
+            <span>{instanceSummary(t, targetProfile)}</span>
           </div>
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => navigate({ page: 'instance', instanceId: targetProfile.id })}>
             <ArrowLeft size={14} /> {t('discover.backToInstance')}
@@ -246,9 +213,18 @@ export function DiscoverPage() {
         </div>
       ) : null}
 
-      <div className="filter-bar mt-16">
-        <div className="searchbar search-expand">
-          <Search size={15} />
+      <div className="filter-bar">
+        {!targetProfile && settings.editions.java && settings.editions.bedrock ? (
+          <div className="segmented">
+            {(['java', 'bedrock'] as const).map((entry) => (
+              <button key={entry} type="button" className={`segment ${edition === entry ? 'active' : ''}`} aria-pressed={edition === entry} onClick={() => changeEdition(entry)}>
+                {t(`edition.${entry}Short`)}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        <div className="searchbar">
+          <Search size={18} />
           <input
             value={query}
             placeholder={t('discover.placeholder')}
@@ -270,6 +246,24 @@ export function DiscoverPage() {
               ×
             </button>
           ) : null}
+          <select
+            className="searchbar-scope"
+            value={kind}
+            aria-label={t('discover.kindFilter')}
+            onChange={(event) => {
+              const next = event.target.value as ContentKind | 'all'
+              setKind(next)
+              setOffset(0)
+              if (next !== 'mod' && next !== 'modpack') setLoader('')
+            }}
+          >
+            <option value="all">{t('common.all')}</option>
+            {kinds.map((entry) => (
+              <option key={entry.id} value={entry.id}>
+                {entry.label}
+              </option>
+            ))}
+          </select>
         </div>
         {versions.length > 0 ? (
           <select
@@ -323,38 +317,13 @@ export function DiscoverPage() {
         </select>
       </div>
 
-      <div className="chip-row" style={{ marginBottom: 18 }}>
-        <button
-          type="button"
-          className={`chip ${kind === 'all' ? 'active' : ''}`}
-          onClick={() => {
-            setKind('all')
-            setOffset(0)
-          }}
-        >
-          <Filter size={12} />
-          {t('common.all')}
-        </button>
-        {kinds.map((entry) => (
-          <button
-            key={entry.id}
-            type="button"
-            className={`chip ${kind === entry.id ? 'active' : ''}`}
-            title={entry.description}
-            onClick={() => {
-              setKind(entry.id)
-              setOffset(0)
-              if (entry.id !== 'mod' && entry.id !== 'modpack') setLoader('')
-            }}
-          >
-            {entry.label}
-          </button>
-        ))}
+      <div className="notice discover-notice">
+        <Info size={16} />
+        <span>{t('discover.thirdPartyNotice')}</span>
       </div>
 
       {edition === 'bedrock' ? (
         <EmptyState
-          icon={<Globe2 size={20} />}
           title={t('discover.bedrockUnavailableTitle')}
           body={t('discover.bedrockUnavailable')}
         />
@@ -374,7 +343,6 @@ export function DiscoverPage() {
         </div>
       ) : result && result.hits.length === 0 ? (
         <EmptyState
-          icon={<Hash size={20} />}
           title={t('common.noResults')}
           body={t('discover.errorBody')}
         />
@@ -390,7 +358,7 @@ export function DiscoverPage() {
             </span>
             {loading ? <span className="spinner sm" /> : null}
           </div>
-          <div className="content-grid">
+          <div className="content-rows">
             {result.hits.map((hit) => (
               <ContentCard
                 key={`${hit.provider}-${hit.id}`}
@@ -402,6 +370,16 @@ export function DiscoverPage() {
                     project: { provider: hit.provider, id: hit.id, edition },
                     origin: 'discover',
                     instanceId: route.instanceId
+                  })
+                }
+                onInstall={() =>
+                  openModal({
+                    type: 'install',
+                    provider: hit.provider,
+                    projectId: hit.id,
+                    kind: hit.kind,
+                    edition,
+                    targetProfileId: route.instanceId
                   })
                 }
                 onToggleFavorite={() => void toggleFavorite(hit)}

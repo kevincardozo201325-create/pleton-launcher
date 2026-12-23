@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Box, Download, Folder, Globe2, Lock, AlertTriangle } from 'lucide-react'
+import { Box, Folder, Globe2, Lock, AlertTriangle } from 'lucide-react'
 import type {
   ContentKind,
   ContentProject,
@@ -14,7 +14,9 @@ import { useLocale, useT } from '../lib/useT'
 import { friendlyError } from '../lib/errors'
 import { formatBytes, formatCompact, formatDate } from '../lib/format'
 import { editionForKind, loaderShortLabel, providerLabel } from '../lib/content'
+import { isDownloadOf, useDownloadState } from '../lib/projectDownload'
 import { ListSkeleton } from './ContentSkeleton'
+import { DownloadButton } from './DownloadButton'
 
 interface InstallModalProps {
   provider: ProviderId
@@ -67,6 +69,7 @@ export function InstallModal({
   const [worldsLoading, setWorldsLoading] = useState(false)
   const [installDependencies, setInstallDependencies] = useState(true)
   const [busy, setBusy] = useState(false)
+  const [installed, setInstalled] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
 
@@ -232,8 +235,18 @@ export function InstallModal({
     modLoaders.length > 0 &&
     !modLoaders.includes(selectedProfile?.java?.loader ?? 'vanilla')
 
+  const download = useDownloadState(isDownloadOf(project?.title ?? ''))
+
+  /** Leaves the finished state on screen for a moment before closing. */
+  const finish = async () => {
+    setBusy(false)
+    setInstalled(true)
+    await new Promise((resolve) => { window.setTimeout(resolve, 900) })
+    closeModal()
+  }
+
   const install = async () => {
-    if (!project) return
+    if (!project || busy || installed) return
     if (!isModpack && !isBedrock && !profileId) {
       setFormError(t('install.profileRequired'))
       return
@@ -264,7 +277,7 @@ export function InstallModal({
           message: t('install.modpackSuccessBody', { name: result.profileName })
         })
         await afterModpackInstalled(result)
-        closeModal()
+        await finish()
         return
       }
       const result = await window.pleton.content.install({
@@ -290,7 +303,7 @@ export function InstallModal({
           message: result.skipped.map((entry) => `${entry.title}: ${entry.reason}`).join('\n')
         })
       }
-      closeModal()
+      await finish()
     } catch (error) {
       setFormError(friendlyError(error, t))
     } finally {
@@ -386,9 +399,9 @@ export function InstallModal({
           >
             {javaProfiles.map((profile) => (
               <option key={profile.id} value={profile.id}>
-                {profile.name} · {profile.java?.versionId}
+                {profile.name}, {profile.java?.versionId}
                 {profile.java?.loader && profile.java.loader !== 'vanilla'
-                  ? ` · ${loaderShortLabel(profile.java.loader)}`
+                  ? ` ${loaderShortLabel(profile.java.loader)}`
                   : ''}
               </option>
             ))}
@@ -397,7 +410,7 @@ export function InstallModal({
             <span className="hint">
               {targetProfileId
                 ? t('install.installToInstance', { name: selectedProfile.name })
-                : <>{t('versions.versionColumn')}: {selectedProfile.java.versionId} · {loaderShortLabel(selectedProfile.java.loader)}</>}
+                : <>{t('versions.versionColumn')}: {selectedProfile.java.versionId}, {loaderShortLabel(selectedProfile.java.loader)}</>}
             </span>
           ) : null}
         </div>
@@ -512,27 +525,22 @@ export function InstallModal({
       <div className="modal-footer-inline">
         <div className="hint">
           {selectedVersion
-            ? `${selectedVersion.fileName} · ${formatBytes(selectedVersion.fileSize)}`
+            ? `${selectedVersion.fileName}, ${formatBytes(selectedVersion.fileSize)}`
             : t('install.chooseVersion')}
         </div>
         <div className="row">
           <button type="button" className="btn btn-ghost" onClick={closeModal} disabled={busy}>
             {t('common.cancel')}
           </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={
-              busy ||
-              !selectedVersionId ||
-              noProfiles ||
-              (kind === 'datapack' && !worldFolder)
-            }
-            onClick={() => void install()}
-          >
-            {busy ? <span className="spinner sm" /> : <Download size={15} />}
-            {busy ? t('install.installing') : t('install.installButton')}
-          </button>
+          <DownloadButton
+            status={busy ? 'downloading' : installed ? 'done' : 'idle'}
+            progress={download.status === 'downloading' ? download.progress : null}
+            label={t('install.installButton')}
+            description={`${t('install.installButton')}: ${project.title}`}
+            disabled={!selectedVersionId || noProfiles || (kind === 'datapack' && !worldFolder)}
+            onStart={() => void install()}
+            onCancel={busy && download.cancellable && download.id ? () => void window.pleton.downloads.cancel(download.id as string) : undefined}
+          />
         </div>
       </div>
     </div>

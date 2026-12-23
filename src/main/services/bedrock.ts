@@ -1,5 +1,5 @@
 /* Minecraft: Bedrock Edition (Microsoft Store) detection, launch and content management.
- * PLETON never modifies the protected UWP package: only the user's com.mojang data folder.
+ * PLETON never modifies the protected UWP package: only the user's com.mojang data folders.
  */
 import { execFile, spawn } from 'child_process'
 import { shell } from 'electron'
@@ -7,12 +7,15 @@ import { cp, readdir, readFile, rm, stat } from 'fs/promises'
 import type { Dirent } from 'fs'
 import { join, relative } from 'path'
 import { promisify } from 'util'
-import extract from 'extract-zip'
 import type { BedrockPack, BedrockStatus, GameExitEvent, GameState } from '../../shared/types'
 import { BEDROCK_STORE_PRODUCT_ID, BEDROCK_STORE_URL } from '../../shared/catalog'
 import { EVT } from '../../shared/ipc'
 import { broadcast, toastKey } from '../broadcast'
 import { bedrockStagingRoot } from '../paths'
+import { extractZip } from '../util/archive'
+import { applicationIdsScript, pickApplicationId } from '../util/bedrock-app'
+import { locateBedrockData, writeWorldArchive } from '../util/bedrock-data'
+import type { BedrockDataLocation } from '../util/bedrock-data'
 import { ensureDir, directorySize, isInside, pathExists, safeJoin, slugify } from '../util/fs'
 import { AppError, errorMessage } from '../util/errors'
 import { log } from '../util/logger'
@@ -22,6 +25,7 @@ const execFileAsync = promisify(execFile)
 const STORE_PACKAGE_NAME = 'Microsoft.MinecraftUWP'
 const BEDROCK_PROCESS_NAME = 'Minecraft.Windows'
 const STATUS_TTL_MS = 20 * 1000
+const WORLD_FILE_TTL_MS = 24 * 60 * 60 * 1000
 
 interface PackageInfo {
   Name?: string
@@ -101,15 +105,12 @@ async function detectBedrock(): Promise<DetectionResult> {
   }
 }
 
-function contentPathFor(packageFamilyName: string): string {
-  return join(
-    process.env.LOCALAPPDATA ?? '',
-    'Packages',
-    packageFamilyName,
-    'LocalState',
-    'games',
-    'com.mojang'
-  )
+function locateData(app: { packageFamilyName: string; installLocation?: string }): Promise<BedrockDataLocation> {
+  return locateBedrockData({
+    ...app,
+    appData: process.env.APPDATA ?? '',
+    localAppData: process.env.LOCALAPPDATA ?? ''
+  })
 }
 
 function formatVersion(value: number[] | string | undefined): string {
@@ -214,7 +215,7 @@ export async function getBedrockStatus(force = false): Promise<BedrockStatus> {
       return structuredClone(status)
     }
     const packageFamilyName = detection.app.PackageFamilyName
-    const contentPath = contentPathFor(packageFamilyName)
+    const { contentPath } = await locateData({ packageFamilyName, installLocation: detection.app.InstallLocation })
     const contentReady = await pathExists(contentPath)
     const packs = contentReady ? await scanBedrockPacks(contentPath) : []
     const status: BedrockStatus = {
@@ -247,15 +248,30 @@ export async function listBedrockPacks(): Promise<BedrockPack[]> {
   return status.packs
 }
 
-export async function getBedrockContentPath(): Promise<string> {
+async function requireBedrockData(): Promise<BedrockDataLocation> {
   const status = await getBedrockStatus(true)
-  if (!status.installed || !status.contentPath) {
+  if (!status.installed || !status.packageFamilyName) {
     throw new AppError('BEDROCK_NOT_INSTALLED', 'Minecraft: Bedrock Edition is not installed from the Microsoft Store.')
   }
-  await ensureDir(join(status.contentPath, 'resource_packs'))
-  await ensureDir(join(status.contentPath, 'behavior_packs'))
-  await ensureDir(join(status.contentPath, 'minecraftWorlds'))
-  return status.contentPath
+  const data = await locateData({
+    packageFamilyName: status.packageFamilyName,
+    installLocation: status.installLocation
+  })
+  await ensureDir(join(data.contentPath, 'resource_packs'))
+  await ensureDir(join(data.contentPath, 'behavior_packs'))
+  if (!data.perPlayerWorlds) await ensureDir(join(data.contentPath, 'minecraftWorlds'))
+  return data
+}
+
+/** Folders that hold worlds: one per player in current versions of the game. */
+export async function getBedrockWorldRoots(): Promise<string[]> {
+  const status = await getBedrockStatus()
+  if (!status.installed || !status.packageFamilyName) return []
+  const data = await locateData({
+    packageFamilyName: status.packageFamilyName,
+    installLocation: status.installLocation
+  })
+  return data.worldRoots
 }
 
 export function openBedrockStore(): void {
@@ -263,7 +279,7 @@ export function openBedrockStore(): void {
 }
 
 export async function openBedrockContent(): Promise<void> {
-  const contentPath = await getBedrockContentPath()
+  const { contentPath } = await requireBedrockData()
   const result = await shell.openPath(contentPath)
   if (result) throw new AppError('OPEN_FOLDER_FAILED', result)
 }
@@ -348,6 +364,15 @@ function startPolling(): void {
   }, 2500)
 }
 
+async function findApplicationId(): Promise<string | null> {
+  try {
+    return pickApplicationId(await runPowerShell(applicationIdsScript(STORE_PACKAGE_NAME)))
+  } catch (error) {
+    log.warn('Could not read the Bedrock application id', { error: errorMessage(error) })
+    return null
+  }
+}
+
 export async function launchBedrock(): Promise<void> {
   if (session) throw new AppError('GAME_RUNNING', 'Minecraft is already running.')
   const status = await getBedrockStatus(true)
@@ -359,7 +384,12 @@ export async function launchBedrock(): Promise<void> {
   }
   if (status.running) throw new AppError('GAME_RUNNING', 'Minecraft: Bedrock Edition is already running.')
   const family = status.packageFamilyName
-  const target = `shell:appsFolder\\${family}!App`
+  const appId = await findApplicationId()
+  if (!appId) {
+    log.warn('Bedrock application id not found', { family, version: status.version })
+    throw new AppError('BEDROCK_LAUNCH_FAILED', 'Windows does not list an application to start for Minecraft Bedrock.')
+  }
+  const target = `shell:appsFolder\\${family}!${appId}`
   try {
     const child = spawn('explorer.exe', [target], {
       detached: true,
@@ -379,7 +409,7 @@ export async function launchBedrock(): Promise<void> {
   }
   broadcast(EVT.gameState, getBedrockGameState())
   toastKey('success', 'toast.bedrockStarting', 'toast.bedrockLicense')
-  log.info('Bedrock launch requested', { family })
+  log.info('Bedrock launch requested', { family, appId })
   startPolling()
 }
 
@@ -433,13 +463,40 @@ async function installPackFolder(
   }
 }
 
-async function installWorldFolder(source: string, contentPath: string, imported: string[]): Promise<void> {
-  const worldsRoot = join(contentPath, 'minecraftWorlds')
+async function installWorldFolder(source: string, data: BedrockDataLocation, imported: string[]): Promise<void> {
+  if (data.perPlayerWorlds) {
+    const name = await worldName(source)
+    await handWorldToGame(source, name)
+    imported.push(`${name} (termina de importarse en Minecraft)`)
+    return
+  }
+  const worldsRoot = join(data.contentPath, 'minecraftWorlds')
   await ensureDir(worldsRoot)
   const baseName = `PLETON_${slugify(decodeURIComponent(source.split(/[/\\]/).pop() ?? 'world')) || 'world'}`
   const target = await uniqueTarget(worldsRoot, `${baseName}_${Date.now().toString(36)}`)
   await cp(source, target, { recursive: true, force: false, errorOnExist: true })
   imported.push(baseName)
+}
+
+async function worldName(source: string): Promise<string> {
+  const name = await readFile(join(source, 'levelname.txt'), 'utf8').catch(() => '')
+  return name.trim() || 'world'
+}
+
+/** Only the game knows which player is signed in, so it imports the world itself. */
+async function handWorldToGame(source: string, name: string): Promise<void> {
+  const root = join(bedrockStagingRoot(settingsService.getDataRoot()), 'worlds')
+  await ensureDir(root)
+  // The game reads the file after this function returns: remove only old ones.
+  for (const old of await readdir(root)) {
+    const path = join(root, old)
+    const info = await stat(path).catch(() => null)
+    if (info && Date.now() - info.mtimeMs > WORLD_FILE_TTL_MS) await rm(path, { force: true }).catch(() => undefined)
+  }
+  const target = await uniqueTarget(root, `${slugify(name) || 'world'}-${Date.now().toString(36)}.mcworld`)
+  await writeWorldArchive(source, target)
+  const result = await shell.openPath(target)
+  if (result) throw new AppError('BEDROCK_WORLD_IMPORT_FAILED', result)
 }
 
 async function isWorldFolder(dir: string): Promise<boolean> {
@@ -452,18 +509,18 @@ async function isWorldFolder(dir: string): Promise<boolean> {
 
 async function importExtracted(
   root: string,
-  contentPath: string,
+  data: BedrockDataLocation,
   imported: string[],
   depth = 0
 ): Promise<void> {
   if (depth > 4) return
   const manifest = await readPackManifest(root)
   if (manifest) {
-    await installPackFolder(root, contentPath, manifest, imported)
+    await installPackFolder(root, data.contentPath, manifest, imported)
     return
   }
   if (await isWorldFolder(root)) {
-    await installWorldFolder(root, contentPath, imported)
+    await installWorldFolder(root, data, imported)
     return
   }
   const entries = await readdir(root, { withFileTypes: true }).catch(() => [])
@@ -473,8 +530,8 @@ async function importExtracted(
       const nested = `${full}.extract-${Date.now()}`
       await ensureDir(nested)
       try {
-        await extract(full, { dir: nested })
-        await importExtracted(nested, contentPath, imported, depth + 1)
+        await extractZip(full, nested)
+        await importExtracted(nested, data, imported, depth + 1)
       } catch (error) {
         log.warn('Could not extract nested Bedrock pack', { file: entry.name, error: errorMessage(error) })
       } finally {
@@ -484,13 +541,13 @@ async function importExtracted(
     }
     if (entry.isDirectory()) {
       if ((await pathExists(join(full, 'manifest.json'))) || (await isWorldFolder(full))) {
-        await importExtracted(full, contentPath, imported, depth + 1)
+        await importExtracted(full, data, imported, depth + 1)
       } else {
         const nestedEntries = await readdir(full, { withFileTypes: true }).catch(() => [])
         for (const nested of nestedEntries) {
           const nestedPath = join(full, nested.name)
           if (nested.isDirectory() && ((await pathExists(join(nestedPath, 'manifest.json'))) || (await isWorldFolder(nestedPath)))) {
-            await importExtracted(nestedPath, contentPath, imported, depth + 1)
+            await importExtracted(nestedPath, data, imported, depth + 1)
           }
         }
       }
@@ -500,7 +557,7 @@ async function importExtracted(
 
 export async function importBedrockFiles(paths: string[]): Promise<{ imported: number; message: string }> {
   if (!paths.length) return { imported: 0, message: 'No se seleccionaron archivos.' }
-  const contentPath = await getBedrockContentPath()
+  const data = await requireBedrockData()
   const dataRoot = settingsService.getDataRoot()
   const stagingRoot = join(bedrockStagingRoot(dataRoot), `import-${Date.now()}`)
   await ensureDir(stagingRoot)
@@ -516,8 +573,8 @@ export async function importBedrockFiles(paths: string[]): Promise<{ imported: n
       const target = join(stagingRoot, `${slugify(path.split(/[/\\]/).pop() ?? 'pack')}-${Math.random().toString(36).slice(2, 8)}`)
       await ensureDir(target)
       try {
-        await extract(path, { dir: target })
-        await importExtracted(target, contentPath, imported)
+        await extractZip(path, target)
+        await importExtracted(target, data, imported)
       } catch (error) {
         log.warn('Bedrock import failed', { path, error: errorMessage(error) })
       } finally {
@@ -545,7 +602,7 @@ export async function deleteBedrockPack(folder: string, type: BedrockPack['type'
   if (type !== 'resource' && type !== 'behavior') {
     throw new AppError('INVALID_PACK', 'Only resource and behavior packs can be removed.')
   }
-  const contentPath = await getBedrockContentPath()
+  const { contentPath } = await requireBedrockData()
   const parent = join(contentPath, type === 'resource' ? 'resource_packs' : 'behavior_packs')
   const target = safeJoin(parent, folder)
   if (!isInside(parent, target) || target === parent) {

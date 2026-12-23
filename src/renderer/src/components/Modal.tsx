@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { AlertTriangle, X } from 'lucide-react'
+import { Check, Trash2, X } from 'lucide-react'
 import { useApp, type ModalState } from '../store/app'
 import { useT } from '../lib/useT'
 import { friendlyError } from '../lib/errors'
@@ -7,7 +7,7 @@ import { AccountsPanel } from './AccountsPanel'
 import { InstallModal } from './InstallModal'
 import { LogsModal } from './LogsModal'
 import { ProfileEditor } from './ProfileEditor'
-import { HoldConfirmButton } from './HoldConfirmButton'
+import { HoldButton } from './HoldButton'
 import { DialogLayer } from './DialogLayer'
 
 export function Modal() {
@@ -103,8 +103,10 @@ function ConfirmModal({ modal, depth, active }: {
     try {
       await modal.onConfirm()
       closeModal()
+      return true
     } catch (error) {
       pushToast({ kind: 'error', title: friendlyError(error, t) })
+      return false
     } finally {
       setBusy(false)
     }
@@ -114,12 +116,7 @@ function ConfirmModal({ modal, depth, active }: {
     <DialogLayer className="modal narrow" titleId={`dialog-title-${depth}`} depth={depth} active={active}
       onDismiss={() => { if (!busy) closeModal() }}>
         <div className="modal-header">
-          <div className="row" style={{ alignItems: 'center' }}>
-            <div className={`settings-section-icon ${modal.danger ? 'danger' : ''}`}>
-              <AlertTriangle size={18} />
-            </div>
-            <div className="modal-title" id={`dialog-title-${depth}`}>{modal.title}</div>
-          </div>
+          <div className="modal-title" id={`dialog-title-${depth}`}>{modal.title}</div>
           <button type="button" className="icon-btn" aria-label={t('common.close')} onClick={closeModal} disabled={busy}>
             <X size={17} />
           </button>
@@ -135,7 +132,12 @@ function ConfirmModal({ modal, depth, active }: {
           <button type="button" className="btn btn-ghost" onClick={closeModal} disabled={busy}>
             {t('common.cancel')}
           </button>
-          {modal.danger || modal.hold ? <HoldConfirmButton label={modal.confirmLabel ?? t('common.confirm')} hint={t('common.holdToConfirm')} danger={Boolean(modal.danger)} busy={busy} onConfirm={() => void run()} /> : <button
+          {modal.danger || modal.hold ? <HoldButton
+            label={t('common.holdTo', { action: (modal.confirmLabel ?? t('common.confirm')).toLowerCase() })}
+            icon={modal.danger ? Trash2 : Check}
+            tone={modal.danger ? 'danger' : 'accent'}
+            onConfirm={run}
+          /> : <button
             type="button"
             className="btn btn-primary"
             disabled={busy}

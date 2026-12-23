@@ -45,7 +45,7 @@ export function MinecraftNewsSection({ collapsible = true }: { collapsible?: boo
       const gap = Number.parseFloat(window.getComputedStyle(track).columnGap) || 16
       const width = track.clientWidth
       if (width <= 0) return
-      const columns = Math.max(1, Math.floor((width + gap) / (236 + gap)))
+      const columns = Math.max(1, Math.floor((width + gap) / (300 + gap)))
       const nextWidth = Math.round(((width - gap * (columns - 1)) / columns) * 100) / 100
       setCardWidth((current) => (current === nextWidth ? current : nextWidth))
     }
@@ -101,7 +101,7 @@ export function MinecraftNewsSection({ collapsible = true }: { collapsible?: boo
       <div className="news-grid" ref={trackRef} style={cardWidth ? { gridAutoColumns: `${cardWidth}px` } : undefined}>
         {filtered.map((item) => (
           <article key={item.id} className="news-card" role={item.link ? 'button' : undefined} tabIndex={item.link ? 0 : undefined} onClick={() => { if (item.link) void window.pleton.shell.openExternal(item.link) }} onKeyDown={(event) => { if (item.link && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); void window.pleton.shell.openExternal(item.link) } }}>
-            {item.imageUrl ? <img className="news-image" src={item.imageUrl} alt="" loading="lazy" /> : <div className="news-image-fallback"><Newspaper size={26} /></div>}
+            {item.imageUrl ? <div className="news-frame"><img className="news-image" src={item.imageUrl} alt="" loading="lazy" /></div> : <div className="news-image-fallback"><Newspaper size={26} /></div>}
             <div className="news-body"><div className="news-title">{item.title}</div><div className="news-meta"><span>{timeAgo(item.date, locale)}</span></div></div>
           </article>
         ))}

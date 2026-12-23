@@ -1,8 +1,7 @@
 export function ContentSkeleton({ label }: { label?: string }) {
-  return <div className="content-grid content-skeleton" role={label ? 'status' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
-    {Array.from({ length: 4 }, (_, index) => <div className="skeleton-content-card" key={index}>
-      <div className="skeleton-card-heading" aria-hidden="true"><span className="skeleton-square" /><div><span className="skeleton-line" /><span className="skeleton-line short" /></div></div>
-      <span className="skeleton-line" /><span className="skeleton-line short" />
+  return <div className="content-rows content-skeleton" role={label ? 'status' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+    {Array.from({ length: 4 }, (_, index) => <div className="content-row skeleton-content-row" aria-hidden="true" key={index}>
+      <span className="content-icon" /><div><span className="skeleton-line short" /><span className="skeleton-line" /></div>
     </div>)}
   </div>
 }

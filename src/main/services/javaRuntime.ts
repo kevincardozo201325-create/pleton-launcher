@@ -4,9 +4,9 @@ import { readdir, readFile, rm, stat, rename } from 'fs/promises'
 import { totalmem } from 'os'
 import { dirname, join } from 'path'
 import { promisify } from 'util'
-import extract from 'extract-zip'
 import type { JavaEnvironment, JavaRuntimeInfo } from '../../shared/types'
 import { cacheRoot, runtimesRoot } from '../paths'
+import { extractZip } from '../util/archive'
 import { ensureDir, pathExists, readJson, writeJsonAtomic } from '../util/fs'
 import { downloadToFile, fetchJson } from '../util/http'
 import { AppError, errorMessage } from '../util/errors'
@@ -334,7 +334,7 @@ export async function installJavaRuntime(
   const temp = join(root, `extract-${targetMajor}-${Date.now()}`)
   await ensureDir(temp)
   try {
-    await extract(archive, { dir: temp })
+    await extractZip(archive, temp)
     const candidates = await findJavaIn(temp, 4)
     const javaw = candidates.find((path) => /javaw\.exe$/i.test(path)) ?? candidates[0]
     if (!javaw) throw new AppError('JAVA_EXTRACT', 'The downloaded Java runtime did not contain a java executable.')

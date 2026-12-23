@@ -57,12 +57,13 @@ Este repositorio no incluye cuentas, tokens, API keys, capturas, registros ni da
 
 ## Desarrollo
 
-Requisitos: Windows 10/11 x64, Node.js 22 o superior y npm.
+Requisitos: Windows 10/11 x64, Node.js 22.13 o superior y npm.
 
 ```powershell
 npm ci
 npm run dev
 npm run typecheck
+npm test
 npm run build
 npm run dist:win
 ```

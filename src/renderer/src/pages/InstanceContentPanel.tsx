@@ -13,7 +13,6 @@ import {
   Search,
   Star,
   Store,
-  Trash2,
   Upload
 } from 'lucide-react'
 import type {
@@ -33,6 +32,8 @@ import { formatDate, timeAgo } from '../lib/format'
 import { EmptyState } from '../components/EmptyState'
 import { ListSkeleton } from '../components/ContentSkeleton'
 import { SlidingTabs } from '../components/SlidingTabs'
+import { DownloadButton } from '../components/DownloadButton'
+import { HoldButton } from '../components/HoldButton'
 import { kindLabel } from '../lib/content'
 
 type LibraryTab = 'mods' | 'datapacks' | 'resourcepacks' | 'shaders' | 'worlds' | 'packs' | 'favorites'
@@ -79,7 +80,6 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
   const refreshFavorites = useApp((state) => state.refreshFavorites)
   const bedrock = useApp((state) => state.bedrock)
   const refreshBedrock = useApp((state) => state.refreshBedrock)
-  const openModal = useApp((state) => state.openModal)
   const navigate = useApp((state) => state.navigate)
   const pushToast = useApp((state) => state.pushToast)
 
@@ -285,19 +285,16 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
     }
   }
 
-  const deleteMod = (fileName: string, name: string) => {
-    if (!selected) return
-    openModal({
-      type: 'confirm',
-      title: t('library.deleteModTitle'),
-      body: t('library.deleteModBody', { name }),
-      confirmLabel: t('common.delete'),
-      danger: true,
-      onConfirm: async () => {
-        setOverview(await window.pleton.mods.delete(selected.id, fileName))
-        pushToast({ kind: 'success', title: t('library.modDeleted'), message: name })
-      }
-    })
+  const deleteMod = async (fileName: string, name: string) => {
+    if (!selected) return false
+    try {
+      setOverview(await window.pleton.mods.delete(selected.id, fileName))
+      pushToast({ kind: 'success', title: t('library.modDeleted'), message: name })
+      return true
+    } catch (error) {
+      pushToast({ kind: 'error', title: friendlyError(error, t) })
+      return false
+    }
   }
 
   const importMods = async () => {
@@ -378,20 +375,17 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
     }
   }
 
-  const deletePack = (pack: BedrockPack) => {
-    openModal({
-      type: 'confirm',
-      title: t('library.deletePackTitle'),
-      body: t('library.deletePackBody', { name: pack.name }),
-      confirmLabel: t('common.delete'),
-      danger: true,
-      onConfirm: async () => {
-        await window.pleton.bedrock.deletePack(pack.folder, pack.type)
-        setPacks((current) => current.filter((entry) => entry.folder !== pack.folder))
-        await refreshBedrock()
-        pushToast({ kind: 'success', title: t('library.packDeleted'), message: pack.name })
-      }
-    })
+  const deletePack = async (pack: BedrockPack) => {
+    try {
+      await window.pleton.bedrock.deletePack(pack.folder, pack.type)
+      setPacks((current) => current.filter((entry) => entry.folder !== pack.folder))
+      await refreshBedrock()
+      pushToast({ kind: 'success', title: t('library.packDeleted'), message: pack.name })
+      return true
+    } catch (error) {
+      pushToast({ kind: 'error', title: friendlyError(error, t) })
+      return false
+    }
   }
 
   const removeFavorite = async (favorite: FavoriteEntry) => {
@@ -483,7 +477,7 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
             {overview ? (
               <span className="hint right">{t('library.fileCount', { count: overview.mods.length })}</span>
             ) : null}
-            {overview && overview.mods.length > 0 ? <div className="searchbar search-expand library-mod-search">
+            {overview && overview.mods.length > 0 ? <div className="searchbar library-mod-search">
               <Search size={15} />
               <input value={modQuery} onChange={(event) => setModQuery(event.target.value)} placeholder={t('library.searchMods')} aria-label={t('library.searchMods')} />
             </div> : null}
@@ -521,15 +515,7 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
               <button type="button" className="btn btn-ghost btn-sm alert-ignore-button" onClick={() => setAlertIgnored('dependencies', true)}>
                 <EyeOff size={13} />{t('library.ignoreAlert')}
               </button>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                disabled={installingMissing}
-                onClick={() => void installMissing()}
-              >
-                {installingMissing ? <span className="spinner sm" /> : <Download size={13} />}
-                {t('library.installMissing')}
-              </button>
+              <DownloadButton size="sm" status={installingMissing ? 'downloading' : 'idle'} label={t('library.installMissing')} onStart={() => void installMissing()} />
             </div>
           ) : null}
 
@@ -566,7 +552,6 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
             </div>
           ) : !overview || overview.mods.length === 0 ? (
             <EmptyState
-              icon={<Package size={20} />}
               title={t('library.modsEmpty')}
               body={t('library.modsEmptyBody')}
               action={
@@ -579,7 +564,7 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
           ) : filteredMods.length === 0 ? (
             <div className="notice"><span className="grow">{t('library.noModMatches')}</span><button type="button" className="btn btn-ghost btn-sm" onClick={() => setModQuery('')}>{t('common.clear')}</button></div>
           ) : (
-            <div className="mod-list content-handoff">
+            <div className="mod-list">
               <div className="mod-list-heading" aria-hidden="true">
                 <span>{t('library.modsTab')}</span><span>{t('common.version')}</span><span>{t('common.actions')}</span>
               </div>
@@ -630,16 +615,7 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
                         disabled={busyId === mod.fileName}
                         onClick={() => void toggleMod(mod.fileName, !mod.enabled)}
                       />
-                      <button
-                        type="button"
-                        className="icon-btn danger"
-                        title={t('common.delete')}
-                        aria-label={t('common.delete')}
-                        disabled={busyId === mod.fileName}
-                        onClick={() => deleteMod(mod.fileName, mod.name)}
-                      >
-                        <Trash2 size={14} />
-                      </button>
+                      <HoldButton size="icon" description={`${t('common.delete')}: ${mod.name}`} disabled={busyId === mod.fileName} onConfirm={() => deleteMod(mod.fileName, mod.name)} />
                     </div>
                   </div>
                 )
@@ -656,7 +632,7 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
             {items.map((name) => <div className="content-card" key={name}><Package size={15} /><span>{name}</span></div>)}
           </div>
         ) : (
-          <EmptyState icon={<Package size={20} />} title={t('library.noInstalledContent')} body={t('library.noInstalledContentBody')} />
+          <EmptyState title={t('library.noInstalledContent')} body={t('library.noInstalledContentBody')} />
         )
       })() : null}
 
@@ -719,7 +695,6 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
             <ListSkeleton label={t('library.loadingContent')} />
           ) : packs.length === 0 ? (
             <EmptyState
-              icon={<Boxes size={20} />}
               title={t('library.packsEmpty')}
               body={t('library.packsEmptyBody')}
               action={
@@ -760,15 +735,7 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
                       ) : null}
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    className="icon-btn danger"
-                    title={t('common.delete')}
-                    aria-label={t('common.delete')}
-                    onClick={() => deletePack(pack)}
-                  >
-                    <Trash2 size={14} />
-                  </button>
+                  <HoldButton size="icon" description={`${t('common.delete')}: ${pack.name}`} onConfirm={() => deletePack(pack)} />
                 </div>
               ))}
             </div>
@@ -818,7 +785,6 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
             <ListSkeleton label={t('library.loadingContent')} />
           ) : worlds.length === 0 ? (
             <EmptyState
-              icon={<Globe2 size={20} />}
               title={t('library.worldsEmpty')}
               body={t('library.worldsEmptyBody')}
             />
@@ -866,7 +832,6 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
           </div>
           {visibleFavorites.length === 0 ? (
             <EmptyState
-              icon={<Star size={20} />}
               title={t('library.favoritesEmpty')}
               body={t('library.favoritesEmptyBody')}
               action={

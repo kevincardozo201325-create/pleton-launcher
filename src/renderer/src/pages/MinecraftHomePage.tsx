@@ -5,7 +5,7 @@ import { useSettings } from '../lib/hooks'
 import { useLocale, useT } from '../lib/useT'
 import { friendlyError } from '../lib/errors'
 import { formatPlaytime } from '../lib/format'
-import { loaderShortLabel } from '../lib/content'
+import { instanceSummary } from '../lib/content'
 import { MinecraftNewsSection } from '../components/MinecraftNewsSection'
 import hero from '../assets/minecraft-deep-freeze.jpg'
 
@@ -46,7 +46,7 @@ export function MinecraftHomePage() {
     }
     setLaunching(true)
     try {
-      if (edition === 'bedrock') await window.pleton.game.launchBedrock()
+      if (edition === 'bedrock') await useApp.getState().launchBedrock()
       else await window.pleton.game.launchJava(selected.id)
     } catch (error) {
       pushToast({ kind: 'error', title: friendlyError(error, t) })
@@ -65,7 +65,7 @@ export function MinecraftHomePage() {
       <div className="mc-instance-select">
         <span className="mc-select-mark" aria-hidden="true">{selected?.icon ? <img src={selected.icon} alt="" /> : selected?.name.slice(0, 1).toUpperCase() || '+'}</span>
         <span className="mc-select-copy"><strong>{selected?.name ?? t('profiles.newProfile')}</strong>
-          <small>{selected?.java ? `${loaderShortLabel(selected.java.loader)} · ${selected.java.versionId}` : selected ? t('edition.bedrockShort') : t('settings.minecraftCreate')}</small>
+          <small>{selected ? instanceSummary(t, selected) : t('settings.minecraftCreate')}</small>
         </span>
         {instances.length > 0 && <>
           <ChevronDown size={16} aria-hidden="true" />

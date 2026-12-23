@@ -123,7 +123,9 @@ class AccountService {
     return new Authflow(
       'microsoft-primary',
       cacheFactory,
-      { flow: 'live', authTitle: Titles.MinecraftJava, deviceType: 'Win32', deviceVersion: '10.0' },
+      // Titles.MinecraftJava only works with the 'sisu' flow: with 'live', Xbox
+      // rejects the title token request with "403 Forbidden {}".
+      { flow: 'sisu', authTitle: Titles.MinecraftJava, deviceType: 'Win32', deviceVersion: '10.0' },
       (response) => {
         if (onUnexpectedDeviceCode) {
           log.warn('Microsoft refresh token expired during launch')
@@ -176,7 +178,7 @@ class AccountService {
       throw new AppError('AUTH_PENDING', 'A Microsoft sign-in is already in progress.')
     }
     this.cancelRequested = false
-    const hasMicrosoftAccount = this.accounts.some((account) => account.type === 'microsoft')
+    const hasMicrosoftAccount = this.hasMicrosoftAccount()
     const login = (async () => {
       if (!hasMicrosoftAccount) {
         // Cached Microsoft/Xbox tokens from a removed session can make the
@@ -246,6 +248,9 @@ class AccountService {
       if (this.cancelRequested) throw new AppError('AUTH_CANCELLED', 'Microsoft sign-in was cancelled.')
       if (error instanceof AppError) throw error
       const message = errorMessage(error)
+      // Record only the name of the step that failed; never tokens or responses.
+      const step = error instanceof Error ? /TokenManager\.(\w+)/.exec(error.stack ?? '')?.[1] : undefined
+      log.warn('Microsoft sign-in failed', { step: step ?? 'unknown' })
       if (/does not own|404|profile/i.test(message)) {
         throw new AppError(
           'MSA_NO_JAVA',
@@ -285,6 +290,10 @@ class AccountService {
     await this.persist()
     await this.setActiveInternal(account.id)
     return structuredClone(account)
+  }
+
+  hasMicrosoftAccount(): boolean {
+    return this.accounts.some((account) => account.type === 'microsoft')
   }
 
   async logout(): Promise<void> {

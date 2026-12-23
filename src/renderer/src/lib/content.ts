@@ -75,5 +75,15 @@ export function isFavorite(
 /** Bedrock packs installed through CurseForge may use a generic resource category. */
 export function projectLoaderText(loaders: string[] | undefined): string {
   if (!loaders?.length) return ''
-  return loaders.join(' · ')
+  return loaders.join(', ')
+}
+
+/** "Fabric 1.21.4" for Java, the edition name for Bedrock. The one way an instance is described. */
+export function instanceSummary(
+  t: (key: string) => string,
+  profile: { edition: 'java' | 'bedrock'; java?: { loader: string; versionId: string } }
+): string {
+  return profile.java
+    ? `${loaderShortLabel(profile.java.loader)} ${profile.java.versionId}`
+    : t(`edition.${profile.edition}`)
 }
