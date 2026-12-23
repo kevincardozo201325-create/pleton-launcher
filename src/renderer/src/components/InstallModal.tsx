@@ -60,6 +60,15 @@ export function InstallModal({
 
   const [project, setProject] = useState<ContentProject | null>(null)
   const [projectError, setProjectError] = useState<string | null>(null)
+  const [installAs, setInstallAs] = useState<ContentKind>(kind)
+  const hybridModLoaders = ['fabric', 'forge', 'neoforge', 'quilt']
+  const hybridProject =
+    !isModpack &&
+    !isBedrock &&
+    Boolean(project?.loaders?.includes('datapack')) &&
+    Boolean(project?.loaders?.some((loader) => hybridModLoaders.includes(loader)))
+  const activeKind: ContentKind =
+    hybridProject && (installAs === 'mod' || installAs === 'datapack') ? installAs : kind
   const [profileId, setProfileId] = useState<string>(targetProfileId ?? '')
   const [versions, setVersions] = useState<ContentVersion[]>([])
   const [selectedVersionId, setSelectedVersionId] = useState(preferredVersionId ?? '')
@@ -118,10 +127,10 @@ export function InstallModal({
       profile && profile.edition === 'java' && profile.java
         ? {
             gameVersion:
-              kind === 'mod' || kind === 'datapack' || kind === 'resourcepack' || kind === 'shader'
+              activeKind === 'mod' || activeKind === 'datapack' || activeKind === 'resourcepack' || activeKind === 'shader'
                 ? profile.java.versionId
                 : null,
-            loader: kind === 'mod' ? profile.java.loader : null
+            loader: activeKind === 'mod' ? profile.java.loader : null
           }
         : { gameVersion: null, loader: null }
     window.pleton.content
@@ -131,7 +140,7 @@ export function InstallModal({
         edition,
         gameVersion: filters.gameVersion,
         loader: filters.loader,
-        kind
+        kind: activeKind
       })
       .then((list) => {
         if (cancelled) return
@@ -156,7 +165,7 @@ export function InstallModal({
     return () => {
       cancelled = true
     }
-  }, [provider, projectId, edition, kind, profileId, profiles, isBedrock, isModpack, preferredVersionId, t])
+  }, [provider, projectId, edition, activeKind, profileId, profiles, isBedrock, isModpack, preferredVersionId, t])
 
   useEffect(() => {
     if (!isModpack && !isBedrock) return
@@ -170,7 +179,7 @@ export function InstallModal({
         edition,
         gameVersion: null,
         loader: null,
-        kind
+        kind: activeKind
       })
       .then((list) => {
         if (cancelled) return
@@ -198,7 +207,7 @@ export function InstallModal({
   }, [provider, projectId, edition, isModpack, isBedrock, preferredVersionId, t])
 
   useEffect(() => {
-    if (kind !== 'datapack' || !profileId) {
+    if (activeKind !== 'datapack' || !profileId) {
       setWorlds([])
       return
     }
@@ -224,7 +233,7 @@ export function InstallModal({
     return () => {
       cancelled = true
     }
-  }, [kind, profileId])
+  }, [activeKind, profileId])
 
   const selectedVersion = versions.find((version) => version.id === selectedVersionId) ?? null
   const selectedProfile = profiles.find((profile) => profile.id === profileId) ?? null
@@ -232,7 +241,7 @@ export function InstallModal({
     ['fabric', 'forge', 'quilt', 'neoforge'].includes(loader)
   )
   const modLoaderMismatch =
-    kind === 'mod' &&
+    activeKind === 'mod' &&
     !isBedrock &&
     Boolean(selectedProfile?.java) &&
     modLoaders.length > 0 &&
@@ -254,7 +263,7 @@ export function InstallModal({
       setFormError(t('install.profileRequired'))
       return
     }
-    if (kind === 'datapack' && !worldFolder) {
+    if (activeKind === 'datapack' && !worldFolder) {
       setFormError(t('install.worldRequired'))
       return
     }
@@ -288,8 +297,8 @@ export function InstallModal({
         projectId,
         versionId: selectedVersionId,
         profileId: isBedrock ? 'bedrock' : profileId,
-        kind,
-        worldFolder: kind === 'datapack' ? worldFolder : null,
+        kind: activeKind,
+        worldFolder: activeKind === 'datapack' ? worldFolder : null,
         installDependencies
       })
       await refreshDownloads()
@@ -352,11 +361,33 @@ export function InstallModal({
           <div className="section-title">{project.title}</div>
           <div className="row wrap" style={{ gap: 6, marginTop: 4 }}>
             <span className="badge">{providerLabel(t, provider)}</span>
-            <span className="badge">{t(`category.${kind}`)}</span>
+            <span className="badge">{t(`category.${activeKind}`)}</span>
             <span className="faint small">{formatCompact(project.downloads, locale)} {t('common.downloadsCount')}</span>
           </div>
         </div>
       </div>
+
+      {hybridProject ? (
+        <div className="field">
+          <span className="label">{t('install.installAs')}</span>
+          <div className="chip-row">
+            <button
+              type="button"
+              className={`chip ${activeKind === 'mod' ? 'active' : ''}`}
+              onClick={() => setInstallAs('mod')}
+            >
+              {t('category.mod')}
+            </button>
+            <button
+              type="button"
+              className={`chip ${activeKind === 'datapack' ? 'active' : ''}`}
+              onClick={() => setInstallAs('datapack')}
+            >
+              {t('category.datapack')}
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {isModpack ? (
         <div className="notice accent">
@@ -426,7 +457,7 @@ export function InstallModal({
         </div>
       ) : null}
 
-      {kind === 'datapack' ? (
+      {activeKind === 'datapack' ? (
         <div className="field">
           <label className="label" htmlFor="install-world">
             {t('install.chooseWorld')}
@@ -500,7 +531,7 @@ export function InstallModal({
         )}
       </div>
 
-      {(kind === 'mod' || kind === 'resourcepack' || kind === 'shader') && !isBedrock ? (
+      {(activeKind === 'mod' || activeKind === 'resourcepack' || activeKind === 'shader') && !isBedrock ? (
         <label className="checkbox">
           <input
             type="checkbox"
@@ -540,7 +571,7 @@ export function InstallModal({
             progress={download.status === 'downloading' ? download.progress : null}
             label={t('install.installButton')}
             description={`${t('install.installButton')}: ${project.title}`}
-            disabled={!selectedVersionId || noProfiles || (kind === 'datapack' && !worldFolder)}
+            disabled={!selectedVersionId || noProfiles || (activeKind === 'datapack' && !worldFolder)}
             onStart={() => void install()}
             onCancel={busy && download.cancellable && download.id ? () => void window.pleton.downloads.cancel(download.id as string) : undefined}
           />

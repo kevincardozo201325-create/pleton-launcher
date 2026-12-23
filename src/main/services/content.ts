@@ -529,6 +529,7 @@ async function collectJavaPlan(
 
 interface InstalledContentMeta {
   title?: string
+  description?: string
   iconUrl?: string
   versionNumber?: string
   provider?: ProviderId
@@ -548,6 +549,7 @@ async function recordInstalledContent(profileId: string, entry: PlannedJavaFile)
   const current = await readJson<Record<string, InstalledContentMeta>>(filePath, {})
   current[relativePath] = {
     title: entry.project.title,
+    description: entry.project.description || undefined,
     iconUrl: entry.project.iconUrl ?? undefined,
     versionNumber: entry.version.versionNumber,
     provider: entry.provider,

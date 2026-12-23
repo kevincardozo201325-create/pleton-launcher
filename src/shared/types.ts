@@ -414,6 +414,7 @@ export interface ExternalLauncher {
 export interface InstalledContentEntry {
   fileName: string
   title?: string
+  description?: string
   iconDataUrl?: string | null
   iconUrl?: string | null
   versionNumber?: string

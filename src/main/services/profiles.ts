@@ -401,7 +401,7 @@ export class ProfileService {
     }
     const worlds = await readdir(join(root, 'saves'), { withFileTypes: true }).catch(() => [])
     const metadata = await readJson<
-      Record<string, { title?: string; iconUrl?: string; versionNumber?: string }>
+      Record<string, { title?: string; description?: string; iconUrl?: string; versionNumber?: string }>
     >(join(root, '.pleton-content.json'), {})
     const buildEntries = (
       pairs: Array<{ relativePath: string; fileName: string }>
@@ -413,6 +413,7 @@ export class ProfileService {
           return {
             fileName,
             title: typeof meta?.title === 'string' ? meta.title : undefined,
+            description: typeof meta?.description === 'string' ? meta.description : undefined,
             iconUrl: typeof meta?.iconUrl === 'string' ? meta.iconUrl : null,
             iconDataUrl,
             versionNumber: typeof meta?.versionNumber === 'string' ? meta.versionNumber : undefined

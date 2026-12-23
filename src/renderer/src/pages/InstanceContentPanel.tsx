@@ -43,6 +43,20 @@ interface TabDef {
   label: string
 }
 
+function PackIcon({ iconDataUrl, iconUrl }: { iconDataUrl?: string | null; iconUrl?: string | null }) {
+  const [failed, setFailed] = useState<string[]>([])
+  const source = [iconDataUrl, iconUrl].find((url): url is string => !!url && !failed.includes(url))
+  return (
+    <div className="mod-icon">
+      {source ? (
+        <img key={source} src={source} alt="" loading="lazy" onError={() => setFailed((urls) => [...urls, source])} />
+      ) : (
+        <Package size={16} />
+      )}
+    </div>
+  )
+}
+
 function ModIcon({ mod }: { mod: InstalledMod }) {
   const [failed, setFailed] = useState<string[]>([])
   const source = [mod.iconDataUrl, mod.meta?.iconUrl].find((url): url is string => !!url && !failed.includes(url))
@@ -401,7 +415,7 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
   const openFavorite = (favorite: FavoriteEntry) => {
     navigate({
       page: 'project',
-      project: { provider: favorite.provider, id: favorite.id, edition: favorite.edition, kind: favorite.kind },
+      project: { provider: favorite.provider, id: favorite.id, edition: favorite.edition },
       origin: 'instance',
       instanceId: selected?.id
     })
@@ -627,35 +641,29 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
 
       {(['datapacks', 'resourcepacks', 'shaders'] as const).includes(tab as 'datapacks' | 'resourcepacks' | 'shaders') && selected?.edition === 'java' ? (() => {
         const items = instanceContent?.[tab as 'datapacks' | 'resourcepacks' | 'shaders'] ?? []
+        const packKind: ContentKind = tab === 'datapacks' ? 'datapack' : tab === 'resourcepacks' ? 'resourcepack' : 'shader'
         return items.length ? (
-          <div className="content-grid">
-            {items.map((item) => {
-              const source = item.iconDataUrl || item.iconUrl
-              return (
-                <div className="content-card" key={item.fileName}>
-                  <div className="content-card-top">
-                    {source ? (
-                      <img className="content-icon" src={source} alt="" loading="lazy" />
-                    ) : (
-                      <div className="content-icon fallback" aria-hidden="true">
-                        <Package size={18} />
-                      </div>
-                    )}
-                    <div style={{ minWidth: 0 }}>
-                      <div className="content-title">{item.title || item.fileName}</div>
-                      {item.title ? (
-                        <div className="content-author mono">{item.fileName}</div>
-                      ) : null}
-                      {item.versionNumber ? (
-                        <div className="content-meta">
-                          <span className="tag">{item.versionNumber}</span>
-                        </div>
-                      ) : null}
-                    </div>
+          <div className="mod-list">
+            <div className="mod-list-heading" aria-hidden="true">
+              <span>{t(`library.${tab}Tab`)}</span><span>{t('common.version')}</span><span>{t('common.actions')}</span>
+            </div>
+            {items.map((item) => (
+              <div key={item.fileName} className="mod-row">
+                <PackIcon iconDataUrl={item.iconDataUrl} iconUrl={item.iconUrl} />
+                <div className="mod-info">
+                  <div className="mod-name">{item.title || item.fileName}</div>
+                  {item.description ? <div className="mod-desc">{item.description}</div> : null}
+                  <div className="mod-file-meta">
+                    <span className="mono">{item.fileName}</span>
+                    <span>{kindLabel(t, packKind)}</span>
                   </div>
                 </div>
-              )
-            })}
+                <div className="mod-meta">
+                  {item.versionNumber ? <strong>{item.versionNumber}</strong> : null}
+                </div>
+                <div className="mod-actions" />
+              </div>
+            ))}
           </div>
         ) : (
           <EmptyState title={t('library.noInstalledContent')} body={t('library.noInstalledContentBody')} />

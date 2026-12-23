@@ -121,7 +121,9 @@ function mapSearchHit(hit: ModrinthSearchHit, kindOverride?: ContentKind): Conte
   const resolvedKind =
     kindOverride && (supportedKinds.has(kindOverride) || categories.includes(kindOverride))
       ? kindOverride
-      : mapKind(hit.project_type)
+      : hit.project_type === 'mod' && (hit.all_project_types ?? []).includes('datapack')
+        ? 'datapack'
+        : mapKind(hit.project_type)
   return {
     provider: 'modrinth',
     id: hit.project_id,
@@ -167,7 +169,10 @@ function mapProject(project: ModrinthProject, author: string): ContentProject {
     categories: project.categories ?? [],
     gameVersions: project.game_versions ?? [],
     loaders: project.loaders ?? [],
-    kind: mapKind(project.project_type),
+    kind:
+      project.project_type === 'mod' && (project.loaders ?? []).includes('datapack')
+        ? 'datapack'
+        : mapKind(project.project_type),
     projectType: project.project_type,
     dateModified: project.updated ?? new Date().toISOString(),
     url: modrinthUrl(project.project_type, project.slug),
