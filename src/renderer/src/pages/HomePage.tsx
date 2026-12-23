@@ -183,7 +183,7 @@ export function HomePage() {
         </div>
         {!settings.editions.java ? <div className="empty"><div className="empty-title">{t('common.disabled')}</div></div> : featuredLoading ? <ContentSkeleton /> : featured.length === 0 ? <div className="empty"><div className="empty-title">{t('home.discoverEmpty')}</div></div> : (
           <div className="content-rows">
-            {featured.map((hit) => <ContentCard key={`${hit.provider}-${hit.id}`} hit={hit} favorite={isFavorite(favorites, hit.provider, hit.id)} onOpen={() => navigate({ page: 'project', project: { provider: hit.provider, id: hit.id }, origin: 'home' })} onInstall={() => openModal({ type: 'install', provider: hit.provider, projectId: hit.id, kind: hit.kind, edition: 'java' })} onToggleFavorite={() => void toggleFavorite(hit)} />)}
+            {featured.map((hit) => <ContentCard key={`${hit.provider}-${hit.id}`} hit={hit} favorite={isFavorite(favorites, hit.provider, hit.id)} onOpen={() => navigate({ page: 'project', project: { provider: hit.provider, id: hit.id, kind: hit.kind }, origin: 'home' })} onInstall={() => openModal({ type: 'install', provider: hit.provider, projectId: hit.id, kind: hit.kind, edition: 'java' })} onToggleFavorite={() => void toggleFavorite(hit)} />)}
           </div>
         )}
       </section>

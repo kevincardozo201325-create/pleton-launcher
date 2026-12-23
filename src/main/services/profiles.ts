@@ -5,6 +5,7 @@ import type {
   BedrockProfileData,
   Edition,
   ImportedInstanceResult,
+  InstalledContentEntry,
   InstanceContentOverview,
   JavaProfileData,
   Profile,
@@ -22,6 +23,7 @@ import { settingsService } from './settings'
 import { getJavaEnvironment } from './javaRuntime'
 import { readJavaVersionJson } from './minecraftMeta'
 import { queueAutomaticIcon, readAutomaticIcon } from './automaticInstanceIcon'
+import { readPackIcon } from './packIcon'
 import { broadcast } from '../broadcast'
 import { EVT } from '../../shared/ipc'
 
@@ -398,17 +400,54 @@ export class ProfileService {
         .sort((a, b) => a.localeCompare(b))
     }
     const worlds = await readdir(join(root, 'saves'), { withFileTypes: true }).catch(() => [])
-    const datapacks = new Set(await files(join(root, 'datapacks'), ['.zip']))
+    const metadata = await readJson<
+      Record<string, { title?: string; iconUrl?: string; versionNumber?: string }>
+    >(join(root, '.pleton-content.json'), {})
+    const buildEntries = (
+      pairs: Array<{ relativePath: string; fileName: string }>
+    ): Promise<InstalledContentEntry[]> =>
+      Promise.all(
+        pairs.map(async ({ relativePath, fileName }) => {
+          const meta = metadata[relativePath]
+          const iconDataUrl = await readPackIcon(join(root, relativePath))
+          return {
+            fileName,
+            title: typeof meta?.title === 'string' ? meta.title : undefined,
+            iconUrl: typeof meta?.iconUrl === 'string' ? meta.iconUrl : null,
+            iconDataUrl,
+            versionNumber: typeof meta?.versionNumber === 'string' ? meta.versionNumber : undefined
+          }
+        })
+      )
+    const datapacks: Array<{ relativePath: string; fileName: string }> = (
+      await files(join(root, 'datapacks'), ['.zip'])
+    ).map((name) => ({ relativePath: `datapacks/${name}`, fileName: name }))
     for (const world of worlds.filter((entry) => entry.isDirectory())) {
       for (const pack of await files(join(root, 'saves', world.name, 'datapacks'), ['.zip'])) {
-        datapacks.add(`${world.name}/${pack}`)
+        datapacks.push({
+          relativePath: `saves/${world.name}/datapacks/${pack}`,
+          fileName: `${world.name}/${pack}`
+        })
       }
     }
+    const resourcepacks = (await files(join(root, 'resourcepacks'))).map((name) => ({
+      relativePath: `resourcepacks/${name}`,
+      fileName: name
+    }))
+    const shaders = (await files(join(root, 'shaderpacks'))).map((name) => ({
+      relativePath: `shaderpacks/${name}`,
+      fileName: name
+    }))
+    const [datapackEntries, resourcepackEntries, shaderEntries] = await Promise.all([
+      buildEntries(datapacks),
+      buildEntries(resourcepacks),
+      buildEntries(shaders)
+    ])
     return {
       mods: await files(join(root, 'mods'), ['.jar']),
-      datapacks: [...datapacks].sort((a, b) => a.localeCompare(b)),
-      resourcepacks: await files(join(root, 'resourcepacks')),
-      shaders: await files(join(root, 'shaderpacks'))
+      datapacks: datapackEntries.sort((a, b) => a.fileName.localeCompare(b.fileName)),
+      resourcepacks: resourcepackEntries.sort((a, b) => a.fileName.localeCompare(b.fileName)),
+      shaders: shaderEntries.sort((a, b) => a.fileName.localeCompare(b.fileName))
     }
   }
 

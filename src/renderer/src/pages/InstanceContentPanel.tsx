@@ -401,7 +401,7 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
   const openFavorite = (favorite: FavoriteEntry) => {
     navigate({
       page: 'project',
-      project: { provider: favorite.provider, id: favorite.id, edition: favorite.edition },
+      project: { provider: favorite.provider, id: favorite.id, edition: favorite.edition, kind: favorite.kind },
       origin: 'instance',
       instanceId: selected?.id
     })
@@ -629,7 +629,33 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
         const items = instanceContent?.[tab as 'datapacks' | 'resourcepacks' | 'shaders'] ?? []
         return items.length ? (
           <div className="content-grid">
-            {items.map((name) => <div className="content-card" key={name}><Package size={15} /><span>{name}</span></div>)}
+            {items.map((item) => {
+              const source = item.iconDataUrl || item.iconUrl
+              return (
+                <div className="content-card" key={item.fileName}>
+                  <div className="content-card-top">
+                    {source ? (
+                      <img className="content-icon" src={source} alt="" loading="lazy" />
+                    ) : (
+                      <div className="content-icon fallback" aria-hidden="true">
+                        <Package size={18} />
+                      </div>
+                    )}
+                    <div style={{ minWidth: 0 }}>
+                      <div className="content-title">{item.title || item.fileName}</div>
+                      {item.title ? (
+                        <div className="content-author mono">{item.fileName}</div>
+                      ) : null}
+                      {item.versionNumber ? (
+                        <div className="content-meta">
+                          <span className="tag">{item.versionNumber}</span>
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
           </div>
         ) : (
           <EmptyState title={t('library.noInstalledContent')} body={t('library.noInstalledContentBody')} />

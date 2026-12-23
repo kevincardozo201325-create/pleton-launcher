@@ -130,7 +130,8 @@ export function InstallModal({
         projectId,
         edition,
         gameVersion: filters.gameVersion,
-        loader: filters.loader
+        loader: filters.loader,
+        kind
       })
       .then((list) => {
         if (cancelled) return
@@ -168,7 +169,8 @@ export function InstallModal({
         projectId,
         edition,
         gameVersion: null,
-        loader: null
+        loader: null,
+        kind
       })
       .then((list) => {
         if (cancelled) return
@@ -350,7 +352,7 @@ export function InstallModal({
           <div className="section-title">{project.title}</div>
           <div className="row wrap" style={{ gap: 6, marginTop: 4 }}>
             <span className="badge">{providerLabel(t, provider)}</span>
-            <span className="badge">{t(`category.${project.kind}`)}</span>
+            <span className="badge">{t(`category.${kind}`)}</span>
             <span className="faint small">{formatCompact(project.downloads, locale)} {t('common.downloadsCount')}</span>
           </div>
         </div>

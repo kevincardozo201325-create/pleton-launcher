@@ -51,15 +51,20 @@ export function editionForKind(kind: ContentKind): Edition {
   return kind === 'addon' || kind === 'behaviorpack' || kind === 'skin' ? 'bedrock' : 'java'
 }
 
-export function favoriteFromProject(project: ContentProject, edition?: Edition): FavoriteEntry {
+export function favoriteFromProject(
+  project: ContentProject,
+  edition?: Edition,
+  kind?: ContentKind
+): FavoriteEntry {
+  const resolvedKind = kind ?? project.kind
   return {
     provider: project.provider,
     id: project.id,
     title: project.title,
     description: project.description,
     iconUrl: project.iconUrl,
-    kind: project.kind,
-    edition: edition ?? editionForKind(project.kind),
+    kind: resolvedKind,
+    edition: edition ?? editionForKind(resolvedKind),
     addedAt: Date.now()
   }
 }

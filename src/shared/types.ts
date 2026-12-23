@@ -354,6 +354,7 @@ export interface ContentVersionsQuery {
   edition: Edition
   gameVersion?: string | null
   loader?: LoaderKind | null
+  kind?: ContentKind
 }
 
 export interface InstallContentRequest {
@@ -410,11 +411,19 @@ export interface ExternalLauncher {
   instances: ExternalLauncherInstance[]
 }
 
+export interface InstalledContentEntry {
+  fileName: string
+  title?: string
+  iconDataUrl?: string | null
+  iconUrl?: string | null
+  versionNumber?: string
+}
+
 export interface InstanceContentOverview {
   mods: string[]
-  datapacks: string[]
-  resourcepacks: string[]
-  shaders: string[]
+  datapacks: InstalledContentEntry[]
+  resourcepacks: InstalledContentEntry[]
+  shaders: InstalledContentEntry[]
 }
 
 export interface FavoriteEntry {

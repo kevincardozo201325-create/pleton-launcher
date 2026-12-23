@@ -1,6 +1,6 @@
 /* Content orchestration: provider dispatch, favorites, Java/Bedrock installation, modpacks. */
 import { randomUUID } from 'crypto'
-import { basename, join } from 'path'
+import { basename, join, relative, sep } from 'path'
 import { cp, readdir, readFile, rm, stat } from 'fs/promises'
 import type {
   ContentDependency,
@@ -26,6 +26,7 @@ import {
   CF_GAME_IDS,
   availableProviders,
   isCategoryForEdition,
+  kindMatchesFileName,
   providersFor
 } from '../../shared/catalog'
 import { downloadManager } from './downloads'
@@ -253,11 +254,15 @@ async function resolveVersion(
   projectId: string,
   versionId: string | undefined,
   edition: Edition,
-  profileJava?: { versionId: string; loader: import('../../shared/types').LoaderKind } | null
+  profileJava?: { versionId: string; loader: import('../../shared/types').LoaderKind } | null,
+  kind?: ContentKind
 ): Promise<{ project: ContentProject; version: ContentVersion }> {
+  const matchesKind = (version: ContentVersion): boolean =>
+    !kind || kind === 'modpack' || kindMatchesFileName(kind, version.fileName)
   if (provider === 'modrinth') {
     const project = await modrinth.project(projectId)
     let version: ContentVersion | undefined
+
     if (versionId) {
       version = await modrinth.versionById(versionId, project.id)
     } else {
@@ -266,9 +271,10 @@ async function resolveVersion(
         projectId: project.id,
         edition,
         gameVersion: profileJava?.versionId ?? null,
-        loader: profileJava?.loader ?? null
+        loader: profileJava?.loader ?? null,
+        kind
       })
-      version = versions[0]
+      version = versions.find(matchesKind)
     }
     if (!version) {
       throw new AppError(
@@ -294,7 +300,7 @@ async function resolveVersion(
       gameVersion: profileJava?.versionId ?? null,
       loader: profileJava?.loader ?? null
     })
-    version = versions[0]
+    version = versions.find(matchesKind)
   }
   if (!version) {
     throw new AppError(
@@ -521,6 +527,37 @@ async function collectJavaPlan(
   return { plan, skipped }
 }
 
+interface InstalledContentMeta {
+  title?: string
+  iconUrl?: string
+  versionNumber?: string
+  provider?: ProviderId
+  projectId?: string
+  versionId?: string
+  kind?: ContentKind
+}
+
+const INSTALLED_CONTENT_FILE = '.pleton-content.json'
+
+async function recordInstalledContent(profileId: string, entry: PlannedJavaFile): Promise<void> {
+  if (entry.kind === 'mod') return
+  const gameDir = profileGameDir(settingsService.getDataRoot(), profileId)
+  const relativePath = relative(gameDir, entry.destination).split(sep).join('/')
+  if (!relativePath || relativePath.startsWith('..')) return
+  const filePath = join(gameDir, INSTALLED_CONTENT_FILE)
+  const current = await readJson<Record<string, InstalledContentMeta>>(filePath, {})
+  current[relativePath] = {
+    title: entry.project.title,
+    iconUrl: entry.project.iconUrl ?? undefined,
+    versionNumber: entry.version.versionNumber,
+    provider: entry.provider,
+    projectId: entry.project.id,
+    versionId: entry.version.id,
+    kind: entry.kind
+  }
+  await writeJsonAtomic(filePath, current)
+}
+
 async function recordInstalledMod(profileId: string, entry: PlannedJavaFile): Promise<void> {
   if (entry.kind !== 'mod') return
   const titleByProject = new Map<string, string>()
@@ -613,6 +650,9 @@ async function enqueueJavaPlan(
     }
     await recordInstalledMod(profileId, result.entry).catch((error) => {
       log.warn('Could not record installed mod metadata', error)
+    })
+    await recordInstalledContent(profileId, result.entry).catch((error) => {
+      log.warn('Could not record installed content metadata', error)
     })
     installed.push({
       title: result.entry.project.title,
@@ -791,7 +831,8 @@ export async function installContent(request: InstallContentRequest): Promise<In
     request.projectId,
     request.versionId,
     edition,
-    profileJava
+    profileJava,
+    request.kind
   )
   if (version.kind === 'modpack' || project.kind === 'modpack' || request.kind === 'modpack') {
     return installModpackVersion({
@@ -832,19 +873,20 @@ export async function installContent(request: InstallContentRequest): Promise<In
       'El autor desactivó la descarga mediante API. Descarga el archivo manualmente desde la web e impórtalo.'
     )
   }
-  if (project.kind === 'map') {
-    return installJavaMap(project, version, profile.id, url)
+  const installProject: ContentProject = { ...project, kind: request.kind }
+  if (installProject.kind === 'map') {
+    return installJavaMap(installProject, version, profile.id, url)
   }
-  assertJavaFile(project.kind, version.fileName)
+  assertJavaFile(installProject.kind, version.fileName)
   const { plan, skipped } = await collectJavaPlan(
     request.provider,
-    project,
+    installProject,
     version,
     javaProfile,
     request.installDependencies !== false,
     request.worldFolder
   )
-  return enqueueJavaPlan(profile.id, plan, project.title, project.iconUrl, skipped)
+  return enqueueJavaPlan(profile.id, plan, installProject.title, installProject.iconUrl, skipped)
 }
 
 interface InstallModpackVersionOptions {

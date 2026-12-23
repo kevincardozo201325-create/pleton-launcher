@@ -10,7 +10,7 @@ import type {
   ContentVersion,
   ContentVersionsQuery
 } from '../../../shared/types'
-import { MODRINTH_API, kindForProjectType } from '../../../shared/catalog'
+import { MODRINTH_API, kindForProjectType, kindMatchesFileName } from '../../../shared/catalog'
 import { fetchJson } from '../../util/http'
 import { AppError } from '../../util/errors'
 
@@ -21,6 +21,7 @@ const LOADER_NAMES = new Set(['fabric', 'forge', 'neoforge', 'quilt'])
 interface ModrinthSearchHit {
   project_id: string
   project_type: string
+  all_project_types?: string[]
   slug: string
   author?: string
   title: string
@@ -114,8 +115,13 @@ function mapKind(projectType: string): ContentKind {
   return kindForProjectType(projectType)
 }
 
-function mapSearchHit(hit: ModrinthSearchHit): ContentHit {
+function mapSearchHit(hit: ModrinthSearchHit, kindOverride?: ContentKind): ContentHit {
   const categories = hit.display_categories ?? hit.categories ?? []
+  const supportedKinds = new Set([hit.project_type, ...(hit.all_project_types ?? [])])
+  const resolvedKind =
+    kindOverride && (supportedKinds.has(kindOverride) || categories.includes(kindOverride))
+      ? kindOverride
+      : mapKind(hit.project_type)
   return {
     provider: 'modrinth',
     id: hit.project_id,
@@ -129,7 +135,7 @@ function mapSearchHit(hit: ModrinthSearchHit): ContentHit {
     categories,
     gameVersions: (hit.versions ?? []).slice(-80),
     loaders: categories.filter((category) => LOADER_NAMES.has(category)),
-    kind: mapKind(hit.project_type),
+    kind: resolvedKind,
     projectType: hit.project_type,
     dateModified: hit.date_modified ?? new Date().toISOString(),
     url: modrinthUrl(hit.project_type, hit.slug)
@@ -258,7 +264,9 @@ export async function search(query: ContentSearchQuery): Promise<ContentSearchRe
     timeoutMs: 25000
   })
   const result: ContentSearchResult = {
-    hits: (response.hits ?? []).map(mapSearchHit),
+    hits: (response.hits ?? []).map((hit) =>
+      mapSearchHit(hit, query.kind === 'all' ? undefined : query.kind)
+    ),
     total: Number(response.total_hits ?? 0),
     offset: Number(response.offset ?? offset),
     limit: Number(response.limit ?? limit),
@@ -305,7 +313,8 @@ export async function versions(query: ContentVersionsQuery): Promise<ContentVers
     project: projectInfo.id,
     edition: query.edition,
     gameVersion: query.gameVersion,
-    loader: query.loader
+    loader: query.loader,
+    kind: query.kind
   })
   const cached = versionsCache.get(key)
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) return structuredClone(cached.value)
@@ -325,6 +334,9 @@ export async function versions(query: ContentVersionsQuery): Promise<ContentVers
   const mapped = (Array.isArray(response) ? response : [])
     .filter((version) => version?.id)
     .map((version) => mapVersion(version, projectInfo))
+    .filter((version) =>
+      !query.kind || query.kind === 'modpack' || kindMatchesFileName(query.kind, version.fileName)
+    )
   versionsCache.set(key, { at: Date.now(), value: mapped })
   return structuredClone(mapped)
 }

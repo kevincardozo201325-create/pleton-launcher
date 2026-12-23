@@ -117,13 +117,15 @@ export function ProjectPage() {
     setVersionsLoading(true)
     setVersionsError(null)
     setShowAllVersions(false)
+    const projectKind = target?.kind ?? project.kind
     window.pleton.content
       .versions({
         provider,
         projectId: project.id,
-        edition: routeEdition ?? editionForKind(project.kind),
+        edition: routeEdition ?? editionForKind(projectKind),
         gameVersion: null,
-        loader: null
+        loader: null,
+        kind: projectKind
       })
       .then((list) => {
         if (!cancelled) setVersions(list)
@@ -137,7 +139,7 @@ export function ProjectPage() {
     return () => {
       cancelled = true
     }
-  }, [provider, project, routeEdition, t])
+  }, [provider, project, routeEdition, target?.kind, t])
 
   const categories = useMemo(() => {
     if (!project) return []
@@ -207,18 +209,19 @@ export function ProjectPage() {
   }
 
   const favorite = isFavorite(favorites, project.provider, project.id)
-  const projectEdition: Edition = routeEdition ?? editionForKind(project.kind)
+  const effectiveKind = target?.kind ?? project.kind
+  const projectEdition: Edition = routeEdition ?? editionForKind(effectiveKind)
   const visibleVersions = showAllVersions ? versions : versions.slice(0, 25)
   const body = bodyText || ''
   const truncated = body.length > 12000
   const shownBody = truncated && !bodyExpanded ? `${body.slice(0, 12000)}…` : body
 
   const startInstall = (versionId?: string) => {
-    if (targetProfile && canInstallDirect(project.kind)) {
+    if (targetProfile && canInstallDirect(effectiveKind)) {
       void installIntoInstance({
         provider: project.provider,
         projectId: project.id,
-        kind: project.kind,
+        kind: effectiveKind,
         profile: targetProfile,
         preferredVersionId: versionId,
         t
@@ -229,7 +232,7 @@ export function ProjectPage() {
       type: 'install',
       provider: project.provider,
       projectId: project.id,
-      kind: project.kind,
+      kind: effectiveKind,
       versionId,
       edition: projectEdition,
       targetProfileId: route.instanceId
@@ -238,7 +241,10 @@ export function ProjectPage() {
 
   const toggleFavorite = async () => {
     try {
-      await window.pleton.content.toggleFavorite(favoriteFromProject(project, projectEdition), !favorite)
+      await window.pleton.content.toggleFavorite(
+        favoriteFromProject(project, projectEdition, effectiveKind),
+        !favorite
+      )
       await refreshFavorites()
     } catch (favoriteError) {
       pushToast({ kind: 'error', title: friendlyError(favoriteError, t) })

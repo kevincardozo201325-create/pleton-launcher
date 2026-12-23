@@ -186,6 +186,15 @@ export function isJavaOnlyKind(kind: ContentKind): boolean {
   return kind === 'mod' || kind === 'modpack' || kind === 'datapack' || kind === 'shader'
 }
 
+export function kindMatchesFileName(kind: ContentKind, fileName: string): boolean {
+  const extension = /\.([a-z0-9]+)$/i.exec(fileName)?.[1]?.toLowerCase() ?? ''
+  if (kind === 'mod') return extension === 'jar'
+  if (kind === 'resourcepack' || kind === 'shader' || kind === 'datapack' || kind === 'map') {
+    return extension === 'zip'
+  }
+  return true
+}
+
 export function kindForProjectType(projectType: string): ContentKind {
   switch (projectType) {
     case 'mod':

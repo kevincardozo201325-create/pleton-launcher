@@ -37,7 +37,7 @@ export interface Route {
   page: Page
   edition?: Edition
   section?: 'news'
-  project?: { provider: ProviderId; id: string; edition?: Edition }
+  project?: { provider: ProviderId; id: string; edition?: Edition; kind?: ContentKind }
   origin?: Page
   instanceId?: string
 }

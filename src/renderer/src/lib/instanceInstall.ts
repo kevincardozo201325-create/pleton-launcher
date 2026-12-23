@@ -32,7 +32,8 @@ export async function installIntoInstance(options: {
       projectId,
       edition: 'java',
       gameVersion: java.versionId,
-      loader: kind === 'mod' ? java.loader : null
+      loader: kind === 'mod' ? java.loader : null,
+      kind
     })
     const version: ContentVersion | undefined =
       (preferredVersionId

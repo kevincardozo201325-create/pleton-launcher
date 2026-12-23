@@ -381,7 +381,7 @@ export function DiscoverPage() {
                 onOpen={() =>
                   navigate({
                     page: 'project',
-                    project: { provider: hit.provider, id: hit.id, edition },
+                    project: { provider: hit.provider, id: hit.id, edition, kind: hit.kind },
                     origin: 'discover',
                     instanceId: route.instanceId
                   })
