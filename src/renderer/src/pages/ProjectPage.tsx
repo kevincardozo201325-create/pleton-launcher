@@ -27,6 +27,7 @@ import {
   loaderShortLabel,
   providerLabel
 } from '../lib/content'
+import { canInstallDirect, installIntoInstance } from '../lib/instanceInstall'
 
 function resolveUrl(href: string | undefined, base: string | undefined): string | undefined {
   if (!href) return undefined
@@ -61,8 +62,13 @@ export function ProjectPage() {
   const refreshFavorites = useApp((state) => state.refreshFavorites)
   const openModal = useApp((state) => state.openModal)
   const pushToast = useApp((state) => state.pushToast)
+  const profiles = useApp((state) => state.profiles)
 
   const target = route.project
+  const targetProfile =
+    profiles.find(
+      (profile) => profile.id === route.instanceId && profile.edition === 'java' && profile.java
+    ) ?? null
   const provider = (target?.provider ?? 'modrinth') as ProviderId
   const projectId = target?.id ?? ''
   const routeEdition = target?.edition
@@ -207,6 +213,29 @@ export function ProjectPage() {
   const truncated = body.length > 12000
   const shownBody = truncated && !bodyExpanded ? `${body.slice(0, 12000)}…` : body
 
+  const startInstall = (versionId?: string) => {
+    if (targetProfile && canInstallDirect(project.kind)) {
+      void installIntoInstance({
+        provider: project.provider,
+        projectId: project.id,
+        kind: project.kind,
+        profile: targetProfile,
+        preferredVersionId: versionId,
+        t
+      })
+      return
+    }
+    openModal({
+      type: 'install',
+      provider: project.provider,
+      projectId: project.id,
+      kind: project.kind,
+      versionId,
+      edition: projectEdition,
+      targetProfileId: route.instanceId
+    })
+  }
+
   const toggleFavorite = async () => {
     try {
       await window.pleton.content.toggleFavorite(favoriteFromProject(project, projectEdition), !favorite)
@@ -271,16 +300,7 @@ export function ProjectPage() {
             progress={download.progress}
             label={t('project.install')}
             description={`${t('project.install')}: ${project.title}`}
-            onStart={() =>
-              openModal({
-                type: 'install',
-                provider: project.provider,
-                projectId: project.id,
-                kind: project.kind,
-                edition: projectEdition,
-                targetProfileId: route.instanceId
-              })
-            }
+            onStart={() => startInstall()}
             onCancel={download.cancellable && download.id ? () => void window.pleton.downloads.cancel(download.id as string) : undefined}
           />
           <button type="button" className="btn btn-secondary" onClick={() => void toggleFavorite()}>
@@ -455,27 +475,11 @@ export function ProjectPage() {
                       className="version-item"
                       role="button"
                       tabIndex={0}
-                      onClick={() =>
-                        openModal({
-                          type: 'install',
-                          provider: project.provider,
-                          projectId: project.id,
-                          kind: project.kind,
-                          versionId: version.id,
-                          edition: projectEdition
-                        })
-                      }
+                      onClick={() => startInstall(version.id)}
                       onKeyDown={(event) => {
                         if (event.key === 'Enter' || event.key === ' ') {
                           event.preventDefault()
-                          openModal({
-                            type: 'install',
-                            provider: project.provider,
-                            projectId: project.id,
-                            kind: project.kind,
-                            versionId: version.id,
-                            edition: projectEdition
-                          })
+                          startInstall(version.id)
                         }
                       }}
                     >

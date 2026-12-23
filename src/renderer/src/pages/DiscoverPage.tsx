@@ -25,6 +25,7 @@ import { ContentCard } from '../components/ContentCard'
 import { ContentSkeleton } from '../components/ContentSkeleton'
 import { EmptyState } from '../components/EmptyState'
 import { isFavorite, kindOptions, instanceSummary } from '../lib/content'
+import { canInstallDirect, installIntoInstance } from '../lib/instanceInstall'
 import { MinecraftNewsSection } from '../components/MinecraftNewsSection'
 
 interface DiscoverCache {
@@ -92,6 +93,10 @@ export function DiscoverPage() {
   }, [offset])
 
   const canSearch = edition === 'java'
+  // Inside an instance, results always match its Minecraft version and mod loader.
+  const effectiveGameVersion = targetProfile?.java?.versionId ?? gameVersion
+  const effectiveLoader =
+    targetProfile?.java && (kind === 'mod' || kind === 'modpack') ? targetProfile.java.loader : loader
 
   useEffect(() => {
     let cancelled = false
@@ -128,8 +133,8 @@ export function DiscoverPage() {
           edition,
           kind,
           query: query.trim(),
-          gameVersion: gameVersion || null,
-          loader: (loader || null) as LoaderKind | null,
+          gameVersion: effectiveGameVersion || null,
+          loader: (effectiveLoader || null) as LoaderKind | null,
           sort,
           offset,
           limit: LIMIT
@@ -151,7 +156,7 @@ export function DiscoverPage() {
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [provider, edition, kind, query, gameVersion, loader, sort, offset, canSearch, reloadKey, t])
+  }, [provider, edition, kind, query, effectiveGameVersion, effectiveLoader, sort, offset, canSearch, reloadKey, t])
 
   const kinds = useMemo(() => kindOptions(t, edition), [t, edition])
   const showLoader =
@@ -269,7 +274,7 @@ export function DiscoverPage() {
             ))}
           </select>
         </div>
-        {versions.length > 0 ? (
+        {!targetProfile && versions.length > 0 ? (
           <select
             className="filter-select"
             value={gameVersion}
@@ -287,7 +292,7 @@ export function DiscoverPage() {
             ))}
           </select>
         ) : null}
-        {showLoader ? (
+        {!targetProfile && showLoader ? (
           <select
             className="filter-select"
             value={loader}
@@ -376,7 +381,17 @@ export function DiscoverPage() {
                     instanceId: route.instanceId
                   })
                 }
-                onInstall={() =>
+                onInstall={() => {
+                  if (targetProfile && canInstallDirect(hit.kind)) {
+                    void installIntoInstance({
+                      provider: hit.provider,
+                      projectId: hit.id,
+                      kind: hit.kind,
+                      profile: targetProfile,
+                      t
+                    })
+                    return
+                  }
                   openModal({
                     type: 'install',
                     provider: hit.provider,
@@ -385,7 +400,7 @@ export function DiscoverPage() {
                     edition,
                     targetProfileId: route.instanceId
                   })
-                }
+                }}
                 onToggleFavorite={() => void toggleFavorite(hit)}
               />
             ))}
