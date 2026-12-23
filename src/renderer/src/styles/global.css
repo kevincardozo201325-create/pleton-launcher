@@ -3392,6 +3392,41 @@ kbd {
   border-radius: var(--radius-panel);
   background: var(--field);
 }
+.skin-showcase-3d {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 0 0 8px;
+  min-height: 0;
+  overflow: hidden;
+}
+.skin-viewer-3d {
+  position: relative;
+  width: 100%;
+  height: 320px;
+}
+.skin-viewer-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+.skin-viewer-canvas:active { cursor: grabbing; }
+.skin-viewer-loading,
+.skin-viewer-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.skin-viewer-hint {
+  color: var(--faint);
+  font-size: var(--font-size-xs);
+  text-align: center;
+  line-height: 1.4;
+}
 .skin-head-stack {
   display: grid;
   flex: none;

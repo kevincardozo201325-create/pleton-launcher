@@ -6,7 +6,7 @@ import { MAX_SKIN_FILE_BYTES } from '@shared/catalog'
 import { Avatar } from '../components/Avatar'
 import { EmptyState } from '../components/EmptyState'
 import { SkinCatalog } from '../components/SkinCatalog'
-import { SkinHead } from '../components/SkinHead'
+import { SkinPreview3D } from '../components/SkinPreview3D'
 import { useApp } from '../store/app'
 import { useT } from '../lib/useT'
 import { errorCode, friendlyError } from '../lib/errors'
@@ -204,7 +204,6 @@ export function SkinsPage() {
   const [applyError, setApplyError] = useState<unknown>(null)
   const [applying, setApplying] = useState(false)
   const [dragging, setDragging] = useState(false)
-  const [failedTextureUrl, setFailedTextureUrl] = useState<string | null>(null)
   const [catalogResetKey, setCatalogResetKey] = useState(0)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const classicRef = useRef<HTMLButtonElement | null>(null)
@@ -229,7 +228,6 @@ export function SkinsPage() {
     setApplyError(null)
     setApplying(false)
     setDragging(false)
-    setFailedTextureUrl(null)
     setCatalogResetKey((value) => value + 1)
     setVariant(activeAccount?.skinVariant ?? 'classic')
     variantEditedRef.current = false
@@ -253,7 +251,6 @@ export function SkinsPage() {
       .then((result) => {
         if (cancelled || requestId !== profileRequestRef.current) return
         setProfile(result)
-        setFailedTextureUrl(null)
         if (!variantEditedRef.current) {
           setVariant(result.variant ?? 'classic')
         }
@@ -435,7 +432,6 @@ export function SkinsPage() {
       setLoadingProfile(false)
       setProfile(result)
       setProfileError(null)
-      setFailedTextureUrl(null)
       setBase(null)
       setCosmeticId(null)
       setComposed(null)
@@ -491,7 +487,6 @@ export function SkinsPage() {
     base && cosmeticForSelection
       ? t('skins.cosmeticHeadAlt', { cosmetic: cosmeticName, name: previewName })
       : t('skins.skinHeadAlt', { name: previewName })
-  const textureUrl = selected?.dataUrl ?? previewBaseSrc
   const currentVariant = profile ? profile.variant : (activeAccount.skinVariant ?? null)
   const shownVariant = base ? variant : currentVariant
   const variantLabel = (value: SkinVariant) => (value === 'slim' ? t('skins.slim') : t('skins.classic'))
@@ -559,27 +554,15 @@ export function SkinsPage() {
               ) : null}
             </div>
 
-            <div className="skin-showcase">
-              <SkinHead
+            <div className="skin-showcase skin-showcase-3d">
+              <SkinPreview3D
                 src={previewBaseSrc}
                 overlaySrc={previewOverlaySrc}
+                variant={variant}
                 name={previewName}
-                size={144}
                 alt={previewHeadAlt}
               />
-              <div className="skin-texture-wrap">
-                {textureUrl && failedTextureUrl !== textureUrl ? (
-                  <img
-                    className="skin-texture"
-                    src={textureUrl}
-                    alt={t('skins.skinTextureAlt', { name: previewName })}
-                    draggable={false}
-                    onError={() => setFailedTextureUrl(textureUrl)}
-                  />
-                ) : (
-                  <span className="skin-texture-empty">{t('skins.defaultSkin')}</span>
-                )}
-              </div>
+              <span className="skin-viewer-hint">{t('skins.previewDragHint')}</span>
             </div>
 
             {base ? (

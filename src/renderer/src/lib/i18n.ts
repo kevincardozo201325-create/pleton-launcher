@@ -951,6 +951,7 @@ const es = {
     cosmeticHeadAlt: 'Vista previa de {cosmetic} sobre {name}',
     skinTextureAlt: 'Textura completa de la skin de {name}',
     defaultSkin: 'Minecraft asignará la skin predeterminada.',
+    previewDragHint: 'Arrastra para girar la skin en 3D.',
     catalog: {
       title: 'Catálogo de skins',
       description: 'Elige una skin predeterminada o temática y, si quieres, ponle un cosmético antes de aplicarla.',
@@ -2054,6 +2055,7 @@ const en: typeof es = {
     cosmeticHeadAlt: 'Preview of {cosmetic} on {name}',
     skinTextureAlt: 'Full texture of {name}’s skin',
     defaultSkin: 'Minecraft will use the default skin.',
+    previewDragHint: 'Drag to rotate the skin in 3D.',
     catalog: {
       title: 'Skin catalog',
       description: 'Choose a default or themed skin and, if you want, add a cosmetic before applying it.',
