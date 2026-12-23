@@ -30,6 +30,7 @@ import { MinecraftNewsSection } from '../components/MinecraftNewsSection'
 import { Select } from '../components/Select'
 
 interface DiscoverCache {
+  instanceId?: string
   edition: Edition
   provider: ProviderId
   kind: ContentKind | 'all'
@@ -65,9 +66,12 @@ export function DiscoverPage() {
         ? 'java'
         : 'bedrock')
 
+  const sameInstanceCache = cached && cached.instanceId === route.instanceId ? cached : null
   const [edition, setEdition] = useState<Edition>(initialEdition)
   const [provider] = useState<ProviderId>('modrinth')
-  const [kind, setKind] = useState<ContentKind | 'all'>(targetProfile ? 'mod' : cached?.kind ?? 'all')
+  const [kind, setKind] = useState<ContentKind | 'all'>(
+    targetProfile ? sameInstanceCache?.kind ?? 'mod' : cached?.kind ?? 'all'
+  )
   const [query, setQuery] = useState(targetProfile ? '' : cached?.query ?? '')
   const [gameVersion, setGameVersion] = useState(targetProfile?.java?.versionId ?? cached?.gameVersion ?? '')
   const [loader, setLoader] = useState(
@@ -86,8 +90,8 @@ export function DiscoverPage() {
   const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
-    cached = { edition, provider, kind, query, gameVersion, loader, sort, offset }
-  }, [edition, provider, kind, query, gameVersion, loader, sort, offset])
+    cached = { instanceId: route.instanceId, edition, provider, kind, query, gameVersion, loader, sort, offset }
+  }, [route.instanceId, edition, provider, kind, query, gameVersion, loader, sort, offset])
 
   useEffect(() => {
     document.querySelector('.main-scroll')?.scrollTo({ top: 0 })
