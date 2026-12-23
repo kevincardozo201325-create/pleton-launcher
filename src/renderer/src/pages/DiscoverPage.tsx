@@ -87,6 +87,10 @@ export function DiscoverPage() {
     cached = { edition, provider, kind, query, gameVersion, loader, sort, offset }
   }, [edition, provider, kind, query, gameVersion, loader, sort, offset])
 
+  useEffect(() => {
+    document.querySelector('.main-scroll')?.scrollTo({ top: 0 })
+  }, [offset])
+
   const canSearch = edition === 'java'
 
   useEffect(() => {
