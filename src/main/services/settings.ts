@@ -10,7 +10,7 @@ import { ensureDir, pathExists, readJson, writeJsonAtomic } from '../util/fs'
 import { log } from '../util/logger'
 
 const LOCALES: Locale[] = ['es', 'en']
-const THEMES: ThemeId[] = ['aurora', 'nether', 'sculk', 'end', 'monochrome', 'redstone', 'copper']
+const THEMES: ThemeId[] = ['light', 'dark']
 function isFontId(value: unknown): value is FontId {
   return typeof value === 'string' && (
     (BUILTIN_FONT_IDS as readonly string[]).includes(value) ||
@@ -23,9 +23,8 @@ export function defaultSettings(): Settings {
     version: 1,
     onboarded: false,
     locale: 'es',
-    theme: 'aurora',
+    theme: 'dark',
     fontFamily: 'pleton',
-    minecraftStyle: false,
     animations: true,
     editions: { java: true, bedrock: true },
     dataRoot: defaultDataRoot(),
@@ -40,7 +39,7 @@ export function defaultSettings(): Settings {
       closeLauncherOnPlay: false
     },
     downloads: { concurrency: 3 },
-    updates: { enabled: true, feedUrl: null },
+    updates: { enabled: true },
     curseforge: { enabled: true },
     advanced: { useSystemJava: true }
   }
@@ -64,9 +63,10 @@ function sanitizeSettings(input: Partial<Settings>, base: Settings): Settings {
   }
   merged.version = 1
   merged.locale = LOCALES.includes(merged.locale) ? merged.locale : 'es'
-  merged.theme = THEMES.includes(merged.theme) ? merged.theme : 'aurora'
+  merged.theme = THEMES.includes(merged.theme) ? merged.theme : 'dark'
   merged.fontFamily = isFontId(merged.fontFamily) ? merged.fontFamily : 'pleton'
-  merged.minecraftStyle = merged.minecraftStyle === true
+  // The Minecraft Launcher style was removed; drop the old persisted flag.
+  delete (merged as Settings & { minecraftStyle?: boolean }).minecraftStyle
   merged.animations = Boolean(merged.animations)
   merged.editions.java = Boolean(merged.editions.java)
   merged.editions.bedrock = Boolean(merged.editions.bedrock)
@@ -78,8 +78,8 @@ function sanitizeSettings(input: Partial<Settings>, base: Settings): Settings {
   merged.java.resolution.fullscreen = Boolean(merged.java.resolution.fullscreen)
   merged.java.defaultJvmArgs = String(merged.java.defaultJvmArgs ?? DEFAULT_JVM_ARGS)
   merged.downloads.concurrency = clamp(merged.downloads.concurrency, 1, 8, 3)
-  merged.updates.enabled = Boolean(merged.updates.enabled)
-  merged.updates.feedUrl = merged.updates.feedUrl ? String(merged.updates.feedUrl) : null
+  // Drop the old manual feed URL; updates always come from the GitHub repository.
+  merged.updates = { enabled: Boolean(merged.updates.enabled) }
   merged.curseforge.enabled = Boolean(merged.curseforge.enabled)
   merged.advanced.useSystemJava = Boolean(merged.advanced.useSystemJava)
   if (!merged.dataRoot || typeof merged.dataRoot !== 'string') merged.dataRoot = defaultDataRoot()
@@ -168,7 +168,6 @@ class SettingsService {
       this.data.locale = defaults.locale
       this.data.theme = defaults.theme
       this.data.fontFamily = defaults.fontFamily
-      this.data.minecraftStyle = defaults.minecraftStyle
       this.data.animations = defaults.animations
     }
     if (reset.resetJava) this.data.java = defaults.java

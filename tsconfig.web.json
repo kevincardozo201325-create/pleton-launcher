@@ -17,6 +17,7 @@
     "noUnusedParameters": false,
     "baseUrl": ".",
     "paths": {
+      "@/*": ["src/renderer/src/*"],
       "@shared/*": ["src/shared/*"],
       "@renderer/*": ["src/renderer/src/*"]
     },

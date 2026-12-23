@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'crypto'
 import { shell } from 'electron'
 import { Authflow, Titles } from 'prismarine-auth'
-import type { DeviceCodeInfo, ShellAccount } from '../../shared/types'
+import type { DeviceCodeInfo, ShellAccount, SkinProfile, SkinUploadInput } from '../../shared/types'
 import { microsoftLoginUrl } from '../../shared/auth'
 import { EVT } from '../../shared/ipc'
 import { broadcast } from '../broadcast'
@@ -12,6 +12,12 @@ import { log } from '../util/logger'
 import { clearAuthCache, createAuthCacheFactory } from './encryptedCache'
 import { encryptionAvailable, restrictPathPermissions } from '../util/secureStorage'
 import { settingsService } from './settings'
+import {
+  extractSkinInfo,
+  fetchSkinProfile,
+  uploadValidatedSkin,
+  validateSkinUpload
+} from './skins'
 
 interface AccountsFile {
   version: number
@@ -25,6 +31,16 @@ export interface LaunchSession {
   accessToken: string
   userType: 'msa' | 'legacy'
   xuid?: string
+}
+
+interface MinecraftJavaResult {
+  flow: Authflow
+  token: string
+  profile: {
+    id?: string
+    name?: string
+    skins?: Array<{ id?: string; state?: string; url?: string; variant?: string }>
+  }
 }
 
 const USERNAME_RE = /^[A-Za-z0-9_]{3,16}$/
@@ -128,7 +144,7 @@ class AccountService {
       { flow: 'sisu', authTitle: Titles.MinecraftJava, deviceType: 'Win32', deviceVersion: '10.0' },
       (response) => {
         if (onUnexpectedDeviceCode) {
-          log.warn('Microsoft refresh token expired during launch')
+          log.warn('Microsoft refresh token expired during background token refresh')
           onUnexpectedDeviceCode()
           return
         }
@@ -233,7 +249,9 @@ class AccountService {
       account.uuid = profile.id
       account.licensed = true
       account.xuid = xuid ?? account.xuid
-      account.skinUrl = profile.skins?.find((skin) => skin.state === 'ACTIVE')?.url ?? profile.skins?.[0]?.url
+      const skin = extractSkinInfo(profile)
+      account.skinUrl = skin.skinUrl
+      account.skinVariant = skin.variant
       account.lastUsedAt = new Date().toISOString()
       if (!existing) this.accounts.unshift(account)
       // PLETON supports one live Microsoft session at a time.
@@ -323,20 +341,7 @@ class AccountService {
     }
   }
 
-  async getLaunchSession(): Promise<LaunchSession> {
-    const active = this.getActive()
-    if (!active) {
-      throw new AppError('NO_ACCOUNT', 'Select an account before launching Minecraft.')
-    }
-    if (active.type === 'offline') {
-      return {
-        name: active.name,
-        uuid: active.uuid ?? offlineUuid(active.name),
-        accessToken: randomUUID().replace(/-/g, ''),
-        userType: 'legacy'
-      }
-    }
-
+  private async getMicrosoftJavaResult(fetchProfile: boolean): Promise<MinecraftJavaResult> {
     let rejectNeedsLogin: ((error: Error) => void) | null = null
     const needsLogin = new Promise<never>((_, reject) => {
       rejectNeedsLogin = reject
@@ -354,30 +359,112 @@ class AccountService {
       }
     })
     flowRef = flow
-    const tokenPromise = flow.getMinecraftJavaToken({ fetchProfile: true, fetchEntitlements: false })
+    const tokenPromise = flow.getMinecraftJavaToken({
+      fetchProfile,
+      fetchEntitlements: false
+    })
     tokenPromise.catch(() => undefined)
     try {
       const result = await Promise.race([tokenPromise, needsLogin])
-      if (!result.profile?.id || !result.profile?.name) {
-        throw new AppError('MSA_NO_JAVA', 'This account no longer has access to Minecraft: Java Edition.')
-      }
-      let xuid = active.xuid
-      try {
-        const xbox = await flow.getXboxToken()
-        if (xbox?.userXUID) xuid = xbox.userXUID
-      } catch {
-        /* the Java token is enough to launch; XUID is optional */
+      if (!result.token) {
+        throw new AppError('MSA_SESSION_EXPIRED', 'The Microsoft session has expired. Sign in again to continue.')
       }
       return {
-        name: result.profile.name,
-        uuid: result.profile.id,
-        accessToken: result.token,
-        userType: 'msa',
-        xuid
+        flow,
+        token: result.token,
+        profile: (result.profile ?? {}) as MinecraftJavaResult['profile']
       }
     } catch (error) {
       if (error instanceof AppError) throw error
       throw new AppError('MSA_SESSION_EXPIRED', `Microsoft session could not be refreshed: ${errorMessage(error)}`)
+    }
+  }
+
+  private requireSkinAccount(): ShellAccount {
+    const active = this.getActive()
+    if (!active || active.type !== 'microsoft') {
+      throw new AppError(
+        'SKIN_ACCOUNT_REQUIRED',
+        'Sign in with a Microsoft account that owns Minecraft: Java Edition to change your skin.'
+      )
+    }
+    return active
+  }
+
+  private async applySkinProfile(accountId: string, profile: SkinProfile): Promise<void> {
+    const account = this.accounts.find((entry) => entry.id === accountId)
+    if (!account) return
+    const nextName = profile.name || account.name
+    const nextUrl = profile.skinUrl ?? undefined
+    const nextVariant = profile.variant ?? undefined
+    if (
+      account.name === nextName &&
+      account.skinUrl === nextUrl &&
+      account.skinVariant === nextVariant
+    ) {
+      return
+    }
+    account.name = nextName
+    account.skinUrl = nextUrl
+    account.skinVariant = nextVariant
+    await this.persist()
+    this.broadcastActive()
+  }
+
+  async getSkinProfile(): Promise<SkinProfile> {
+    const active = this.requireSkinAccount()
+    const { token } = await this.getMicrosoftJavaResult(false)
+    const profile = await fetchSkinProfile(token)
+    await this.applySkinProfile(active.id, profile)
+    return profile
+  }
+
+  async updateSkin(input: SkinUploadInput): Promise<SkinProfile> {
+    const active = this.requireSkinAccount()
+    const upload = validateSkinUpload(input)
+    const { token } = await this.getMicrosoftJavaResult(false)
+    const profile = await uploadValidatedSkin(token, upload)
+    await this.applySkinProfile(active.id, profile)
+    log.info('Minecraft skin updated', {
+      account: active.id,
+      variant: upload.variant,
+      width: upload.width,
+      height: upload.height
+    })
+    return profile
+  }
+
+  async getLaunchSession(): Promise<LaunchSession> {
+    const active = this.getActive()
+    if (!active) {
+      throw new AppError('NO_ACCOUNT', 'Select an account before launching Minecraft.')
+    }
+    if (active.type === 'offline') {
+      return {
+        name: active.name,
+        uuid: active.uuid ?? offlineUuid(active.name),
+        accessToken: randomUUID().replace(/-/g, ''),
+        userType: 'legacy'
+      }
+    }
+
+    const { flow, token, profile } = await this.getMicrosoftJavaResult(true)
+    if (!profile.id || !profile.name) {
+      throw new AppError('MSA_NO_JAVA', 'This account no longer has access to Minecraft: Java Edition.')
+    }
+    let xuid = active.xuid
+    try {
+      const xbox = await flow.getXboxToken()
+      if (xbox?.userXUID) xuid = xbox.userXUID
+    } catch {
+      /* the Java token is enough to launch; XUID is optional */
+    }
+    return {
+      name: profile.name,
+      uuid: profile.id,
+      accessToken: token,
+      userType: 'msa',
+      xuid
     }
   }
 

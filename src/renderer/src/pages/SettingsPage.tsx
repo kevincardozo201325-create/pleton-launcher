@@ -6,13 +6,11 @@ import {
   FolderOpen,
   HardDrive,
   Info,
-  KeyRound,
   Languages,
   Monitor,
   Palette,
   RefreshCw,
   RotateCcw,
-  ShieldCheck,
   Plus,
   Users
 } from 'lucide-react'
@@ -31,9 +29,8 @@ import { useApp } from '../store/app'
 import { useSettings } from '../lib/hooks'
 import { useT } from '../lib/useT'
 import { friendlyError } from '../lib/errors'
-import { FONT_OPTIONS, THEME_OPTIONS } from '../lib/theme'
+import { FONT_OPTIONS } from '../lib/theme'
 import { forgetCustomFont, loadCustomFont } from '../lib/customFonts'
-import { ThemeSwatch } from '../components/ThemeSwatch'
 import { AccountsPanel } from '../components/AccountsPanel'
 import { HoldButton } from '../components/HoldButton'
 
@@ -42,7 +39,6 @@ type Section =
   | 'appearance'
   | 'java'
   | 'storage'
-  | 'content'
   | 'updates'
   | 'accounts'
   | 'about'
@@ -52,7 +48,6 @@ const SECTIONS: Array<{ id: Section; labelKey: string; icon: typeof Info }> = [
   { id: 'appearance', labelKey: 'settings.appearance', icon: Palette },
   { id: 'java', labelKey: 'settings.java', icon: Coffee },
   { id: 'storage', labelKey: 'settings.storage', icon: HardDrive },
-  { id: 'content', labelKey: 'settings.content', icon: KeyRound },
   { id: 'updates', labelKey: 'settings.updates', icon: Download },
   { id: 'accounts', labelKey: 'settings.accounts', icon: Users },
   { id: 'about', labelKey: 'settings.about', icon: Info }
@@ -124,11 +119,10 @@ export function SettingsPage() {
   const [jvmDraft, setJvmDraft] = useState(settings.java.defaultJvmArgs)
   const [widthDraft, setWidthDraft] = useState(settings.java.resolution.width)
   const [heightDraft, setHeightDraft] = useState(settings.java.resolution.height)
-  const [feedDraft, setFeedDraft] = useState(settings.updates.feedUrl ?? '')
   const [javaLoading, setJavaLoading] = useState(false)
   const [migrating, setMigrating] = useState(false)
   const [checkingUpdate, setCheckingUpdate] = useState(false)
-  const [savingFeed, setSavingFeed] = useState(false)
+  const [installingUpdate, setInstallingUpdate] = useState(false)
   const [customFonts, setCustomFonts] = useState<CustomFont[]>([])
   const [fontBusy, setFontBusy] = useState(false)
   const [resetOptions, setResetOptions] = useState<ResetOptions>({
@@ -150,10 +144,6 @@ export function SettingsPage() {
     setWidthDraft(settings.java.resolution.width)
     setHeightDraft(settings.java.resolution.height)
   }, [settings.java.resolution.width, settings.java.resolution.height])
-
-  useEffect(() => {
-    setFeedDraft(settings.updates.feedUrl ?? '')
-  }, [settings.updates.feedUrl])
 
   useEffect(() => {
     let active = true
@@ -363,22 +353,16 @@ export function SettingsPage() {
     }
   }
 
-  const saveFeed = async () => {
-    if (savingFeed) return
-    const feed = feedDraft.trim()
-    if (feed && !/^https?:\/\//i.test(feed)) {
-      pushToast({ kind: 'warning', title: t('settings.updateFeedInvalid') })
-      return
-    }
-    setSavingFeed(true)
+  const installUpdate = async () => {
+    if (installingUpdate) return
+    setInstallingUpdate(true)
     try {
-      const next = await update({ updates: { feedUrl: feed || null } })
-      if (next) {
-        setFeedDraft(next.updates.feedUrl ?? '')
-        pushToast({ kind: 'success', title: t('settings.updateFeedSaved') })
-      }
+      const status = await window.pleton.update.install()
+      setUpdateStatus(status)
+    } catch (error) {
+      pushToast({ kind: 'error', title: friendlyError(error, t) })
     } finally {
-      setSavingFeed(false)
+      setInstallingUpdate(false)
     }
   }
 
@@ -418,6 +402,9 @@ export function SettingsPage() {
   const effectiveUpdateState: UpdateStatus['state'] = settings.updates.enabled
     ? updateStatus?.state ?? 'idle'
     : 'unconfigured'
+  const canInstallUpdate =
+    settings.updates.enabled &&
+    (effectiveUpdateState === 'available' || effectiveUpdateState === 'downloaded')
 
   let updateHint: string | null = null
   if (effectiveUpdateState === 'unconfigured') {
@@ -425,6 +412,10 @@ export function SettingsPage() {
   } else if (effectiveUpdateState === 'available') {
     updateHint = t('settings.updateAvailableHint', {
       version: updateStatus?.availableVersion ?? '—'
+    })
+  } else if (effectiveUpdateState === 'downloading') {
+    updateHint = t('settings.updateDownloadingHint', {
+      progress: Math.round(updateStatus?.progress ?? 0)
     })
   } else if (effectiveUpdateState === 'downloaded') {
     updateHint = t('settings.updateDownloadedHint')
@@ -562,17 +553,6 @@ export function SettingsPage() {
               />
               <div className="setting-row">
                 <div className="setting-info">
-                  <div className="setting-label">{t('settings.minecraftStyle')}</div>
-                  <div className="setting-desc">{t('settings.minecraftStyleHint')}</div>
-                </div>
-                <div className="setting-control">
-                  <button type="button" role="switch" aria-label={t('settings.minecraftStyle')}
-                    aria-checked={settings.minecraftStyle} className={`switch ${settings.minecraftStyle ? 'on' : ''}`}
-                    onClick={() => void update({ minecraftStyle: !settings.minecraftStyle })} />
-                </div>
-              </div>
-              <div className="setting-row">
-                <div className="setting-info">
                   <div className="setting-label">
                     <span className="row" style={{ gap: 7 }}>
                       <Languages size={14} />
@@ -592,31 +572,6 @@ export function SettingsPage() {
                     <option value="es">Español</option>
                     <option value="en">English</option>
                   </select>
-                </div>
-              </div>
-              <div className="setting-row" style={{ alignItems: 'flex-start' }}>
-                <div className="setting-info">
-                  <div className="setting-label">{t('settings.theme')}</div>
-                  <div className="setting-desc">{t('settings.themeHint')}</div>
-                </div>
-                <div className="setting-control">
-                  <div className="theme-grid">
-                    {THEME_OPTIONS.map((theme) => (
-                      <button
-                        key={theme.id}
-                        type="button"
-                        className={`theme-option ${
-                          settings.theme === theme.id ? 'selected' : ''
-                        }`}
-                        title={t(theme.descriptionKey)}
-                        aria-pressed={settings.theme === theme.id}
-                        onClick={() => void update({ theme: theme.id })}
-                      >
-                        <ThemeSwatch colors={theme.colors} />
-                        <span className="theme-name">{t(theme.nameKey)}</span>
-                      </button>
-                    ))}
-                  </div>
                 </div>
               </div>
               <div className="setting-row">
@@ -870,27 +825,6 @@ export function SettingsPage() {
             </section>
           ) : null}
 
-          {section === 'content' ? (
-            <section className="settings-section">
-              <SectionHead
-                title={t('settings.contentSources')}
-                subtitle={t('settings.contentSourcesHint')}
-              />
-              <div className="setting-row">
-                <div className="setting-info">
-                  <div className="setting-label">{t('discover.providerModrinth')}</div>
-                  <div className="setting-desc">{t('settings.modrinthHint')}</div>
-                </div>
-                <div className="setting-control">
-                  <span className="badge badge-success">
-                    <ShieldCheck size={12} />
-                    {t('common.ready')}
-                  </span>
-                </div>
-              </div>
-            </section>
-          ) : null}
-
           {section === 'updates' ? (
             <section className="settings-section">
               <SectionHead
@@ -917,35 +851,28 @@ export function SettingsPage() {
                   />
                 </div>
               </div>
-              <div className="setting-row" style={{ alignItems: 'flex-start' }}>
-                <div className="setting-info">
-                  <div className="setting-label">{t('settings.updatesFeed')}</div>
-                  <div className="setting-desc">{t('settings.updatesFeedHint')}</div>
-                </div>
-                <div className="setting-control" style={{ flex: 1, maxWidth: 460 }}>
-                  <input
-                    className="input input-sm"
-                    style={{ flex: 1, width: 'auto', minWidth: 220 }}
-                    value={feedDraft}
-                    placeholder="https://example.com/updates"
-                    onChange={(event) => setFeedDraft(event.target.value)}
-                  />
+              <div className="row wrap mt-10">
+                {canInstallUpdate ? (
                   <button
                     type="button"
-                    className="btn btn-secondary btn-sm"
-                    disabled={savingFeed}
-                    onClick={() => void saveFeed()}
+                    className="btn btn-primary"
+                    disabled={installingUpdate}
+                    onClick={() => void installUpdate()}
                   >
-                    {savingFeed ? <span className="spinner sm" /> : null}
-                    {t('common.save')}
+                    {installingUpdate ? <span className="spinner sm" /> : <Download size={14} />}
+                    {effectiveUpdateState === 'downloaded'
+                      ? t('settings.updateRestartInstall')
+                      : t('settings.updateInstall')}
                   </button>
-                </div>
-              </div>
-              <div className="row wrap mt-10">
+                ) : null}
                 <button
                   type="button"
-                  className="btn btn-primary"
-                  disabled={!settings.updates.enabled || checkingUpdate}
+                  className={`btn ${canInstallUpdate ? 'btn-secondary' : 'btn-primary'}`}
+                  disabled={
+                    !settings.updates.enabled ||
+                    checkingUpdate ||
+                    effectiveUpdateState === 'downloading'
+                  }
                   onClick={() => void checkUpdates()}
                 >
                   <RefreshCw size={14} className={checkingUpdate ? 'spin' : undefined} />

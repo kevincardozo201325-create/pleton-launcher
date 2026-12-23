@@ -39,29 +39,33 @@ try {
   if (Test-Path -LiteralPath $builtUnpacked) {
     Copy-Item -LiteralPath $builtUnpacked -Destination $installedUnpacked -Recurse -Force
   }
+  $builtUpdateConfig = Join-Path $root 'dist\win-unpacked\resources\app-update.yml'
+  $installedUpdateConfig = Join-Path $installDir 'resources\app-update.yml'
+  if (Test-Path -LiteralPath $builtUpdateConfig) {
+    Copy-Item -LiteralPath $builtUpdateConfig -Destination $installedUpdateConfig -Force
+  } else {
+    # --dir packages do not emit app-update.yml; write the GitHub provider
+    # metadata so the installed copy never keeps a stale manual feed.
+    $packageJson = Get-Content -LiteralPath (Join-Path $root 'package.json') -Raw | ConvertFrom-Json
+    $publish = @($packageJson.build.publish) | Where-Object { $_.provider -eq 'github' } | Select-Object -First 1
+    if ($publish) {
+      $lines = @(
+        "provider: $($publish.provider)",
+        "owner: $($publish.owner)",
+        "repo: $($publish.repo)",
+        'updaterCacheDirName: pleton-updater'
+      )
+      Set-Content -LiteralPath $installedUpdateConfig -Value $lines -Encoding Ascii
+    }
+  }
 
-  # Theme icons live outside app.asar so the shortcut and window can use them.
-  $builtIcons = Join-Path $root 'dist\win-unpacked\resources\icons'
+  # Older builds installed per-theme shortcut icons; the launcher now uses one icon.
   $installedIcons = Join-Path $installDir 'resources\icons'
-  if (Test-Path -LiteralPath $builtIcons) {
-    New-Item -ItemType Directory -Path $installedIcons -Force | Out-Null
-    Get-ChildItem -LiteralPath $builtIcons -Filter '*.ico' -File | ForEach-Object {
-      Copy-Item -LiteralPath $_.FullName -Destination $installedIcons -Force
-    }
+  if (Test-Path -LiteralPath $installedIcons) {
+    Remove-Item -LiteralPath $installedIcons -Recurse -Force
   }
 
-  # Refresh the shortcut target and point it at the icon for the active theme.
-  $theme = 'aurora'
-  $settingsPath = Join-Path $env:APPDATA 'pleton\settings.json'
-  if (Test-Path -LiteralPath $settingsPath) {
-    try {
-      $theme = (Get-Content -LiteralPath $settingsPath -Raw | ConvertFrom-Json).theme
-    } catch {
-      $theme = 'aurora'
-    }
-  }
-  $themeIcon = Join-Path $installedIcons "theme-$theme.ico"
-
+  # Refresh the shortcut target and point it at the application icon.
   $shell = New-Object -ComObject WScript.Shell
   $exePath = Join-Path $installDir 'PLETON.exe'
   $shortcutPaths = @(
@@ -78,11 +82,7 @@ try {
     $shortcut = $shell.CreateShortcut($targetShortcut)
     $shortcut.TargetPath = $exePath
     $shortcut.WorkingDirectory = $installDir
-    if (Test-Path -LiteralPath $themeIcon) {
-      $shortcut.IconLocation = "$themeIcon,0"
-    } else {
-      $shortcut.IconLocation = "$exePath,0"
-    }
+    $shortcut.IconLocation = "$exePath,0"
     $shortcut.Description = 'PLETON - Minecraft Java & Bedrock launcher'
     $shortcut.Save()
     Write-Host "Acceso directo actualizado: $targetShortcut"
@@ -99,7 +99,6 @@ public static class PletonShellNotify {
   [PletonShellNotify]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)
 
   Write-Host "Instalación actualizada: $installedAsar"
-  Write-Host "Iconos de tema instalados: $installedIcons"
 }
 finally {
   Pop-Location

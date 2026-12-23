@@ -11,12 +11,12 @@ import { AppBackground } from './components/AppBackground'
 import { GameDock } from './components/GameDock'
 import { Modal } from './components/Modal'
 import { Toasts } from './components/Toasts'
+import { UpdateAlert } from './components/UpdateAlert'
 import { HomePage } from './pages/HomePage'
-import { MinecraftHomePage } from './pages/MinecraftHomePage'
-import { MinecraftHeader, MinecraftSidebar } from './components/MinecraftNavigation'
 import { DiscoverPage } from './pages/DiscoverPage'
 import { ProjectPage } from './pages/ProjectPage'
 import { ProfilesPage } from './pages/ProfilesPage'
+import { SkinsPage } from './pages/SkinsPage'
 import { InstanceDetailPage } from './pages/InstanceDetailPage'
 import { DownloadsPage } from './pages/DownloadsPage'
 import { SettingsPage } from './pages/SettingsPage'
@@ -197,20 +197,20 @@ export function App() {
   useEffect(() => {
     const root = document.documentElement
     document.title = 'PLETON'
-    // The external theme-boot script already applied the cached palette before
+    // The external theme-boot script already applied the cached mode before
     // the first paint. Do not replace it with the default while settings load.
     if (!settings) return
-    root.dataset.theme = settings.theme
+    root.classList.toggle('dark', settings.theme !== 'light')
     root.dataset.animations = settings.animations === false ? 'off' : 'on'
     root.lang = settings.locale
     try {
-      // Cache the theme so the next boot screen renders in the right palette
-      // instead of defaulting to Aurora until bootstrap finishes.
+      // Cache the mode so the next boot screen renders in the right palette
+      // instead of defaulting to dark until bootstrap finishes.
       localStorage.setItem('pleton.theme', settings.theme)
       localStorage.setItem('pleton.font', settings.fontFamily ?? 'pleton')
       localStorage.setItem('pleton.animations', settings.animations === false ? 'off' : 'on')
     } catch {
-      /* storage can be unavailable; the boot screen just falls back to Aurora */
+      /* storage can be unavailable; the boot screen just falls back to dark */
     }
   }, [settings?.theme, settings?.fontFamily, settings?.animations, settings?.locale])
 
@@ -270,15 +270,13 @@ export function App() {
         <OnboardingPage />
         <Modal />
         <Toasts />
+        <UpdateAlert />
       </div>
     )
   }
 
   let page = <HomePage />
   switch (route.page) {
-    case 'home':
-      page = settings.minecraftStyle ? <MinecraftHomePage /> : <HomePage />
-      break
     case 'discover':
       page = <DiscoverPage />
       break
@@ -290,6 +288,9 @@ export function App() {
       break
     case 'profiles':
       page = <ProfilesPage />
+      break
+    case 'skins':
+      page = <SkinsPage />
       break
     case 'instance':
       page = <InstanceDetailPage profileId={route.instanceId ?? ''} />
@@ -303,14 +304,13 @@ export function App() {
   }
 
   return (
-    <div className={`app ${settings.minecraftStyle ? 'minecraft-mode' : ''}`}>
+    <div className="app">
       <TitleBar />
       <div className="app-body">
-        {settings.minecraftStyle ? <MinecraftSidebar /> : <Sidebar />}
-        <div className={`main-stage ${settings.minecraftStyle ? '' : 'on-pattern'}`}>
-          {settings.minecraftStyle ? null : <AppBackground />}
+        <Sidebar />
+        <div className="main-stage on-pattern">
+          <AppBackground />
           <main className="main-scroll" ref={scrollRef}>
-            {settings.minecraftStyle && ['home', 'profiles', 'instance'].includes(route.page) && <MinecraftHeader />}
             <PageErrorBoundary key={routeKey} onBack={() => useApp.getState().navigate({ page: 'profiles' })}>
               {page}
             </PageErrorBoundary>
@@ -320,6 +320,7 @@ export function App() {
       <GameDock />
       <Modal />
       <Toasts />
+      <UpdateAlert />
     </div>
   )
 }

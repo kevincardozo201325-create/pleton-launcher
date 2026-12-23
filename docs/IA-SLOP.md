@@ -113,7 +113,7 @@ Reúne patrones descritos en varias listas públicas [3][4] y los observados en 
 4. **Comprueba los datos.** Mira en el código qué significa cada cifra y cada insignia.
 5. **Fija la dirección en positivo.** Tipografía, color, forma y un gesto propio, cada uno con su porqué.
 6. **Aplica con tokens.** Un valor suelto es una decisión que nadie tomó.
-7. **Mira la pantalla real.** Con nombres largos, listas vacías, errores, ventana estrecha y otros temas.
+7. **Mira la pantalla real.** Con nombres largos, listas vacías, errores, ventana estrecha y en modo claro y oscuro.
 8. **Audita por separado.** Revisa con la lista de control en una pasada distinta a la de creación; mezclar ambas da resultados menos estables [3].
 
 **Prueba del cambio de logo.** Tapa el nombre y el logo. Si la pantalla podría ser de cualquier otro producto, falta una decisión.
@@ -169,8 +169,6 @@ El movimiento responde a una acción de la persona o muestra un progreso real, s
 
 `HoldButton` sigue el comportamiento de [Sona Hold To Delete](https://21st.dev/@sona-ui/components/sona-hold-to-delete-button), `DownloadButton` adapta [Download button](https://21st.dev/@xevrion/components/xevrion-download-button) de Yash Bavadiya (licencia MIT), `ui/dithering-bugs.tsx` es [Dithering Bugs, de Paper Shaders](https://21st.dev/@paper-design/components/dithering-bugs) (licencia Apache 2.0) y `GithubButton` se inspira en [Flow Hover Button](https://21st.dev/@vaib215/components/flow-hover-button).
 
-El estilo Minecraft opcional conserva sus mayúsculas y relieves porque imita a propósito al launcher oficial.
-
 ## 8. Auditoría de la versión 0.11.0
 
 | Dónde | Qué se encontró | Qué se hizo |
@@ -195,7 +193,7 @@ El estilo Minecraft opcional conserva sus mayúsculas y relieves porque imita a 
 | Estados vacíos | Caja punteada, icono y texto centrado | Texto a la izquierda y la acción siguiente |
 | Textos | Errores de género («Instancia preparado»), voseo mezclado con tuteo | Corregidos |
 
-Contraste calculado en los siete temas: el texto más tenue da al menos 5:1 sobre el panel secundario, y el texto del botón principal al menos 7:1.
+Contraste calculado en los modos oscuro y claro: el texto más tenue da al menos 5:1 sobre el panel secundario, y el texto del botón principal al menos 4,5:1.
 
 ## 9. Lista de control
 
@@ -216,7 +214,7 @@ Contraste calculado en los siete temas: el texto más tenue da al menos 5:1 sobr
 - [ ] Solo uso tokens de tamaño, radio, espacio y color.
 - [ ] No hay tarjetas dentro de tarjetas.
 - [ ] No hay etiquetas en mayúsculas, puntos medios, flechas ni destellos de adorno.
-- [ ] He probado más de un tema.
+- [ ] He probado el modo claro y el oscuro.
 
 **Movimiento**
 

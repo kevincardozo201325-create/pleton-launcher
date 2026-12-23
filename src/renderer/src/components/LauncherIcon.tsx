@@ -49,6 +49,16 @@ const icons: Partial<Record<Page, ReactNode>> = {
       <path d="M3.8 15.8 12 20l8.2-4.2" opacity=".55" />
     </>
   ),
+  skins: (
+    <>
+      <path
+        d="M8.4 4.4 4.9 6.2 3.5 10l2.9 1.2 1-2.2V20h11.2v-11l1 2.2 2.9-1.2-1.4-3.8-3.5-1.8a4.2 4.2 0 0 1-9.2 0Z"
+        fill="currentColor"
+        fillOpacity=".13"
+      />
+      <path d="M8.4 4.4a4.2 4.2 0 0 0 9.2 0" opacity=".75" />
+    </>
+  ),
   downloads: (
     <>
       <path

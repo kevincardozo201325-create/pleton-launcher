@@ -14,7 +14,7 @@ const ACTIVE_DOWNLOAD_STATES = new Set([
   'installing'
 ])
 
-const NAV: Page[] = ['home', 'discover', 'enchantments', 'profiles', 'downloads']
+const NAV: Page[] = ['home', 'discover', 'enchantments', 'profiles', 'skins', 'downloads']
 const PINNED_KEY = 'pleton.sidebarPinned'
 
 /** Opens over the page while it is pointed at or focused. The last button keeps it open. */

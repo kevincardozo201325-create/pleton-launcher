@@ -5,6 +5,7 @@ import { useT } from '../lib/useT'
 import { Avatar } from './Avatar'
 import { GithubButton } from './GithubButton'
 import { PletonMark } from './PletonMark'
+import { ThemeToggle } from './ui/theme-toggle'
 
 /** Where you are: the section, and the instance inside it. */
 function Breadcrumb() {
@@ -44,7 +45,7 @@ export function TitleBar() {
         <PletonMark className="brand-mark" />
         <span>PLETON</span>
       </div>
-      {settings?.onboarded && !settings.minecraftStyle ? <Breadcrumb /> : null}
+      {settings?.onboarded ? <Breadcrumb /> : null}
       <div className="titlebar-center">
         {game.running ? (
           <span className="titlebar-status">
@@ -54,7 +55,8 @@ export function TitleBar() {
         ) : null}
       </div>
       <GithubButton />
-      {settings?.onboarded && !settings.minecraftStyle ? (
+      <ThemeToggle className="titlebar-theme-toggle" size="md" />
+      {settings?.onboarded ? (
         <button type="button" className="titlebar-account" title={t('account.title')} onClick={() => openModal({ type: 'account' })}>
           {activeAccount ? <Avatar name={activeAccount.name} skinUrl={activeAccount.skinUrl} size={24} /> : null}
           <span>{activeAccount?.name ?? t('home.addAccount')}</span>

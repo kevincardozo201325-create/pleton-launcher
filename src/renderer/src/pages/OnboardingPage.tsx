@@ -18,8 +18,6 @@ import { useApp } from '../store/app'
 import { useSettings } from '../lib/hooks'
 import { useT } from '../lib/useT'
 import { friendlyError } from '../lib/errors'
-import { THEME_OPTIONS } from '../lib/theme'
-import { ThemeSwatch } from '../components/ThemeSwatch'
 import { Avatar } from '../components/Avatar'
 import { DeviceCodeCard } from '../components/DeviceCodeCard'
 import { VersionPicker } from '../components/VersionPicker'
@@ -374,26 +372,6 @@ export function OnboardingPage() {
                   <option value="es">Español</option>
                   <option value="en">English</option>
                 </select>
-              </div>
-              <div className="field">
-                <span className="label">{t('onboarding.themeLabel')}</span>
-                <div className="theme-options">
-                  {THEME_OPTIONS.map((theme) => (
-                    <button
-                      key={theme.id}
-                      type="button"
-                      className={`theme-option ${
-                        settings.theme === theme.id ? 'selected' : ''
-                      }`}
-                      title={t(theme.descriptionKey)}
-                      aria-pressed={settings.theme === theme.id}
-                      onClick={() => void updateSettings({ theme: theme.id })}
-                    >
-                      <ThemeSwatch colors={theme.colors} />
-                      <span className="theme-name">{t(theme.nameKey)}</span>
-                    </button>
-                  ))}
-                </div>
               </div>
               <label className="checkbox">
                 <input

@@ -36,6 +36,14 @@ const CODES: Record<string, string> = {
   MODPACK_FILE_INVALID: 'errors.modpackInvalid',
   DOWNLOAD_FAILED: 'errors.downloadFailed',
   INVALID_USERNAME: 'errors.invalidUsername',
+  SKIN_ACCOUNT_REQUIRED: 'errors.skinAccountRequired',
+  SKIN_FILE_INVALID: 'errors.skinFileInvalid',
+  SKIN_DIMENSIONS_INVALID: 'errors.skinDimensionsInvalid',
+  SKIN_FILE_TOO_LARGE: 'errors.skinFileTooLarge',
+  SKIN_PROFILE_FAILED: 'errors.skinProfileFailed',
+  SKIN_UPLOAD_FAILED: 'errors.skinUploadFailed',
+  SKIN_RATE_LIMITED: 'errors.skinRateLimited',
+  SKIN_COMPOSE_FAILED: 'errors.skinComposeFailed',
   FONT_INVALID: 'settings.fontInvalid',
   FONT_NOT_FOUND: 'settings.fontLoadError'
 }

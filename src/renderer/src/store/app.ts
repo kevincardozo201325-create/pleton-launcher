@@ -28,6 +28,7 @@ export type Page =
   | 'enchantments'
   | 'project'
   | 'profiles'
+  | 'skins'
   | 'instance'
   | 'downloads'
   | 'settings'

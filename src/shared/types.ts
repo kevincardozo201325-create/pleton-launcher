@@ -3,7 +3,7 @@
 export type Edition = 'java' | 'bedrock'
 export type ProviderId = 'modrinth' | 'curseforge'
 export type LoaderKind = 'vanilla' | 'fabric' | 'forge' | 'neoforge' | 'quilt'
-export type ThemeId = 'aurora' | 'nether' | 'sculk' | 'end' | 'monochrome' | 'redstone' | 'copper'
+export type ThemeId = 'light' | 'dark'
 export const BUILTIN_FONT_IDS = [
   'pleton', 'inter', 'segoe', 'mono', 'space-grotesk', 'manrope', 'outfit', 'jetbrains-mono', 'roboto-slab'
 ] as const
@@ -29,6 +29,7 @@ export type ContentKind =
   | 'skin'
 
 export type AccountType = 'microsoft' | 'offline'
+export type SkinVariant = 'classic' | 'slim'
 
 /**
  * Account metadata only. This object is persisted as plain JSON and sent to the
@@ -41,10 +42,24 @@ export interface ShellAccount {
   name: string
   uuid?: string
   skinUrl?: string
+  skinVariant?: SkinVariant
   xuid?: string
   licensed?: boolean
   createdAt: string
   lastUsedAt?: string
+}
+
+export interface SkinProfile {
+  id: string
+  name: string
+  skinUrl: string | null
+  variant: SkinVariant | null
+}
+
+export interface SkinUploadInput {
+  fileName: string
+  dataBase64: string
+  variant: SkinVariant
 }
 
 export interface MicrosoftStatus {
@@ -67,7 +82,6 @@ export interface Settings {
   locale: Locale
   theme: ThemeId
   fontFamily: FontId
-  minecraftStyle: boolean
   animations: boolean
   editions: { java: boolean; bedrock: boolean }
   dataRoot: string
@@ -82,7 +96,7 @@ export interface Settings {
     closeLauncherOnPlay: boolean
   }
   downloads: { concurrency: number }
-  updates: { enabled: boolean; feedUrl: string | null }
+  updates: { enabled: boolean }
   curseforge: { enabled: boolean }
   advanced: { useSystemJava: boolean }
 }
@@ -465,6 +479,7 @@ export interface UpdateStatus {
   state: 'idle' | 'checking' | 'available' | 'not-available' | 'downloading' | 'downloaded' | 'error' | 'unconfigured'
   version?: string
   availableVersion?: string
+  releaseUrl?: string
   progress?: number
   message?: string
 }
@@ -587,7 +602,6 @@ export interface SettingsPatch {
   locale?: Locale
   theme?: ThemeId
   fontFamily?: FontId
-  minecraftStyle?: boolean
   animations?: boolean
   editions?: { java: boolean; bedrock: boolean }
   defaultEdition?: Edition

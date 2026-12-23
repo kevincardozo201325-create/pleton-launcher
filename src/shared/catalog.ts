@@ -3,6 +3,10 @@ import type { ContentKind, Edition, LoaderKind, ProviderId } from './types'
 export const APP_NAME = 'PLETON'
 export const APP_VERSION = '1.0.0'
 export const USER_AGENT = 'PLETON/1.0.0 (Minecraft desktop launcher)'
+export const GITHUB_OWNER = 'kevincardozo201325-create'
+export const GITHUB_REPO = 'pleton-launcher'
+export const GITHUB_REPOSITORY_URL = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}`
+export const GITHUB_RELEASES_URL = `${GITHUB_REPOSITORY_URL}/releases`
 export const MODRINTH_API = 'https://api.modrinth.com/v2'
 export const CURSEFORGE_API = 'https://api.curseforge.com/v1'
 export const CURSEFORGE_KEY_URL = 'https://console.curseforge.com/'
@@ -148,6 +152,7 @@ export const DEFAULT_JVM_ARGS =
 
 export const MIN_MEMORY_MB = 1024
 export const MAX_MEMORY_MB = 65536
+export const MAX_SKIN_FILE_BYTES = 512 * 1024
 
 export function categoriesForEdition(edition: Edition): CategoryDef[] {
   return CONTENT_CATEGORIES[edition] ?? []

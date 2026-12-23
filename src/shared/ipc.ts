@@ -45,6 +45,8 @@ import type {
   Settings,
   SettingsPatch,
   ShellAccount,
+  SkinProfile,
+  SkinUploadInput,
   ToastPayload,
   UpdateStatus,
   WorldEntry
@@ -63,6 +65,7 @@ export const IPC = {
   pickFiles: 'pleton:dialog:files',
   readLogs: 'pleton:app:logs',
   checkUpdates: 'pleton:app:update-check',
+  installUpdate: 'pleton:app:update-install',
   updateStatus: 'pleton:app:update-status',
 
   settingsUpdate: 'pleton:settings:update',
@@ -81,6 +84,9 @@ export const IPC = {
   authLogout: 'pleton:auth:logout',
   authSetActive: 'pleton:auth:set-active',
   authRemove: 'pleton:auth:remove',
+
+  skinsProfile: 'pleton:skins:profile',
+  skinsUpdate: 'pleton:skins:update',
 
   profilesList: 'pleton:profiles:list',
   profilesCreate: 'pleton:profiles:create',
@@ -188,6 +194,7 @@ export interface PletonApi {
   logs(): Promise<LogPreview>
   update: {
     check(): Promise<UpdateStatus>
+    install(): Promise<UpdateStatus>
     status(): Promise<UpdateStatus>
   }
   settings: {
@@ -210,6 +217,10 @@ export interface PletonApi {
     logout(): Promise<void>
     setActive(id: string): Promise<ShellAccount>
     remove(id: string): Promise<void>
+  }
+  skins: {
+    profile(): Promise<SkinProfile>
+    update(input: SkinUploadInput): Promise<SkinProfile>
   }
   profiles: {
     list(): Promise<Profile[]>

@@ -1,6 +1,6 @@
 {
   "name": "pleton",
-  "version": "0.17.0",
+  "version": "0.17.6",
   "description": "PLETON — Minecraft Java & Bedrock launcher",
   "main": "./out/main/index.js",
   "author": "PLETON",
@@ -13,7 +13,6 @@
     "test": "node --test \"tests/*.test.ts\"",
     "build": "npm run typecheck && electron-vite build",
     "desktop:update": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/update-desktop.ps1",
-    "icons:theme": "npx electron scripts/generate-theme-icons.cjs",
     "postinstall": "electron-builder install-app-deps",
     "dist:win": "npm run build && electron-builder --win nsis --x64",
     "dist:portable": "npm run build && electron-builder --win portable --x64"
@@ -29,15 +28,6 @@
     "files": [
       "out/**/*",
       "package.json"
-    ],
-    "extraResources": [
-      {
-        "from": "build/icons",
-        "to": "icons",
-        "filter": [
-          "*.ico"
-        ]
-      }
     ],
     "asar": true,
     "compression": "normal",
@@ -56,8 +46,9 @@
     },
     "publish": [
       {
-        "provider": "generic",
-        "url": "https://example.com/pleton-updates"
+        "provider": "github",
+        "owner": "kevincardozo201325-create",
+        "repo": "pleton-launcher"
       }
     ],
     "nsis": {
@@ -85,6 +76,8 @@
     "@fontsource-variable/roboto-slab": "^5.3.1",
     "@xmcl/core": "^2.13.0",
     "@xmcl/unzip": "2.1.2",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
     "electron-updater": "^6.8.11",
     "fflate": "^0.8.2",
     "prismarine-auth": "^3.1.1",
@@ -94,6 +87,7 @@
     "rehype-raw": "^7.0.0",
     "rehype-sanitize": "^6.0.0",
     "remark-gfm": "^4.0.1",
+    "tailwind-merge": "^3.7.3",
     "zustand": "^5.1.0"
   },
   "overrides": {
@@ -108,6 +102,7 @@
   "devDependencies": {
     "@fontsource-variable/inter": "^5.3.1",
     "@fontsource-variable/space-grotesk": "^5.3.1",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.0.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
@@ -115,7 +110,8 @@
     "electron": "^45.6.1",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
-    "lucide-react": "^1.88.0",
+    "lucide-react": "^1.96.0",
+    "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",
     "vite": "^8.4.1"
   }

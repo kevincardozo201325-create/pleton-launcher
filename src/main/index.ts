@@ -1,6 +1,5 @@
 /* PLETON main process: application lifecycle, window, IPC bridge and game coordination. */
 import { app, BrowserWindow, dialog, ipcMain, session, shell } from 'electron'
-import { existsSync } from 'fs'
 import { cp, readFile } from 'fs/promises'
 import { join, resolve, sep } from 'path'
 import type {
@@ -15,7 +14,8 @@ import type {
   ProfileCreateInput,
   ProfileUpdateInput,
   ProviderId,
-  SettingsPatch
+  SettingsPatch,
+  SkinUploadInput
 } from '../shared/types'
 import { EVT, IPC } from '../shared/ipc'
 import type { FileDialogFilter } from '../shared/ipc'
@@ -25,7 +25,6 @@ import { AppError, errorMessage, toAppError } from './util/errors'
 import { hardenSensitiveStorage } from './util/secureStorage'
 import { settingsService } from './services/settings'
 import { customFontService } from './services/customFonts'
-import { applyThemeIcon, themeIconPath } from './themeIcon'
 import { accountService } from './services/accounts'
 import { profileService } from './services/profiles'
 import { listExternalInstances, listExternalLaunchers } from './services/launcherImport'
@@ -111,7 +110,7 @@ function syncResponsiveZoom(win: BrowserWindow): void {
 }
 
 function createWindow(): void {
-  const themeIcon = themeIconPath(settingsService.get().theme)
+  const lightTheme = settingsService.get().theme === 'light'
   mainWindow = new BrowserWindow({
     width: 1440,
     height: 900,
@@ -119,9 +118,8 @@ function createWindow(): void {
     minHeight: 700,
     show: false,
     frame: false,
-    backgroundColor: '#08080d',
+    backgroundColor: lightTheme ? '#f3f5f4' : '#08080d',
     title: 'PLETON',
-    icon: existsSync(themeIcon) ? themeIcon : undefined,
     webPreferences: {
       preload: resolvePreload(),
       contextIsolation: true,
@@ -328,6 +326,7 @@ function registerIpc(): void {
   })
   handle(IPC.readLogs, () => readLogs())
   handle(IPC.checkUpdates, () => updateService.check())
+  handle(IPC.installUpdate, () => updateService.install())
   handle(IPC.updateStatus, () => updateService.status())
 
   handle(IPC.settingsUpdate, async (patch: SettingsPatch) => {
@@ -339,9 +338,6 @@ function registerIpc(): void {
     if (next.java.defaultJavaPath !== previous.java.defaultJavaPath) {
       invalidateJavaEnvironment()
     }
-    if (next.theme !== previous.theme) {
-      applyThemeIcon(next.theme)
-    }
     return next
   })
   handle(IPC.settingsCompleteOnboarding, () => settingsService.markOnboarded())
@@ -349,7 +345,6 @@ function registerIpc(): void {
     const reset = await settingsService.reset(options)
     downloadManager.setConcurrency(reset.downloads.concurrency)
     invalidateJavaEnvironment()
-    applyThemeIcon(reset.theme)
     return reset
   })
   handle(IPC.settingsMigrateData, async (newRoot: string) => {
@@ -367,6 +362,9 @@ function registerIpc(): void {
   handle(IPC.authLogout, () => accountService.logout())
   handle(IPC.authSetActive, (id: string) => accountService.setActive(id))
   handle(IPC.authRemove, (id: string) => accountService.remove(id))
+
+  handle(IPC.skinsProfile, () => accountService.getSkinProfile())
+  handle(IPC.skinsUpdate, (input: SkinUploadInput) => accountService.updateSkin(input))
 
   handle(IPC.profilesList, () => profileService.list())
   handle(IPC.profilesCreate, async (input: ProfileCreateInput) => {
@@ -682,26 +680,22 @@ async function bootstrap(): Promise<void> {
   await downloadManager.init(settingsService.get().downloads.concurrency)
   registerIpc()
   createWindow()
-  applyThemeIcon(settingsService.get().theme)
   log.info('PLETON ready', { version: app.getVersion() })
   // Warm expensive detections in the background so later calls are instant.
   void getJavaEnvironment().catch((error) => log.warn('Java detection failed', error))
   void getBedrockStatus().catch((error) => log.warn('Bedrock detection failed', error))
   void getNews().catch(() => undefined)
 
-  // The updates toggle promises automatic checks. Run one shortly after the
-  // window is up, then every six hours while PLETON stays open.
-  const initialUpdates = settingsService.get().updates
-  if (app.isPackaged && initialUpdates.enabled && initialUpdates.feedUrl?.trim()) {
-    const timer = setTimeout(() => {
-      void updateService.check().catch((error) => log.warn('Automatic update check failed', error))
-    }, 4000)
+  // The updates toggle promises automatic checks against the GitHub repository.
+  // Run one shortly after the window is up, then every six hours while PLETON stays open.
+  if (app.isPackaged) {
+    const runCheck = (label: string) => {
+      if (!settingsService.get().updates.enabled) return
+      void updateService.check().catch((error) => log.warn(label, error))
+    }
+    const timer = setTimeout(() => runCheck('Automatic update check failed'), 4000)
     timer.unref()
-    const interval = setInterval(() => {
-      const updates = settingsService.get().updates
-      if (!updates.enabled || !updates.feedUrl?.trim()) return
-      void updateService.check().catch((error) => log.warn('Scheduled update check failed', error))
-    }, 6 * 60 * 60 * 1000)
+    const interval = setInterval(() => runCheck('Scheduled update check failed'), 6 * 60 * 60 * 1000)
     interval.unref()
   }
 }

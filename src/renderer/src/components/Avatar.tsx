@@ -18,10 +18,11 @@ function hueFor(name: string): number {
 export function Avatar({ name, skinUrl, size = 36, square = false, className = '' }: AvatarProps) {
   const style = useMemo(() => {
     if (skinUrl) {
+      const safeUrl = skinUrl.replace(/^http:\/\/(textures\.minecraft\.net\/)/i, 'https://$1')
       return {
         width: size,
         height: size,
-        backgroundImage: `url("${skinUrl}")`,
+        backgroundImage: `url("${safeUrl}")`,
         imageRendering: 'pixelated' as const
       }
     }

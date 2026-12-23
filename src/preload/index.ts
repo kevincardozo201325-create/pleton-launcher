@@ -48,6 +48,8 @@ import type {
   Settings,
   SettingsPatch,
   ShellAccount,
+  SkinProfile,
+  SkinUploadInput,
   ToastPayload,
   UpdateStatus,
   WorldEntry
@@ -96,6 +98,7 @@ const api: PletonApi = {
   logs: () => invoke<LogPreview>(IPC.readLogs),
   update: {
     check: () => invoke<UpdateStatus>(IPC.checkUpdates),
+    install: () => invoke<UpdateStatus>(IPC.installUpdate),
     status: () => invoke<UpdateStatus>(IPC.updateStatus)
   },
   settings: {
@@ -118,6 +121,10 @@ const api: PletonApi = {
     logout: () => invoke<void>(IPC.authLogout),
     setActive: (id: string) => invoke<ShellAccount>(IPC.authSetActive, id),
     remove: (id: string) => invoke<void>(IPC.authRemove, id)
+  },
+  skins: {
+    profile: () => invoke<SkinProfile>(IPC.skinsProfile),
+    update: (input: SkinUploadInput) => invoke<SkinProfile>(IPC.skinsUpdate, input)
   },
   profiles: {
     list: () => invoke<Profile[]>(IPC.profilesList),
