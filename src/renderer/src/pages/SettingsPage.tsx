@@ -36,7 +36,6 @@ import { forgetCustomFont, loadCustomFont } from '../lib/customFonts'
 import { ThemeSwatch } from '../components/ThemeSwatch'
 import { AccountsPanel } from '../components/AccountsPanel'
 import { HoldButton } from '../components/HoldButton'
-import { Select } from '../components/Select'
 
 type Section =
   | 'general'
@@ -465,11 +464,11 @@ export function SettingsPage() {
                   <div className="setting-desc">{t('settings.defaultEditionHint')}</div>
                 </div>
                 <div className="setting-control">
-                  <Select
+                  <select
                     className="select"
                     value={settings.defaultEdition}
-                    onChange={(value) =>
-                      void update({ defaultEdition: value as Edition })
+                    onChange={(event) =>
+                      void update({ defaultEdition: event.target.value as Edition })
                     }
                   >
                     {settings.editions.java ? (
@@ -478,7 +477,7 @@ export function SettingsPage() {
                     {settings.editions.bedrock ? (
                       <option value="bedrock">{t('edition.bedrockShort')}</option>
                     ) : null}
-                  </Select>
+                  </select>
                 </div>
               </div>
               <div className="setting-row">
@@ -537,11 +536,11 @@ export function SettingsPage() {
                   <div className="setting-desc">{t('settings.downloadConcurrencyHint')}</div>
                 </div>
                 <div className="setting-control">
-                  <Select
+                  <select
                     className="select"
                     value={settings.downloads.concurrency}
-                    onChange={(value) =>
-                      void update({ downloads: { concurrency: Number(value) } })
+                    onChange={(event) =>
+                      void update({ downloads: { concurrency: Number(event.target.value) } })
                     }
                   >
                     {Array.from({ length: 8 }, (_, index) => index + 1).map((value) => (
@@ -549,7 +548,7 @@ export function SettingsPage() {
                         {value}
                       </option>
                     ))}
-                  </Select>
+                  </select>
                 </div>
               </div>
             </section>
@@ -583,16 +582,16 @@ export function SettingsPage() {
                   <div className="setting-desc">{t('settings.languageHint')}</div>
                 </div>
                 <div className="setting-control">
-                  <Select
+                  <select
                     className="select"
                     value={settings.locale}
-                    onChange={(value) =>
-                      void update({ locale: value as Locale })
+                    onChange={(event) =>
+                      void update({ locale: event.target.value as Locale })
                     }
                   >
                     <option value="es">Español</option>
                     <option value="en">English</option>
-                  </Select>
+                  </select>
                 </div>
               </div>
               <div className="setting-row" style={{ alignItems: 'flex-start' }}>
@@ -627,13 +626,13 @@ export function SettingsPage() {
                   <div className="setting-desc">{t('settings.fontImportHint')}</div>
                 </div>
                 <div className="setting-control font-setting-control">
-                  <Select className="select" aria-label={t('settings.fontFamily')} value={settings.fontFamily ?? 'pleton'}
-                    disabled={fontBusy} onChange={(value) => void selectFont(value as FontId)}>
+                  <select className="select" aria-label={t('settings.fontFamily')} value={settings.fontFamily ?? 'pleton'}
+                    disabled={fontBusy} onChange={(event) => void selectFont(event.target.value as FontId)}>
                     {FONT_OPTIONS.map((font) => <option key={font.id} value={font.id}>{font.id === 'mono' ? t('settings.fontMono') : font.label}</option>)}
                     {customFonts.length > 0 && <optgroup label={t('settings.customFonts')}>
                       {customFonts.map((font) => <option key={font.id} value={font.id}>{font.name}</option>)}
                     </optgroup>}
-                  </Select>
+                  </select>
                   <button type="button" className="btn btn-secondary" disabled={fontBusy} onClick={() => void addFont()}>
                     <Plus size={14} /> {t('settings.addFont')}
                   </button>

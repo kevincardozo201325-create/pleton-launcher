@@ -143,7 +143,6 @@ const api: PletonApi = {
     java: (force?: boolean) => invoke<JavaListResult>(IPC.versionsJava, force),
     loaders: (kind: LoaderKind, minecraftVersion: string) =>
       invoke<LoaderVersionInfo[]>(IPC.versionsLoaders, kind, minecraftVersion),
-    loaderGames: (kind: LoaderKind) => invoke<string[]>(IPC.versionsLoaderGames, kind),
     javaEnvironment: () => invoke<JavaEnvironment>(IPC.versionsJavaEnvironment),
     installRuntime: (major: number) => invoke<JavaRuntimeInfo>(IPC.versionsInstallRuntime, major)
   },

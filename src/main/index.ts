@@ -36,7 +36,6 @@ import {
   getGameState,
   launchJavaProfile,
   listJavaVersions,
-  listLoaderGameVersions,
   listLoaderVersions,
   prepareProfile,
   stopGame
@@ -482,7 +481,6 @@ function registerIpc(): void {
   handle(IPC.versionsLoaders, (kind: LoaderKind, minecraftVersion: string) =>
     listLoaderVersions(kind, minecraftVersion)
   )
-  handle(IPC.versionsLoaderGames, (kind: LoaderKind) => listLoaderGameVersions(kind))
   handle(IPC.versionsJavaEnvironment, () => getJavaEnvironment())
   handle(IPC.versionsInstallRuntime, async (major: number) => {
     const operationId = downloadManager.createOperation({

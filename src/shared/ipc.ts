@@ -100,7 +100,6 @@ export const IPC = {
 
   versionsJava: 'pleton:versions:java',
   versionsLoaders: 'pleton:versions:loaders',
-  versionsLoaderGames: 'pleton:versions:loader-games',
   versionsJavaEnvironment: 'pleton:versions:java-environment',
   versionsInstallRuntime: 'pleton:versions:install-runtime',
 
@@ -232,7 +231,6 @@ export interface PletonApi {
   versions: {
     java(force?: boolean): Promise<JavaListResult>
     loaders(kind: LoaderKind, minecraftVersion: string): Promise<LoaderVersionInfo[]>
-    loaderGames(kind: LoaderKind): Promise<string[]>
     javaEnvironment(): Promise<JavaEnvironment>
     installRuntime(major: number): Promise<JavaRuntimeInfo>
   }

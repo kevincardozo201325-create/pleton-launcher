@@ -7,7 +7,6 @@ import { friendlyError } from '../lib/errors'
 import { formatPlaytime } from '../lib/format'
 import { instanceSummary } from '../lib/content'
 import { MinecraftNewsSection } from '../components/MinecraftNewsSection'
-import { Select } from '../components/Select'
 import hero from '../assets/minecraft-deep-freeze.jpg'
 
 export function MinecraftHomePage() {
@@ -70,9 +69,9 @@ export function MinecraftHomePage() {
         </span>
         {instances.length > 0 && <>
           <ChevronDown size={16} aria-hidden="true" />
-          <Select className="mc-instance-overlay" aria-label={t('home.changeInstance')} value={selected?.id ?? ''} onChange={(value) => setSelectedId(value)}>
+          <select aria-label={t('home.changeInstance')} value={selected?.id ?? ''} onChange={(event) => setSelectedId(event.target.value)}>
             {instances.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </Select>
+          </select>
         </>}
       </div>
       <button type="button" className="mc-play-button" disabled={launching || game.running || (edition === 'bedrock' && !!selected && !bedrock?.installed)} onClick={() => void play()}>
