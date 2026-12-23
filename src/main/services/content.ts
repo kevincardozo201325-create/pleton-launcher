@@ -530,6 +530,7 @@ async function collectJavaPlan(
 interface InstalledContentMeta {
   title?: string
   description?: string
+  author?: string
   iconUrl?: string
   versionNumber?: string
   provider?: ProviderId
@@ -550,6 +551,7 @@ async function recordInstalledContent(profileId: string, entry: PlannedJavaFile)
   current[relativePath] = {
     title: entry.project.title,
     description: entry.project.description || undefined,
+    author: entry.project.author || undefined,
     iconUrl: entry.project.iconUrl ?? undefined,
     versionNumber: entry.version.versionNumber,
     provider: entry.provider,

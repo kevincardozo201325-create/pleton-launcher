@@ -413,8 +413,10 @@ export interface ExternalLauncher {
 
 export interface InstalledContentEntry {
   fileName: string
+  relativePath: string
   title?: string
   description?: string
+  author?: string
   iconDataUrl?: string | null
   iconUrl?: string | null
   versionNumber?: string

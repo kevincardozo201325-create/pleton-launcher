@@ -3,6 +3,7 @@ import { cp, readFile, readdir, rm, stat } from 'fs/promises'
 import { basename, join } from 'path'
 import type {
   BedrockProfileData,
+  DownloadItem,
   Edition,
   ImportedInstanceResult,
   InstalledContentEntry,
@@ -15,15 +16,16 @@ import type {
   Resolution
 } from '../../shared/types'
 import { DEFAULT_JVM_ARGS, MAX_MEMORY_MB, MIN_MEMORY_MB } from '../../shared/catalog'
-import { instancesRoot, javaRoot, profileDir, profileFilePath, profileGameDir } from '../paths'
-import { ensureDir, pathExists, readJson, writeFileAtomic, writeJsonAtomic } from '../util/fs'
+import { downloadHistoryFilePath, instancesRoot, javaRoot, profileDir, profileFilePath, profileGameDir } from '../paths'
+import { ensureDir, pathExists, readJson, safeJoin, writeFileAtomic, writeJsonAtomic } from '../util/fs'
 import { AppError } from '../util/errors'
 import { log } from '../util/logger'
 import { settingsService } from './settings'
 import { getJavaEnvironment } from './javaRuntime'
 import { readJavaVersionJson } from './minecraftMeta'
 import { queueAutomaticIcon, readAutomaticIcon } from './automaticInstanceIcon'
-import { readPackIcon } from './packIcon'
+import { readPackInfo } from './packIcon'
+import { lookupModrinthFileMetadata } from './packMetadata'
 import { broadcast } from '../broadcast'
 import { EVT } from '../../shared/ipc'
 
@@ -401,25 +403,86 @@ export class ProfileService {
     }
     const worlds = await readdir(join(root, 'saves'), { withFileTypes: true }).catch(() => [])
     const metadata = await readJson<
-      Record<string, { title?: string; description?: string; iconUrl?: string; versionNumber?: string }>
+      Record<
+        string,
+        { title?: string; description?: string; author?: string; iconUrl?: string; versionNumber?: string }
+      >
     >(join(root, '.pleton-content.json'), {})
-    const buildEntries = (
+    const history = await readJson<DownloadItem[]>(downloadHistoryFilePath(), []).catch(() => [])
+    const normalize = (value: string): string => value.replace(/\\/g, '/').toLowerCase()
+    const historyByDestination = new Map<string, DownloadItem>()
+    const historyByBase = new Map<string, DownloadItem[]>()
+    for (const item of Array.isArray(history) ? history : []) {
+      if (!item || item.kind === 'game' || item.kind === 'runtime' || item.kind === 'loader') continue
+      if (item.destination) {
+        const destination = normalize(item.destination)
+        historyByDestination.set(destination, item)
+        const base = destination.split('/').pop()
+        if (base) {
+          const list = historyByBase.get(base) ?? []
+          list.push(item)
+          historyByBase.set(base, list)
+        }
+      }
+    }
+    let metadataChanged = false
+    const buildEntries = async (
       pairs: Array<{ relativePath: string; fileName: string }>
-    ): Promise<InstalledContentEntry[]> =>
-      Promise.all(
+    ): Promise<InstalledContentEntry[]> => {
+      const entries = await Promise.all(
         pairs.map(async ({ relativePath, fileName }) => {
+          const absPath = join(root, relativePath)
           const meta = metadata[relativePath]
-          const iconDataUrl = await readPackIcon(join(root, relativePath))
+          const archive = await readPackInfo(absPath)
+          const base = normalize(relativePath.split('/').pop() ?? fileName)
+          const byBase = historyByBase.get(base)
+          const tracked =
+            historyByDestination.get(normalize(absPath)) ??
+            (byBase && byBase.length === 1 ? byBase[0] : undefined)
+          let title = typeof meta?.title === 'string' && meta.title ? meta.title : tracked?.title
+          let description =
+            (typeof meta?.description === 'string' && meta.description) || archive.description
+          let iconUrl =
+            typeof meta?.iconUrl === 'string' && meta.iconUrl
+              ? meta.iconUrl
+              : tracked?.iconUrl ?? null
+          let versionNumber =
+            (typeof meta?.versionNumber === 'string' && meta.versionNumber) ||
+            tracked?.subtitle ||
+            undefined
+          let author = typeof meta?.author === 'string' && meta.author ? meta.author : undefined
+          if (!title || !description || !iconUrl || !versionNumber) {
+            const resolved = await lookupModrinthFileMetadata(absPath)
+            if (resolved) {
+              title = title || resolved.title
+              description = description || resolved.description
+              iconUrl = iconUrl || resolved.iconUrl || null
+              versionNumber = versionNumber || resolved.versionNumber
+              metadata[relativePath] = {
+                ...(meta ?? {}),
+                ...(title ? { title } : {}),
+                ...(description ? { description } : {}),
+                ...(author ? { author } : {}),
+                ...(iconUrl ? { iconUrl } : {}),
+                ...(versionNumber ? { versionNumber } : {})
+              }
+              metadataChanged = true
+            }
+          }
           return {
             fileName,
-            title: typeof meta?.title === 'string' ? meta.title : undefined,
-            description: typeof meta?.description === 'string' ? meta.description : undefined,
-            iconUrl: typeof meta?.iconUrl === 'string' ? meta.iconUrl : null,
-            iconDataUrl,
-            versionNumber: typeof meta?.versionNumber === 'string' ? meta.versionNumber : undefined
+            relativePath,
+            title: title || undefined,
+            description: description || undefined,
+            author,
+            iconUrl,
+            iconDataUrl: archive.iconDataUrl,
+            versionNumber
           }
         })
       )
+      return entries
+    }
     const datapacks: Array<{ relativePath: string; fileName: string }> = (
       await files(join(root, 'datapacks'), ['.zip'])
     ).map((name) => ({ relativePath: `datapacks/${name}`, fileName: name }))
@@ -444,12 +507,40 @@ export class ProfileService {
       buildEntries(resourcepacks),
       buildEntries(shaders)
     ])
+    if (metadataChanged) {
+      await writeJsonAtomic(join(root, '.pleton-content.json'), metadata).catch(() => undefined)
+    }
     return {
       mods: await files(join(root, 'mods'), ['.jar']),
       datapacks: datapackEntries.sort((a, b) => a.fileName.localeCompare(b.fileName)),
       resourcepacks: resourcepackEntries.sort((a, b) => a.fileName.localeCompare(b.fileName)),
       shaders: shaderEntries.sort((a, b) => a.fileName.localeCompare(b.fileName))
     }
+  }
+
+  async removeContent(id: string, relativePath: string): Promise<InstanceContentOverview> {
+    const profile = await this.get(id)
+    if (profile.edition !== 'java') {
+      throw new AppError('NOT_JAVA_PROFILE', 'El contenido solo está disponible para instancias Java Edition.')
+    }
+    const normalized = relativePath.replace(/\\/g, '/')
+    if (
+      !/^(datapacks\/[^/]+\.zip|saves\/[^/]+\/datapacks\/[^/]+\.zip|resourcepacks\/[^/]+|shaderpacks\/[^/]+)$/i.test(
+        normalized
+      )
+    ) {
+      throw new AppError('INVALID_CONTENT_PATH', 'Ruta de contenido no válida.')
+    }
+    const root = profileGameDir(settingsService.getDataRoot(), profile.id)
+    const target = safeJoin(root, normalized)
+    await rm(target, { recursive: true, force: true })
+    const metaPath = join(root, '.pleton-content.json')
+    const metadata = await readJson<Record<string, unknown>>(metaPath, {})
+    if (metadata[normalized]) {
+      delete metadata[normalized]
+      await writeJsonAtomic(metaPath, metadata)
+    }
+    return this.content(id)
   }
 
   async setDefault(id: string): Promise<void> {

@@ -102,6 +102,7 @@ export const IPC = {
   profilesExternalLaunchers: 'pleton:profiles:external-launchers',
   profilesExternalInstances: 'pleton:profiles:external-instances',
   profilesContent: 'pleton:profiles:content',
+  profilesContentRemove: 'pleton:profiles:content-remove',
   profilesReadLog: 'pleton:profiles:read-log',
 
   versionsJava: 'pleton:versions:java',
@@ -239,6 +240,7 @@ export interface PletonApi {
     externalLaunchers(): Promise<ExternalLauncher[]>
     externalInstances(launcher: ExternalLauncherId): Promise<ExternalLauncher['instances']>
     content(id: string): Promise<InstanceContentOverview>
+    removeContent(id: string, relativePath: string): Promise<InstanceContentOverview>
   }
   versions: {
     java(force?: boolean): Promise<JavaListResult>

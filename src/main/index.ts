@@ -395,6 +395,9 @@ function registerIpc(): void {
   handle(IPC.profilesExternalLaunchers, () => listExternalLaunchers())
   handle(IPC.profilesExternalInstances, (launcher: ExternalLauncherId) => listExternalInstances(launcher))
   handle(IPC.profilesContent, (id: string) => profileService.content(id))
+  handle(IPC.profilesContentRemove, (id: string, relativePath: string) =>
+    profileService.removeContent(id, relativePath)
+  )
   handle(IPC.profilesStatus, (id: string) => profileService.status(id))
   handle(IPC.profilesPrepare, async (id: string) => {
     const profile = await profileService.get(id)

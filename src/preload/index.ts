@@ -144,7 +144,9 @@ const api: PletonApi = {
     externalLaunchers: () => invoke<ExternalLauncher[]>(IPC.profilesExternalLaunchers),
     externalInstances: (launcher: ExternalLauncherId) =>
       invoke<ExternalLauncher['instances']>(IPC.profilesExternalInstances, launcher),
-    content: (id: string) => invoke<InstanceContentOverview>(IPC.profilesContent, id)
+    content: (id: string) => invoke<InstanceContentOverview>(IPC.profilesContent, id),
+    removeContent: (id: string, relativePath: string) =>
+      invoke<InstanceContentOverview>(IPC.profilesContentRemove, id, relativePath)
   },
   versions: {
     java: (force?: boolean) => invoke<JavaListResult>(IPC.versionsJava, force),

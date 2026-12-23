@@ -311,6 +311,21 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
     }
   }
 
+  const deleteInstalledPack = async (relativePath: string, name: string): Promise<boolean> => {
+    if (!selected) return false
+    setBusyId(relativePath)
+    try {
+      setInstanceContent(await window.pleton.profiles.removeContent(selected.id, relativePath))
+      pushToast({ kind: 'success', title: t('library.packDeleted'), message: name })
+      return true
+    } catch (error) {
+      pushToast({ kind: 'error', title: friendlyError(error, t) })
+      return false
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   const importMods = async () => {
     if (!selected || importing) return
     setImporting(true)
@@ -647,23 +662,38 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
             <div className="mod-list-heading" aria-hidden="true">
               <span>{t(`library.${tab}Tab`)}</span><span>{t('common.version')}</span><span>{t('common.actions')}</span>
             </div>
-            {items.map((item) => (
-              <div key={item.fileName} className="mod-row">
-                <PackIcon iconDataUrl={item.iconDataUrl} iconUrl={item.iconUrl} />
-                <div className="mod-info">
-                  <div className="mod-name">{item.title || item.fileName}</div>
-                  {item.description ? <div className="mod-desc">{item.description}</div> : null}
-                  <div className="mod-file-meta">
-                    <span className="mono">{item.fileName}</span>
+            {items.map((item) => {
+              const displayName = item.title || item.fileName.replace(/\.zip$/i, '')
+              return (
+                <div key={item.relativePath} className="mod-row">
+                  <PackIcon iconDataUrl={item.iconDataUrl} iconUrl={item.iconUrl} />
+                  <div className="mod-info">
+                    <div className="mod-name">{displayName}</div>
+                    {item.description ? <div className="mod-desc">{item.description}</div> : null}
+                    <div className="mod-file-meta">
+                      <span className="mono">{item.fileName}</span>
+                      {item.author ? (
+                        <span>
+                          {t('common.by')} {item.author}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                  <div className="mod-meta">
+                    {item.versionNumber ? <strong>{item.versionNumber}</strong> : null}
                     <span>{kindLabel(t, packKind)}</span>
                   </div>
+                  <div className="mod-actions">
+                    <HoldButton
+                      size="icon"
+                      description={`${t('common.delete')}: ${displayName}`}
+                      disabled={busyId === item.relativePath}
+                      onConfirm={() => deleteInstalledPack(item.relativePath, displayName)}
+                    />
+                  </div>
                 </div>
-                <div className="mod-meta">
-                  {item.versionNumber ? <strong>{item.versionNumber}</strong> : null}
-                </div>
-                <div className="mod-actions" />
-              </div>
-            ))}
+              )
+            })}
           </div>
         ) : (
           <EmptyState title={t('library.noInstalledContent')} body={t('library.noInstalledContentBody')} />
