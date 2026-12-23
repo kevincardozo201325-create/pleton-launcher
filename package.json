@@ -1,6 +1,6 @@
 {
   "name": "pleton",
-  "version": "1.0.12",
+  "version": "1.0.13",
   "description": "PLETON — Minecraft Java & Bedrock launcher",
   "main": "./out/main/index.js",
   "author": "PLETON",
@@ -77,6 +77,7 @@
     }
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@fontsource-variable/manrope": "^5.3.2",
     "@fontsource-variable/outfit": "^5.3.1",
@@ -97,7 +98,7 @@
     "zustand": "^5.1.0"
   },
   "overrides": {
-    "@xmcl/unzip": "2.1.2"
+    "@xmcl/unzip": "$@xmcl/unzip"
   },
   "devDependencies": {
     "@fontsource-variable/inter": "^5.3.1",

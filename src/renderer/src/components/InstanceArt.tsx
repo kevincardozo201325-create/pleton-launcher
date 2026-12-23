@@ -1,0 +1,37 @@
+import { useLayoutEffect, useRef, useState } from 'react'
+import type { Profile } from '@shared/types'
+import { loadWorld, readyWorld, type WorldView } from '../lib/world'
+
+/** A block world rendered from the instance id. It fades in when the picture is ready. */
+export function InstanceWorld({ id, view, className }: { id: string; view: WorldView; className?: string }) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const [ready, setReady] = useState(() => Boolean(readyWorld(id, view)))
+
+  useLayoutEffect(() => {
+    let current = true
+    const show = (picture: HTMLCanvasElement) => {
+      const target = canvas.current
+      if (!current || !target) return
+      target.width = picture.width
+      target.height = picture.height
+      target.getContext('2d')?.drawImage(picture, 0, 0)
+      setReady(true)
+    }
+    const cached = readyWorld(id, view)
+    if (cached) show(cached)
+    else {
+      setReady(false)
+      void loadWorld(id, view).then(show, () => undefined)
+    }
+    return () => { current = false }
+  }, [id, view])
+
+  return <canvas ref={canvas} className={`instance-world ${className ?? ''}`} data-ready={ready || undefined} aria-hidden="true" />
+}
+
+/** Small square icon: the instance's own image, or a crop of its world. */
+export function InstanceIcon({ profile, className }: { profile: Profile; className?: string }) {
+  return profile.icon
+    ? <img className={`instance-icon own ${className ?? ''}`} src={profile.icon} alt="" />
+    : <InstanceWorld id={profile.id} view="cover" className={`instance-icon ${className ?? ''}`} />
+}

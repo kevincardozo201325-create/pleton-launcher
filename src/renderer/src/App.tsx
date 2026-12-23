@@ -7,6 +7,7 @@ import { loadCustomFont } from './lib/customFonts'
 import { useT } from './lib/useT'
 import { TitleBar } from './components/TitleBar'
 import { Sidebar } from './components/Sidebar'
+import { AppBackground } from './components/AppBackground'
 import { GameDock } from './components/GameDock'
 import { Modal } from './components/Modal'
 import { Toasts } from './components/Toasts'
@@ -41,9 +42,6 @@ function BootScreen({
         <div className="boot-stage">
           {error ? (
             <div className="boot-error">
-              <div className="boot-error-icon">
-                <AlertTriangle size={22} />
-              </div>
               <div className="boot-error-title">{t('app.bootErrorTitle')}</div>
               <p className="boot-error-body">{t('app.bootErrorBody')}</p>
               <div className="notice danger mono small" style={{ maxWidth: 640 }}>
@@ -61,24 +59,12 @@ function BootScreen({
             </div>
           ) : (
             <>
-              <div className="boot-emblem" aria-hidden="true">
-                <span className="boot-emblem-halo" />
-                <span className="boot-emblem-orbit" />
-                <span className="boot-emblem-orbit boot-emblem-orbit-outer" />
-                <span className="boot-emblem-core">
-                  <PletonMark className="boot-logo-mark" />
-                </span>
-              </div>
+              <PletonMark className="boot-emblem" />
               <div className="boot-heading">
                 <div className="boot-logo">PLETON</div>
-                <div className="boot-tagline">{t('app.tagline')}</div>
               </div>
-              <div
-                className="boot-progress"
-                role="progressbar"
-                aria-label={t('app.loading')}
-              >
-                <span className="boot-progress-bar" />
+              <div className="progress boot-progress" role="progressbar" aria-label={t('app.loading')}>
+                <span className="progress-bar indeterminate" />
               </div>
               <div className="boot-sub">{t('app.loading')}</div>
             </>
@@ -279,6 +265,7 @@ export function App() {
   if (!settings.onboarded) {
     return (
       <div className="app">
+        <AppBackground />
         <TitleBar />
         <OnboardingPage />
         <Modal />
@@ -320,12 +307,15 @@ export function App() {
       <TitleBar />
       <div className="app-body">
         {settings.minecraftStyle ? <MinecraftSidebar /> : <Sidebar />}
-        <main className="main-scroll" ref={scrollRef}>
-          {settings.minecraftStyle && ['home', 'profiles', 'instance'].includes(route.page) && <MinecraftHeader />}
-          <PageErrorBoundary key={routeKey} onBack={() => useApp.getState().navigate({ page: 'profiles' })}>
-            {page}
-          </PageErrorBoundary>
-        </main>
+        <div className={`main-stage ${settings.minecraftStyle ? '' : 'on-pattern'}`}>
+          {settings.minecraftStyle ? null : <AppBackground />}
+          <main className="main-scroll" ref={scrollRef}>
+            {settings.minecraftStyle && ['home', 'profiles', 'instance'].includes(route.page) && <MinecraftHeader />}
+            <PageErrorBoundary key={routeKey} onBack={() => useApp.getState().navigate({ page: 'profiles' })}>
+              {page}
+            </PageErrorBoundary>
+          </main>
+        </div>
       </div>
       <GameDock />
       <Modal />

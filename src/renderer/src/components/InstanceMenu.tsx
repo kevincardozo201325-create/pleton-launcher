@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom'
 import { ChevronDown } from 'lucide-react'
 import type { Profile } from '@shared/types'
 import { useT } from '../lib/useT'
-import { loaderShortLabel } from '../lib/content'
+import { instanceSummary } from '../lib/content'
+import { InstanceIcon } from './InstanceArt'
 
 export function InstanceMenu({ profiles, selectedId, onSelect }: { profiles: Profile[]; selectedId: string; onSelect: (id: string) => void }) {
   const t = useT()
@@ -56,14 +57,14 @@ export function InstanceMenu({ profiles, selectedId, onSelect }: { profiles: Pro
   }, [open])
 
   return <>
-    <button ref={trigger} type="button" className="btn btn-secondary" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+    <button ref={trigger} type="button" className="btn btn-glass" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
       {t('home.changeInstance')} <ChevronDown size={15} />
     </button>
     {open ? createPortal(
       <div ref={menu} className="instance-popover" data-origin={position.origin.startsWith('bottom') ? 'bottom' : 'top'} role="menu" aria-label={t('home.changeInstance')} style={{ left: position.left, top: position.top, transformOrigin: position.origin }}>
         {profiles.map((profile) => <button key={profile.id} type="button" role="menuitemradio" aria-checked={profile.id === selectedId} onClick={() => { onSelect(profile.id); setOpen(false); trigger.current?.focus() }}>
-          <span className="instance-popover-mark">{profile.name.slice(0, 1).toUpperCase()}</span>
-          <span><strong>{profile.name}</strong><small>{profile.java ? `${loaderShortLabel(profile.java.loader)} · ${profile.java.versionId}` : t(`edition.${profile.edition}`)}</small></span>
+          <InstanceIcon profile={profile} />
+          <span><strong>{profile.name}</strong><small>{instanceSummary(t, profile)}</small></span>
         </button>)}
       </div>, document.body
     ) : null}

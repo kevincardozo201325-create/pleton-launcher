@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.0.13 - 2026-12-22
+
+- Añade `docs/IA-SLOP.md`, la guía de diseño contra la IA Slop, y la aplica a toda la interfaz.
+- Renueva el estilo: superficies neutras, esquinas redondeadas, DM Sans como tipografía predeterminada y un panel de contenido elevado sobre el marco. Cada tema conserva su acento.
+- Cada instancia tiene un mundo de bloques propio en tres dimensiones, generado a partir de su identificador, con seis biomas. Se dibuja una vez y se guarda.
+- Añade el fondo animado «Dithering Bugs» detrás de las páginas, en tonos oscuros del tema elegido y con movimiento muy lento. Se detiene con la ventana oculta, con el juego abierto o al desactivar las animaciones.
+- Los textos y controles van sobre superficies sólidas para leerse bien encima del fondo.
+- La barra lateral se abre al pasar el ratón o al llegar con el teclado, muestra los nombres y se puede dejar fija.
+- Instancias, resultados, noticias y carpetas se acercan un poco al pasar el ratón.
+- Todas las eliminaciones usan un botón que hay que mantener pulsado dos segundos; si se suelta antes, no pasa nada.
+- Los botones de instalar muestran el progreso real de la descarga y permiten cancelarla cuando es posible.
+- La barra de título muestra en qué sección estás, la cuenta y un acceso al repositorio en GitHub.
+- Inicio reúne la instancia, sus datos y el botón Jugar sobre su mundo, con las noticias debajo.
+- Instancias pasa a una cuadrícula de portadas con búsqueda, orden y una ficha con las acciones de la elegida; importar un modpack está ahora dentro de Importar.
+- Descubrir muestra los resultados en filas, con descargas, fecha y los botones Ver e Instalar.
+- El onboarding muestra los cinco pasos por su nombre en lugar de una lista de funciones.
+- Elimina botones magnéticos, órbitas, desenfoques, etiquetas en mayúsculas e iconos decorativos.
+- El acento del tema se aplica también en Inicio y en la barra lateral.
+- Corrige el tiempo jugado de Inicio, que sumaba todas las instancias, y varios textos en español.
+- Corrige `npm ci`, que fallaba por un conflicto entre `overrides` y `@xmcl/unzip`.
+
 ## 1.0.12 - 2026-12-22
 
 - Invierte la jerarquía de superficies de Home y el shell: el marco exterior (barra de título y barra lateral) usa el tono más oscuro, el área de contenido un tono intermedio y los paneles y tarjetas interiores el tono más claro.

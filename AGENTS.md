@@ -20,3 +20,7 @@ This compiles the launcher, packages the new version, copies the new `app.asar`
 into `%LOCALAPPDATA%\Programs\PLETON`, and refreshes the `PLETON.lnk` shortcut on
 the desktop. The installed desktop app's displayed version must match the new
 version. Do not ask the user to reinstall manually.
+
+## Interface changes
+
+Read `docs/IA-SLOP.md` before changing the interface, and run its checklist before you finish.

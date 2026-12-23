@@ -16,10 +16,14 @@
   --accent-2: #a4cf70;
   --accent-contrast: #142309;
   --accent-soft: rgba(118, 182, 75, .16);
-  --radius-xl: 2px;
-  --radius-lg: 2px;
-  --radius: 2px;
-  --radius-sm: 2px;
+  --surface-1: var(--bg);
+  --surface-2: var(--bg-soft);
+  --surface-3: var(--panel);
+  --radius-control: 2px;
+  --radius-small: 2px;
+  --radius-field: 2px;
+  --radius-panel: 2px;
+  --radius-large: 0px;
   --titlebar-h: 32px;
   --font-body: 'Segoe UI', Arial, sans-serif;
   --font-display: 'Segoe UI', Arial, sans-serif;
@@ -31,11 +35,10 @@
 .minecraft-mode .titlebar {
   background: #222120;
   border-color: #121212;
-  backdrop-filter: none;
 }
-.minecraft-mode .brand { padding: 0 12px; gap: 7px; font-size: 11px; letter-spacing: .08em; }
+.minecraft-mode .brand { padding: 0 12px; gap: 7px; font-size: var(--font-size-xs); letter-spacing: .08em; }
 .minecraft-mode .brand-mark { width: 20px; height: 20px; }
-.minecraft-mode .titlebar-center { text-transform: none; letter-spacing: 0; font-size: 11px; }
+.minecraft-mode .titlebar-center { text-transform: none; letter-spacing: 0; font-size: var(--font-size-xs); }
 .minecraft-mode .titlebar-center:not(:has(.titlebar-status)) { visibility: hidden; }
 .minecraft-mode .window-btn { width: 42px; }
 .minecraft-mode .window-btn:hover { background: #3c3b39; }
@@ -81,8 +84,8 @@
 }
 .mc-account > span { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .mc-account strong, .mc-account small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mc-account strong { font-size: 13px; font-weight: 600; }
-.mc-account small { color: var(--muted); font-size: 11px; }
+.mc-account strong { font-size: var(--font-size-sm); font-weight: 600; }
+.mc-account small { color: var(--muted); font-size: var(--font-size-xs); }
 .mc-account .avatar { flex: none; border-radius: 2px; }
 .mc-side-nav { display: flex; flex-direction: column; }
 .mc-nav-item {
@@ -100,16 +103,16 @@
   text-align: left;
 }
 .mc-nav-item .launcher-icon, .mc-block-icon { flex: none; width: 24px; height: 24px; }
-.mc-nav-item > span { font-size: 11px; font-weight: 700; line-height: 1.25; text-transform: uppercase; }
+.mc-nav-item > span { font-size: var(--font-size-xs); font-weight: 700; line-height: 1.25; text-transform: uppercase; }
 .mc-edition-label { display: grid; gap: 2px; }
 .mc-edition-label strong, .mc-edition-label small { font-size: inherit; font-weight: inherit; }
 .mc-nav-item:hover, .mc-account:hover { background: #3b3936; }
 .mc-nav-item.active { background: #252422; color: #fff; box-shadow: inset 4px 0 #e6e3dc; }
 .mc-side-bottom { margin-top: auto; }
-.mc-version { padding: 7px 11px; color: #b4b1ab; font-size: 10px; border-top: 1px solid #1b1a19; }
+.mc-version { padding: 7px 11px; color: #b4b1ab; font-size: var(--font-size-xs); border-top: 1px solid #1b1a19; }
 
 .mc-header { background: #282725; padding: 12px 18px 0; border-bottom: 2px solid #151514; }
-.mc-header-title { color: #f4f2eb; font-size: 12px; font-weight: 700; text-transform: uppercase; }
+.mc-header-title { color: #f4f2eb; font-size: var(--font-size-xs); font-weight: 700; text-transform: uppercase; }
 .mc-tabs { display: flex; align-items: stretch; gap: 21px; margin-top: 4px; overflow-x: auto; }
 .mc-tabs button {
   padding: 7px 0 9px;
@@ -118,7 +121,7 @@
   background: transparent;
   color: #d3d0c9;
   white-space: nowrap;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
 }
 .mc-tabs button:hover { color: #fff; }
 .mc-tabs button.active { color: #fff; border-bottom-color: #69ad3c; font-weight: 700; }
@@ -158,8 +161,8 @@
 .mc-select-mark img { width: 100%; height: 100%; object-fit: contain; }
 .mc-select-copy { display: grid; gap: 1px; flex: 1; min-width: 0; }
 .mc-select-copy strong, .mc-select-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mc-select-copy strong { font-size: 12px; }
-.mc-select-copy small { color: #c3c1ba; font-size: 11px; }
+.mc-select-copy strong { font-size: var(--font-size-xs); }
+.mc-select-copy small { color: #c3c1ba; font-size: var(--font-size-xs); }
 .mc-instance-select select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 .mc-play-button {
   display: inline-flex;
@@ -174,7 +177,7 @@
   color: #fff;
   box-shadow: inset 0 3px #69a83a, inset 0 -3px #30671a, 0 2px #121c0d;
   font-weight: 800;
-  font-size: 17px;
+  font-size: var(--font-size-md);
   text-transform: uppercase;
   text-shadow: 1px 2px #264c17;
 }
@@ -193,7 +196,7 @@
   color: #e7e5df;
 }
 .mc-play-actions button:hover, .mc-bedrock-notice button:hover { background: #45433e; }
-.mc-play-account { color: #d2d0c9; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc-play-account { color: #d2d0c9; font-size: var(--font-size-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mc-bedrock-notice { padding: 10px 16px; display: flex; align-items: center; gap: 12px; background: #302a20; color: #f6dfb2; }
 .mc-home-content { padding: 20px clamp(16px, 3.4vw, 64px) 80px; }
 .minecraft-mode .home-news-section { margin-top: 0; }
@@ -202,11 +205,11 @@
 .minecraft-mode .news-card:hover { transform: none; border-color: #9cba78; }
 .minecraft-mode .news-card .news-image { aspect-ratio: 3 / 2; }
 .minecraft-mode .news-body { padding: 10px 12px 14px; }
-.minecraft-mode .news-title { font-size: 14px; }
+.minecraft-mode .news-title { font-size: var(--font-size-sm); }
 .minecraft-mode .news-filter-group, .minecraft-mode .news-filter-chip,
 .minecraft-mode .news-filter-pill { border-radius: 2px; }
-.minecraft-mode .news-arrow { border-radius: 2px; background: #302f2d; backdrop-filter: none; }
-.mc-home-summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 22px; padding: 14px 0; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+.minecraft-mode .news-arrow { border-radius: 2px; background: #302f2d; }
+.mc-home-summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 22px; padding: 14px 0; border-top: 1px solid var(--border); color: var(--muted); font-size: var(--font-size-sm); }
 .mc-home-summary strong { color: var(--text); margin-left: 8px; }
 .mc-home-summary button { background: #302f2d; border: 1px solid #55534e; padding: 7px 10px; color: var(--text); }
 .minecraft-mode :focus-visible { outline-color: #a4cf70; }

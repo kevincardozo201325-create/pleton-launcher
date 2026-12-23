@@ -13,7 +13,6 @@ import {
   RotateCcw,
   ShieldCheck,
   Plus,
-  Trash2,
   Users
 } from 'lucide-react'
 import type {
@@ -35,6 +34,7 @@ import { FONT_OPTIONS, THEME_OPTIONS } from '../lib/theme'
 import { forgetCustomFont, loadCustomFont } from '../lib/customFonts'
 import { ThemeSwatch } from '../components/ThemeSwatch'
 import { AccountsPanel } from '../components/AccountsPanel'
+import { HoldButton } from '../components/HoldButton'
 
 type Section =
   | 'general'
@@ -76,19 +76,16 @@ const RESET_ITEMS: Array<{ key: keyof ResetOptions; labelKey: string }> = [
 ]
 
 function SectionHead({
-  icon,
   title,
   subtitle,
   action
 }: {
-  icon: ReactNode
   title: string
   subtitle?: string
   action?: ReactNode
 }) {
   return (
     <div className="settings-section-head">
-      <div className="settings-section-icon">{icon}</div>
       <div className="grow">
         <div className="settings-section-title">{title}</div>
         {subtitle ? <div className="settings-section-sub">{subtitle}</div> : null}
@@ -237,20 +234,16 @@ export function SettingsPage() {
     }
   }
 
-  const removeFont = (font: CustomFont) => {
-    openModal({
-      type: 'confirm',
-      title: t('settings.removeFont'),
-      body: t('settings.removeFontBody'),
-      confirmLabel: t('common.remove'),
-      danger: true,
-      hold: true,
-      onConfirm: async () => {
-        await window.pleton.fonts.remove(font.id)
-        await forgetCustomFont(font.id)
-        setCustomFonts((fonts) => fonts.filter((entry) => entry.id !== font.id))
-      }
-    })
+  const removeFont = async (font: CustomFont) => {
+    try {
+      await window.pleton.fonts.remove(font.id)
+      await forgetCustomFont(font.id)
+      setCustomFonts((fonts) => fonts.filter((entry) => entry.id !== font.id))
+      return true
+    } catch (error) {
+      pushToast({ kind: 'error', title: friendlyError(error, t) })
+      return false
+    }
   }
 
   const toggleEdition = async (edition: Edition) => {
@@ -438,13 +431,7 @@ export function SettingsPage() {
 
   return (
     <div className="page">
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">{t('settings.title')}</h1>
-          <p className="page-subtitle">{t('settings.subtitle')}</p>
-        </div>
-      </div>
-
+      <h1 className="sr-only">{t('settings.title')}</h1>
       <div className="settings-layout">
         <nav className="settings-nav" aria-label={t('settings.title')}>
           {SECTIONS.map((entry) => {
@@ -467,7 +454,6 @@ export function SettingsPage() {
           {section === 'general' ? (
             <section className="settings-section">
               <SectionHead
-                icon={<Monitor size={18} />}
                 title={t('settings.general')}
                 subtitle={t('settings.generalHint')}
               />
@@ -570,7 +556,6 @@ export function SettingsPage() {
           {section === 'appearance' ? (
             <section className="settings-section">
               <SectionHead
-                icon={<Palette size={18} />}
                 title={t('settings.appearance')}
                 subtitle={t('settings.appearanceHint')}
               />
@@ -651,10 +636,7 @@ export function SettingsPage() {
                     <Plus size={14} /> {t('settings.addFont')}
                   </button>
                   {customFonts.filter((font) => font.id === settings.fontFamily).map((font) => (
-                    <button type="button" key={font.id} className="icon-btn" title={t('settings.removeFont')}
-                      aria-label={t('settings.removeFont')} onClick={() => removeFont(font)}>
-                      <Trash2 size={15} />
-                    </button>
+                    <HoldButton key={font.id} size="icon" description={`${t('settings.removeFont')}: ${font.name}`} onConfirm={() => removeFont(font)} />
                   ))}
                 </div>
               </div>
@@ -680,7 +662,6 @@ export function SettingsPage() {
           {section === 'java' ? (
             <section className="settings-section">
               <SectionHead
-                icon={<Coffee size={18} />}
                 title={t('settings.java')}
                 subtitle={t('editor.javaHint')}
               />
@@ -790,7 +771,7 @@ export function SettingsPage() {
                   </button>
                   {settings.java.defaultJavaPath ? (
                     <button type="button" className="btn btn-ghost btn-sm" onClick={() => void clearJava()}>
-                      <Trash2 size={13} />
+                      <RotateCcw size={13} />
                       {t('settings.autoJava')}
                     </button>
                   ) : null}
@@ -822,9 +803,6 @@ export function SettingsPage() {
                 <div className="stack mt-6" style={{ gap: 0 }}>
                   {javaEnvironment.runtimes.map((runtime) => (
                     <div key={`${runtime.source}-${runtime.path}`} className="account-row">
-                      <div className="settings-section-icon">
-                        <Coffee size={15} />
-                      </div>
                       <div className="account-row-info">
                         <div className="account-row-name">
                           Java {runtime.major}
@@ -832,9 +810,7 @@ export function SettingsPage() {
                             className={`badge ${
                               runtime.source === 'managed'
                                 ? 'badge-accent'
-                                : runtime.source === 'custom'
-                                  ? 'badge-success'
-                                  : 'badge-java'
+                                : ''
                             }`}
                           >
                             {runtime.source === 'managed'
@@ -860,7 +836,6 @@ export function SettingsPage() {
           {section === 'storage' ? (
             <section className="settings-section">
               <SectionHead
-                icon={<HardDrive size={18} />}
                 title={t('settings.storage')}
                 subtitle={t('settings.dataFolderHint')}
               />
@@ -897,7 +872,6 @@ export function SettingsPage() {
           {section === 'content' ? (
             <section className="settings-section">
               <SectionHead
-                icon={<KeyRound size={18} />}
                 title={t('settings.contentSources')}
                 subtitle={t('settings.contentSourcesHint')}
               />
@@ -919,7 +893,6 @@ export function SettingsPage() {
           {section === 'updates' ? (
             <section className="settings-section">
               <SectionHead
-                icon={<Download size={18} />}
                 title={t('settings.updates')}
                 subtitle={t('settings.updatesSubtitle')}
               />
@@ -1000,7 +973,6 @@ export function SettingsPage() {
           {section === 'accounts' ? (
             <section className="settings-section">
               <SectionHead
-                icon={<Users size={18} />}
                 title={t('settings.accounts')}
                 subtitle={t('settings.accountsHint')}
               />
@@ -1012,7 +984,6 @@ export function SettingsPage() {
             <>
               <section className="settings-section">
                 <SectionHead
-                  icon={<Info size={18} />}
                   title={t('settings.about')}
                   subtitle={t('settings.aboutBody')}
                 />
@@ -1056,7 +1027,6 @@ export function SettingsPage() {
 
               <section className="settings-section">
                 <SectionHead
-                  icon={<RotateCcw size={18} />}
                   title={t('settings.reset')}
                   subtitle={t('settings.resetBody')}
                 />

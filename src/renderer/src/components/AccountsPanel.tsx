@@ -6,7 +6,6 @@ import {
   Plus,
   ShieldCheck,
   ShieldOff,
-  Trash2,
   UserRound
 } from 'lucide-react'
 import { useApp } from '../store/app'
@@ -14,7 +13,7 @@ import { useT } from '../lib/useT'
 import { friendlyError } from '../lib/errors'
 import { Avatar } from './Avatar'
 import { DeviceCodeCard } from './DeviceCodeCard'
-import { HoldConfirmButton } from './HoldConfirmButton'
+import { HoldButton } from './HoldButton'
 
 export function AccountsPanel() {
   const t = useT()
@@ -32,8 +31,6 @@ export function AccountsPanel() {
   const [offlineOpen, setOfflineOpen] = useState(false)
   const [offlineName, setOfflineName] = useState('')
   const [busy, setBusy] = useState(false)
-  const [confirmRemove, setConfirmRemove] = useState<string | null>(null)
-  const [confirmLogout, setConfirmLogout] = useState(false)
 
   const microsoftAccounts = accounts.filter((account) => account.type === 'microsoft')
 
@@ -105,10 +102,11 @@ export function AccountsPanel() {
     try {
       await window.pleton.accounts.remove(id)
       await refreshAccounts()
-      setConfirmRemove(null)
       pushToast({ kind: 'success', title: t('account.removed') })
+      return true
     } catch (error) {
       pushToast({ kind: 'error', title: friendlyError(error, t) })
+      return false
     } finally {
       setBusy(false)
     }
@@ -119,10 +117,11 @@ export function AccountsPanel() {
     try {
       await window.pleton.accounts.logout()
       await refreshAccounts()
-      setConfirmLogout(false)
       pushToast({ kind: 'success', title: t('account.loggedOut') })
+      return true
     } catch (error) {
       pushToast({ kind: 'error', title: friendlyError(error, t) })
+      return false
     } finally {
       setBusy(false)
     }
@@ -130,8 +129,6 @@ export function AccountsPanel() {
 
   return (
     <div className="stack">
-      <p className="hint">{t('account.subtitle')}</p>
-
       {deviceCode ? <DeviceCodeCard info={deviceCode} onCancel={() => void cancelSignIn()} /> : null}
 
       {microsoft && !microsoft.encryptionAvailable ? (
@@ -201,29 +198,7 @@ export function AccountsPanel() {
                     {t('account.switchTo')}
                   </button>
                 ) : null}
-                {confirmRemove === account.id ? (
-                  <div className="row" style={{ gap: 5 }}>
-                    <HoldConfirmButton label={t('common.confirm')} hint={t('common.holdToConfirm')} danger busy={busy} onConfirm={() => void removeAccount(account.id)} />
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => setConfirmRemove(null)}
-                    >
-                      {t('common.cancel')}
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    className="icon-btn danger"
-                    title={t('account.remove')}
-                    aria-label={t('account.remove')}
-                    disabled={busy}
-                    onClick={() => setConfirmRemove(account.id)}
-                  >
-                    <Trash2 size={15} />
-                  </button>
-                )}
+                <HoldButton size="icon" description={`${t('account.remove')}: ${account.name}`} disabled={busy} onConfirm={() => removeAccount(account.id)} />
               </div>
             )
           })
@@ -289,29 +264,9 @@ export function AccountsPanel() {
           {t('account.addOffline')}
         </button>
         {microsoftAccounts.length > 0 ? (
-          confirmLogout ? (
-            <div className="row" style={{ gap: 5, marginLeft: 'auto' }}>
-              <HoldConfirmButton label={t('common.confirm')} hint={t('common.holdToConfirm')} danger busy={busy} onConfirm={() => void logout()} />
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={() => setConfirmLogout(false)}
-              >
-                {t('common.cancel')}
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              className="btn btn-ghost"
-              style={{ marginLeft: 'auto' }}
-              disabled={busy}
-              onClick={() => setConfirmLogout(true)}
-            >
-              <LogOut size={15} />
-              {t('account.logoutMicrosoft')}
-            </button>
-          )
+          <div className="right">
+            <HoldButton icon={LogOut} label={t('account.logoutMicrosoft')} disabled={busy} onConfirm={logout} />
+          </div>
         ) : null}
       </div>
       <p className="hint">{t('account.manageHint')}</p>

@@ -5,30 +5,25 @@ import rehypeSanitize from 'rehype-sanitize'
 import remarkGfm from 'remark-gfm'
 import {
   ArrowLeft,
-  CalendarDays,
   Code2,
   Download,
   ExternalLink,
   Globe2,
-  Image as ImageIcon,
-  Info,
   MessageSquare,
-  Star,
-  Tag,
-  Users
+  Star
 } from 'lucide-react'
 import type { ContentProject, ContentVersion, Edition, ProviderId } from '@shared/types'
 import { useApp } from '../store/app'
 import { useLocale, useT } from '../lib/useT'
 import { friendlyError } from '../lib/errors'
 import { ListSkeleton, ProjectSkeleton } from '../components/ContentSkeleton'
-import { MagneticButton } from '../components/MagneticButton'
+import { DownloadButton } from '../components/DownloadButton'
+import { isDownloadOf, useDownloadState } from '../lib/projectDownload'
 import { formatBytes, formatCompact, formatDate, timeAgo } from '../lib/format'
 import {
   editionForKind,
   favoriteFromProject,
   isFavorite,
-  kindLabel,
   loaderShortLabel,
   providerLabel
 } from '../lib/content'
@@ -73,6 +68,7 @@ export function ProjectPage() {
   const routeEdition = target?.edition
 
   const [project, setProject] = useState<ContentProject | null>(null)
+  const download = useDownloadState(isDownloadOf(project?.title ?? ''))
   const [versions, setVersions] = useState<ContentVersion[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -241,10 +237,8 @@ export function ProjectPage() {
         <div className="project-info">
           <h1 className="project-title">{project.title}</h1>
           <div className="project-sub">
-            <span className="badge">{providerLabel(t, project.provider)}</span>
-            <span className="badge badge-accent">{kindLabel(t, project.kind)}</span>
-            <span className="muted small">
-              {t('common.by')} {project.author}
+            <span className="muted">
+              {t('common.by')} {project.author}, {providerLabel(t, project.provider)}
             </span>
           </div>
           <p className="page-subtitle" style={{ marginTop: 10 }}>
@@ -272,10 +266,12 @@ export function ProjectPage() {
           </div>
         </div>
         <div className="project-actions">
-          <MagneticButton
-            type="button"
-            className="btn btn-primary"
-            onClick={() =>
+          <DownloadButton
+            status={download.status}
+            progress={download.progress}
+            label={t('project.install')}
+            description={`${t('project.install')}: ${project.title}`}
+            onStart={() =>
               openModal({
                 type: 'install',
                 provider: project.provider,
@@ -285,10 +281,8 @@ export function ProjectPage() {
                 targetProfileId: route.instanceId
               })
             }
-          >
-            <Download size={16} />
-            {t('project.install')}
-          </MagneticButton>
+            onCancel={download.cancellable && download.id ? () => void window.pleton.downloads.cancel(download.id as string) : undefined}
+          />
           <button type="button" className="btn btn-secondary" onClick={() => void toggleFavorite()}>
             <Star size={15} fill={favorite ? 'currentColor' : 'none'} />
             {favorite ? t('project.unfavorite') : t('project.favorite')}
@@ -309,7 +303,6 @@ export function ProjectPage() {
           {project.gallery.length > 0 ? (
             <div className="panel">
               <div className="panel-title">
-                <ImageIcon size={16} />
                 {t('project.gallery')}
               </div>
               <div className="gallery">
@@ -325,7 +318,6 @@ export function ProjectPage() {
 
           <div className="panel">
             <div className="panel-title">
-              <Info size={16} />
               {t('project.about')}
             </div>
             {project.bodyFormat === 'html' ? (
@@ -373,7 +365,6 @@ export function ProjectPage() {
 
           <div className="panel">
             <div className="panel-title">
-              <Tag size={16} />
               {t('project.categories')}
             </div>
             <div className="chip-row">
@@ -436,7 +427,6 @@ export function ProjectPage() {
           <div className="panel">
             <div className="section-header" style={{ marginBottom: 10 }}>
               <div className="panel-title" style={{ marginBottom: 0 }}>
-                <CalendarDays size={16} />
                 {t('project.versions')}
               </div>
               {versions.length > 0 ? (
@@ -494,7 +484,7 @@ export function ProjectPage() {
                           {version.versionNumber || version.name}
                         </span>
                         <span
-                          className={`badge ${version.channel === 'release' ? 'badge-success' : ''}`}
+                          className={`badge ${version.channel === 'release' ? '' : 'badge-warning'}`}
                         >
                           {version.channel}
                         </span>
@@ -531,7 +521,6 @@ export function ProjectPage() {
 
           <div className="panel">
             <div className="panel-title">
-              <Users size={16} />
               {t('project.compatibleVersions')}
             </div>
             <div className="chip-row">

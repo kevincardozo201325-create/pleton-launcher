@@ -6,13 +6,11 @@ import {
   ChevronLeft,
   Copy,
   FolderOpen,
-  Layers,
   Pencil,
   Play,
   Plus,
-  RefreshCw,
+  Search,
   Star,
-  Store,
   Trash2,
   Upload
 } from 'lucide-react'
@@ -23,23 +21,21 @@ import { ListSkeleton } from '../components/ContentSkeleton'
 import { useSettings } from '../lib/hooks'
 import { useLocale, useT } from '../lib/useT'
 import { friendlyError } from '../lib/errors'
-import { formatPlaytime, timeAgo } from '../lib/format'
+import { formatBytes, formatPlaytime, timeAgo } from '../lib/format'
+import { InstanceWorld } from '../components/InstanceArt'
 import { EmptyState } from '../components/EmptyState'
-import { loaderShortLabel } from '../lib/content'
-
-function ProfileIcon({ profile }: { profile: Profile }) {
-  if (profile.icon) {
-    return <img className="profile-icon" src={profile.icon} alt="" />
-  }
-  return <div className="profile-icon">{profile.name.slice(0, 1).toUpperCase()}</div>
-}
+import { instanceSummary } from '../lib/content'
 
 function ProfileStatus({
   profile,
-  revision
+  revision,
+  preparing,
+  onPrepare
 }: {
   profile: Profile
   revision: number
+  preparing: boolean
+  onPrepare: () => void
 }) {
   const t = useT()
   const bedrock = useApp((state) => state.bedrock)
@@ -71,35 +67,22 @@ function ProfileStatus({
   }, [profile.id, profile.edition, profile.updatedAt, revision])
 
   if (profile.edition === 'bedrock') {
-    return bedrock?.installed ? (
-      <span className="badge badge-success">{t('profiles.readyToPlay')}</span>
-    ) : (
-      <span className="badge badge-warning">{t('library.bedrockNotInstalled')}</span>
-    )
+    return bedrock && !bedrock.installed
+      ? <p className="instance-panel-warning">{t('library.bedrockNotInstalled')}</p>
+      : null
   }
 
-  if (loading && !state) {
-    return (
-      <span className="badge">
-        <span className="spinner sm" style={{ width: 10, height: 10 }} />
-        {t('common.loading')}
-      </span>
-    )
-  }
+  // "Ready" is the normal case, so it stays silent.
+  if (loading || state?.ready) return null
 
-  if (!state) {
-    return <span className="badge">{t('profiles.notPrepared')}</span>
-  }
-
-  return state.ready ? (
-    <span className="badge badge-success">{t('profiles.readyToPlay')}</span>
-  ) : (
-    <span
-      className="badge badge-warning"
-      title={state.missing.join(', ')}
-    >
-      {t('profiles.notPrepared')}
-    </span>
+  return (
+    <div className="instance-panel-warning">
+      <p>{t('profiles.preparingHint')}</p>
+      <button type="button" className="btn btn-secondary btn-sm" disabled={preparing} title={state?.missing.join(', ')} onClick={onPrepare}>
+        {preparing ? <span className="spinner sm" /> : null}
+        {preparing ? t('common.preparing') : t('profiles.prepare')}
+      </button>
+    </div>
   )
 }
 
@@ -120,6 +103,9 @@ export function ProfilesPage() {
   const pushToast = useApp((state) => state.pushToast)
 
   const [filter, setFilter] = useState<'all' | Edition>(routeEdition ?? 'all')
+  const [query, setQuery] = useState('')
+  const [sort, setSort] = useState<'recent' | 'name'>('recent')
+  const [selectedId, setSelectedId] = useState('')
   const [preparingId, setPreparingId] = useState<string | null>(null)
   const [launchingId, setLaunchingId] = useState<string | null>(null)
   const [importing, setImporting] = useState(false)
@@ -145,10 +131,21 @@ export function ProfilesPage() {
     setStatusRevision((value) => value + 1)
   }, [profiles, settings.defaultProfileId])
 
-  const visible = useMemo(
-    () => (filter === 'all' ? profiles : profiles.filter((profile) => profile.edition === filter)),
-    [profiles, filter]
-  )
+  const visible = useMemo(() => {
+    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+    return profiles
+      .filter((profile) => filter === 'all' || profile.edition === filter)
+      .filter((profile) => {
+        const text = `${profile.name} ${instanceSummary(t, profile)}`.toLowerCase()
+        return words.every((word) => text.includes(word))
+      })
+      .sort((a, b) =>
+        (sort === 'recent' ? (b.lastPlayedAt ?? '').localeCompare(a.lastPlayedAt ?? '') : 0) ||
+        a.name.localeCompare(b.name, locale)
+      )
+  }, [profiles, filter, query, sort, t, locale])
+  const selected = visible.find((profile) => profile.id === selectedId) ??
+    visible.find((profile) => profile.id === settings.defaultProfileId) ?? visible[0] ?? null
 
   const launch = async (profile: Profile) => {
     if (game.running || launchingId) return
@@ -240,6 +237,7 @@ export function ProfilesPage() {
         title: t('profiles.importedModpack'),
         message: t('install.modpackSuccessBody', { name: result.profileName })
       })
+      setImportDialog(false)
     } catch (error) {
       pushToast({ kind: 'error', title: friendlyError(error, t) })
     } finally {
@@ -298,73 +296,52 @@ export function ProfilesPage() {
     navigate({ page: 'instance', instanceId: profile.id })
   }
 
+  const isDefault = selected?.id === settings.defaultProfileId
+  const busy = selected !== null && busyId === selected.id
+
+  const importButton = (
+    <button
+      type="button"
+      className="btn btn-secondary"
+      disabled={importing}
+      onClick={() => {
+        setImportStep('choice')
+        setImportDialog(true)
+      }}
+    >
+      {importing ? <span className="spinner sm" /> : <FolderOpen size={16} />}
+      {importing ? t('profiles.importing') : t('common.import')}
+    </button>
+  )
+  const createButton = (
+    <button type="button" className="btn btn-primary" onClick={createProfile}>
+      <Plus size={16} />
+      {t('profiles.newProfile')}
+    </button>
+  )
+
   return (
     <div className="page">
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">{t('profiles.title')}</h1>
-          <p className="page-subtitle">{t('profiles.subtitle')}</p>
-        </div>
-        <div className="page-actions">
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={importing}
-            onClick={() => {
-              setImportStep('choice')
-              setImportDialog(true)
-            }}
-          >
-            {importing ? <span className="spinner sm" /> : <FolderOpen size={15} />}
-            {t('profiles.importInstance')}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={importing}
-            onClick={() => void importModpack()}
-          >
-            {importing ? <span className="spinner sm" /> : <Upload size={15} />}
-            {importing ? t('profiles.importing') : t('profiles.importModpack')}
-          </button>
-          <button type="button" className="btn btn-primary" onClick={createProfile}>
-            <Plus size={15} />
-            {t('profiles.newProfile')}
-          </button>
-        </div>
-      </div>
-
-      {settings.editions.java && settings.editions.bedrock ? (
+      <h1 className="sr-only">{t('profiles.title')}</h1>
+      {profiles.length > 0 ? (
         <div className="filter-bar">
-          <div className="chip-row">
-            <button
-              type="button"
-              className={`chip ${filter === 'all' ? 'active' : ''}`}
-              onClick={() => setFilter('all')}
-            >
-              <Layers size={12} />
-              {t('common.all')}
-            </button>
-            <button
-              type="button"
-              className={`chip ${filter === 'java' ? 'active' : ''}`}
-              onClick={() => setFilter('java')}
-            >
-              <Boxes size={12} />
-              {t('edition.javaShort')}
-            </button>
-            <button
-              type="button"
-              className={`chip ${filter === 'bedrock' ? 'active' : ''}`}
-              onClick={() => setFilter('bedrock')}
-            >
-              <Store size={12} />
-              {t('edition.bedrockShort')}
-            </button>
+          <div className="searchbar">
+            <Search size={18} />
+            <input value={query} placeholder={t('profiles.search')} aria-label={t('profiles.search')} onChange={(event) => setQuery(event.target.value)} />
+            {settings.editions.java && settings.editions.bedrock ? (
+              <select className="searchbar-scope" value={filter} aria-label={t('discover.editionFilter')} onChange={(event) => setFilter(event.target.value as 'all' | Edition)}>
+                <option value="all">{t('profiles.all')}</option>
+                <option value="java">{t('edition.javaShort')}</option>
+                <option value="bedrock">{t('edition.bedrockShort')}</option>
+              </select>
+            ) : null}
           </div>
-          <span className="hint right">
-            {t('common.profiles')}: {profiles.length}
-          </span>
+          <select className="filter-select" value={sort} aria-label={t('common.sort')} onChange={(event) => setSort(event.target.value as 'recent' | 'name')}>
+            <option value="recent">{t('profiles.sortRecent')}</option>
+            <option value="name">{t('profiles.sortName')}</option>
+          </select>
+          {importButton}
+          {createButton}
         </div>
       ) : null}
 
@@ -384,6 +361,11 @@ export function ProfilesPage() {
                   <button type="button" className="import-choice" disabled={importing} onClick={() => void importLauncherInstance()}>
                     <span className="import-choice-icon"><FolderOpen size={19} /></span>
                     <span><strong>{t('profiles.importChooseFolder')}</strong><small>{t('profiles.importChooseFolderHint')}</small></span>
+                    <ArrowRight size={16} />
+                  </button>
+                  <button type="button" className="import-choice" disabled={importing} onClick={() => void importModpack()}>
+                    <span className="import-choice-icon"><Upload size={19} /></span>
+                    <span><strong>{t('profiles.importModpack')}</strong><small>{t('profiles.importModpackHint')}</small></span>
                     <ArrowRight size={16} />
                   </button>
                   <button type="button" className="import-choice" disabled={importing} onClick={() => void showExternalLaunchers()}>
@@ -428,73 +410,75 @@ export function ProfilesPage() {
           </DialogLayer>
       ) : null}
 
-      {visible.length === 0 ? (
+      {profiles.length === 0 ? (
         <EmptyState
-          icon={<Layers size={20} />}
           title={t('profiles.empty')}
           body={t('profiles.emptyBody')}
-          action={
-            <button type="button" className="btn btn-primary" onClick={createProfile}>
-              <Plus size={15} />
-              {t('profiles.newProfile')}
-            </button>
-          }
+          action={<div className="row">{createButton}{importButton}</div>}
         />
       ) : (
-        <div className="profile-grid">
-          {visible.map((profile) => {
-            const isDefault = settings.defaultProfileId === profile.id
-            const busy = busyId === profile.id
-
-            return (
-              <article
-                key={profile.id}
-                className={`instance-card ${isDefault ? 'is-default' : ''}`}
-                tabIndex={0}
-                onClick={(event) => {
-                  if ((event.target as HTMLElement).closest('button')) return
-                  openInstance(profile)
-                }}
-                onKeyDown={(event) => {
-                  if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
-                    event.preventDefault()
-                    openInstance(profile)
-                  }
-                }}
-              >
-                <div className="instance-card-top">
-                  <ProfileIcon profile={profile} />
-                  <div className="grow">
-                    <button type="button" className="instance-card-name" onClick={() => openInstance(profile)}>
-                      {profile.name}
-                    </button>
-                    <div className="instance-card-subtitle">
-                      {profile.edition === 'java' && profile.java
-                        ? `${loaderShortLabel(profile.java.loader)} · ${profile.java.versionId} · ${t('edition.java')}`
-                        : t('edition.bedrock')}
+        <div className="instance-browser">
+          {selected ? (
+            <div className="instance-grid">
+              {visible.map((profile) => (
+                <article key={profile.id} className={`instance-card ${profile.id === selected.id ? 'selected' : ''}`}>
+                  <button
+                    type="button"
+                    className="instance-card-cover"
+                    aria-pressed={profile.id === selected.id}
+                    aria-label={profile.name}
+                    onClick={() => setSelectedId(profile.id)}
+                    onDoubleClick={() => openInstance(profile)}
+                  >
+                    <InstanceWorld id={profile.id} view="cover" />
+                    {profile.icon ? <img src={profile.icon} alt="" /> : null}
+                  </button>
+                  <div className="instance-card-foot">
+                    <div>
+                      <strong title={profile.name}>{profile.name}</strong>
+                      <span>{instanceSummary(t, profile)}</span>
                     </div>
-                    <div className="instance-card-status">
-                      <ProfileStatus profile={profile} revision={statusRevision} />
-                    </div>
-                  </div>
-                  {isDefault ? <span className="badge badge-accent instance-current-badge">{t('instance.current')}</span> : null}
-                </div>
-                <div className="instance-card-footer">
-                  <span className="instance-card-version"><Box size={13} /> {profile.java?.versionId ?? bedrock?.version ?? t('common.ready')}</span>
-                  <div className="instance-card-actions">
-                    <button type="button" className={`icon-btn ${isDefault ? 'active' : ''}`} title={t('profiles.setDefault')} aria-label={t('profiles.setDefault')} disabled={isDefault || busy} onClick={() => void setDefault(profile)}><Star size={14} fill={isDefault ? 'currentColor' : 'none'} /></button>
-                    <button type="button" className="icon-btn" title={t('common.openFolder')} aria-label={t('common.openFolder')} disabled={busy} onClick={() => void window.pleton.profiles.openFolder(profile.id)}><FolderOpen size={14} /></button>
-                    <button type="button" className="icon-btn" title={t('profiles.editProfile')} aria-label={t('profiles.editProfile')} disabled={busy} onClick={() => openModal({ type: 'profile', profileId: profile.id })}><Pencil size={14} /></button>
-                    <button type="button" className="icon-btn" title={t('common.duplicate')} aria-label={t('common.duplicate')} disabled={busy} onClick={() => void duplicate(profile)}>{busy ? <span className="spinner sm" /> : <Copy size={14} />}</button>
-                    <button type="button" className="icon-btn danger" title={t('common.delete')} aria-label={t('common.delete')} disabled={busy} onClick={() => remove(profile)}><Trash2 size={14} /></button>
-                    <button type="button" className="btn btn-primary btn-sm instance-open-button" onClick={() => openInstance(profile)}>
-                      {t('instance.open')} <ArrowRight size={14} />
+                    <button type="button" className="icon-btn" title={t('common.play')} aria-label={`${t('common.play')}: ${profile.name}`} disabled={game.running || Boolean(launchingId)} onClick={() => void launch(profile)}>
+                      {launchingId === profile.id ? <span className="spinner sm" /> : <Play size={16} fill="currentColor" />}
                     </button>
                   </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <EmptyState title={t('profiles.noMatches')} body={t('profiles.noMatchesBody')} />
+          )}
+          {selected ? (
+            <aside className="instance-panel" aria-labelledby="instance-panel-title">
+              <div className="instance-panel-art">
+                <InstanceWorld id={selected.id} view="wide" />
+              </div>
+              <div className="instance-panel-body">
+                <h2 id="instance-panel-title">{selected.name}</h2>
+                <p className="instance-panel-version">{instanceSummary(t, selected)}</p>
+                <dl>
+                  <div><dt>{t('profiles.lastPlayed')}</dt><dd>{selected.lastPlayedAt ? timeAgo(selected.lastPlayedAt, locale) : t('home.neverPlayed')}</dd></div>
+                  <div><dt>{t('profiles.playTime')}</dt><dd>{formatPlaytime(selected.playTimeMs, locale)}</dd></div>
+                  {selected.java?.memoryMb ? <div><dt>{t('home.memory')}</dt><dd>{formatBytes(selected.java.memoryMb * 1024 * 1024, 0)}</dd></div> : null}
+                </dl>
+                <ProfileStatus key={selected.id} profile={selected} revision={statusRevision} preparing={preparingId === selected.id} onPrepare={() => void prepare(selected)} />
+                <div className="instance-panel-tools">
+                  <button type="button" className={`icon-btn ${isDefault ? 'active' : ''}`} title={isDefault ? t('profiles.default') : t('profiles.setDefault')} aria-label={isDefault ? t('profiles.default') : t('profiles.setDefault')} disabled={isDefault || busy} onClick={() => void setDefault(selected)}><Star size={16} fill={isDefault ? 'currentColor' : 'none'} /></button>
+                  <button type="button" className="icon-btn" title={t('common.openFolder')} aria-label={t('common.openFolder')} disabled={busy} onClick={() => void window.pleton.profiles.openFolder(selected.id)}><FolderOpen size={16} /></button>
+                  <button type="button" className="icon-btn" title={t('profiles.editProfile')} aria-label={t('profiles.editProfile')} disabled={busy} onClick={() => openModal({ type: 'profile', profileId: selected.id })}><Pencil size={16} /></button>
+                  <button type="button" className="icon-btn" title={t('common.duplicate')} aria-label={t('common.duplicate')} disabled={busy} onClick={() => void duplicate(selected)}>{busy ? <span className="spinner sm" /> : <Copy size={16} />}</button>
+                  <button type="button" className="icon-btn danger" title={t('common.delete')} aria-label={t('common.delete')} disabled={busy} onClick={() => remove(selected)}><Trash2 size={16} /></button>
                 </div>
-              </article>
-            )
-          })}
+                <div className="instance-panel-actions">
+                  <button type="button" className="btn btn-secondary btn-lg" onClick={() => openInstance(selected)}>{t('home.manageInstance')}</button>
+                  <button type="button" className="btn btn-primary btn-lg" disabled={game.running || Boolean(launchingId)} onClick={() => void launch(selected)}>
+                    {launchingId === selected.id ? <span className="spinner sm" /> : <Play size={16} fill="currentColor" />}
+                    {game.running && game.profileId === selected.id ? t('home.running') : selected.edition === 'bedrock' && bedrock && !bedrock.installed ? t('home.openStore') : t('common.play')}
+                  </button>
+                </div>
+              </div>
+            </aside>
+          ) : null}
         </div>
       )}
     </div>

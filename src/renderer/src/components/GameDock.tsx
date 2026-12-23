@@ -54,10 +54,7 @@ export function GameDock() {
             {game.profileName ?? t('game.running')}
           </div>
           <div className="game-dock-sub">
-            {game.edition === 'bedrock' ? t('edition.bedrockShort') : t('edition.javaShort')}
-            {' · '}
-            {elapsedLabel}
-            {startedAt ? ` · ${startedAt}` : ''}
+            {startedAt ? t('home.runningSince', { time: startedAt }) : t('game.running')} ({elapsedLabel})
           </div>
         </div>
         <button

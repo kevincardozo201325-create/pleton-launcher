@@ -2,13 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowLeft,
   Box,
-  Boxes,
-  Clock3,
-  Cog,
   FileText,
   Folder,
   FolderOpen,
-  GitBranch,
   Globe2,
   HardDrive,
   Package,
@@ -18,25 +14,20 @@ import {
   Upload
 } from 'lucide-react'
 import type { InstanceContentOverview, LogPreview, Profile, WorldEntry } from '@shared/types'
+import { InstanceIcon, InstanceWorld } from '../components/InstanceArt'
 import { useApp } from '../store/app'
 import { useSettings } from '../lib/hooks'
 import { useT } from '../lib/useT'
 import { friendlyError } from '../lib/errors'
 import { formatPlaytime } from '../lib/format'
-import { loaderShortLabel } from '../lib/content'
+import { instanceSummary } from '../lib/content'
 import { InstanceContentPanel } from './InstanceContentPanel'
 import { SlidingTabs } from '../components/SlidingTabs'
-import { MagneticButton } from '../components/MagneticButton'
 
 type InstanceTab = 'content' | 'folders' | 'worlds' | 'logs' | 'console'
 
 const FOLDERS = ['mods', 'config', 'resourcepacks', 'shaderpacks', 'datapacks', 'saves', 'logs']
 const EMPTY_LOGS: string[] = []
-
-function InstanceIcon({ profile }: { profile: Profile }) {
-  if (profile.icon) return <img className="instance-hero-icon" src={profile.icon} alt="" />
-  return <div className="instance-hero-icon instance-icon-fallback">{profile.name.slice(0, 1).toUpperCase()}</div>
-}
 
 export function InstanceDetailPage({ profileId }: { profileId: string }) {
   const t = useT()
@@ -149,58 +140,42 @@ export function InstanceDetailPage({ profileId }: { profileId: string }) {
 
   return (
     <div className="page instance-detail-page">
-      <button type="button" className="btn btn-ghost btn-sm instance-back" onClick={() => navigate({ page: 'profiles' })}>
-        <ArrowLeft size={14} /> {t('instance.back')}
-      </button>
-
       <section className="instance-hero">
+        <InstanceWorld id={profile.id} view="wide" />
         <div className="instance-identity">
-          <InstanceIcon profile={profile} />
+          {profile.icon ? <InstanceIcon profile={profile} className="instance-hero-icon" /> : null}
           <div className="instance-identity-copy">
             <h1 className="instance-title">{profile.name}</h1>
             <div className="instance-subtitle">
-              {profile.edition === 'java' ? t('edition.java') : t('edition.bedrock')}
+              <span>{instanceSummary(t, profile)}</span>
+              {profile.edition === 'java' ? <span>{t('library.modsTab')} <strong>{modCount}</strong></span> : null}
+              <span>{t('library.worldsTab')} <strong>{worlds.length}</strong></span>
+              <span>{t('profiles.playTime')} <strong>{formatPlaytime(profile.playTimeMs, settings.locale)}</strong></span>
             </div>
             <div className="instance-tags">
-              <span className="tag"><HardDrive size={11} /> {t('instance.isolated')}</span>
               {isDefault ? <span className="badge badge-accent">{t('profiles.default')}</span> : null}
               {running ? <span className="badge badge-success"><span className="pulse-dot" /> {t('home.running')}</span> : null}
             </div>
           </div>
         </div>
         <div className="instance-hero-actions">
-          <button type="button" className="icon-btn" title={t('common.openFolder')} aria-label={t('common.openFolder')} onClick={() => void openFolder()}>
+          <button type="button" className="btn btn-glass btn-square" title={t('common.openFolder')} aria-label={t('common.openFolder')} onClick={() => void openFolder()}>
             <FolderOpen size={16} />
           </button>
-          <button type="button" className="icon-btn" title={t('instance.importWorld')} aria-label={t('instance.importWorld')} onClick={() => setTab('worlds')}>
+          <button type="button" className="btn btn-glass btn-square" title={t('instance.importWorld')} aria-label={t('instance.importWorld')} onClick={() => setTab('worlds')}>
             <Upload size={16} />
           </button>
-          <button type="button" className="icon-btn" title={t('profiles.editProfile')} aria-label={t('profiles.editProfile')} onClick={() => openModal({ type: 'profile', profileId: profile.id })}>
+          <button type="button" className="btn btn-glass btn-square" title={t('profiles.editProfile')} aria-label={t('profiles.editProfile')} onClick={() => openModal({ type: 'profile', profileId: profile.id })}>
             <Settings2 size={16} />
           </button>
-          <MagneticButton type="button" className="btn btn-primary instance-play" disabled={launching || (game.running && !running)} onClick={() => void launch()}>
+          <button type="button" className="btn btn-primary btn-lg instance-play" disabled={launching || (game.running && !running)} onClick={() => void launch()}>
             {launching ? <span className="spinner sm" /> : <Play size={15} fill="currentColor" />}
             {launching ? t('home.launching') : profile.edition === 'bedrock' && !bedrock?.installed ? t('home.openStore') : running ? t('home.running') : t('common.play')}
-          </MagneticButton>
+          </button>
         </div>
-      </section>
-
-      <section className="instance-stat-grid">
-        <div className="instance-stat"><span className="instance-stat-icon"><Cog size={19} /></span><div><div className="eyebrow">{t('instance.loader')}</div><strong>{profile.java ? loaderShortLabel(profile.java.loader) : '—'}</strong></div></div>
-        <div className="instance-stat"><span className="instance-stat-icon"><GitBranch size={19} /></span><div><div className="eyebrow">{t('instance.version')}</div><strong>{profile.java?.versionId ?? bedrock?.version ?? '—'}</strong></div></div>
-        <div className="instance-stat"><span className="instance-stat-icon"><Boxes size={19} /></span><div><div className="eyebrow">{t('library.modsTab')}</div><strong>{profile.edition === 'java' ? modCount : '—'}</strong></div></div>
-        <div className="instance-stat"><span className="instance-stat-icon"><Globe2 size={19} /></span><div><div className="eyebrow">{t('library.worldsTab')}</div><strong>{worlds.length}</strong></div></div>
       </section>
 
       <section className="instance-control">
-        <div className="instance-control-head">
-          <div>
-            <h2>{t('instance.controlCenter')}</h2>
-          </div>
-          <div className="instance-control-meta">
-            <Clock3 size={13} /> {formatPlaytime(profile.playTimeMs, settings.locale)}
-          </div>
-        </div>
         <SlidingTabs className="instance-tabs" label={t('instance.controlCenter')}>
           {profile.edition === 'java' ? (
             <button type="button" className="instance-discover-tab" onClick={() => navigate({ page: 'discover', instanceId: profile.id })}>
@@ -250,7 +225,7 @@ export function InstanceDetailPage({ profileId }: { profileId: string }) {
                   {loading ? <span className="spinner sm" /> : <RefreshCw size={13} />} {t('library.refresh')}
                 </button>
               </div>
-              {profile.edition !== 'java' ? <div className="notice accent">{t('instance.logUnavailable')}</div> : logPreview?.content ? <pre className="instance-log-output">{logPreview.content}</pre> : <div className="empty"><FileText size={24} /><div className="empty-title">{t('instance.noLogs')}</div><p className="empty-body">{t('instance.noLogsBody')}</p></div>}
+              {profile.edition !== 'java' ? <div className="notice accent">{t('instance.logUnavailable')}</div> : logPreview?.content ? <pre className="instance-log-output">{logPreview.content}</pre> : <div className="empty"><div className="empty-title">{t('instance.noLogs')}</div><p className="empty-body">{t('instance.noLogsBody')}</p></div>}
             </div>
           ) : null}
 
@@ -259,7 +234,7 @@ export function InstanceDetailPage({ profileId }: { profileId: string }) {
               <div className="instance-panel-heading">
                 <div><h3>{t('instance.console')}</h3><p>{running ? t('instance.consoleLive') : t('instance.consoleIdle')}</p></div>
               </div>
-              {logs.length ? <pre className="instance-log-output">{logs.join('\n')}</pre> : <div className="empty"><HardDrive size={24} /><div className="empty-title">{t('instance.consoleEmpty')}</div><p className="empty-body">{t('instance.consoleEmptyBody')}</p></div>}
+              {logs.length ? <pre className="instance-log-output">{logs.join('\n')}</pre> : <div className="empty"><div className="empty-title">{t('instance.consoleEmpty')}</div><p className="empty-body">{t('instance.consoleEmptyBody')}</p></div>}
             </div>
           ) : null}
         </div>

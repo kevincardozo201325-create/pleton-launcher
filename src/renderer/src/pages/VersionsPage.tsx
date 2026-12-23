@@ -2,11 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   Boxes,
   Check,
-  Coffee,
   Download,
   RefreshCw,
-  Search,
-  Sparkles
+  Search
 } from 'lucide-react'
 import type { JavaVersionInfo, Profile } from '@shared/types'
 import { useApp } from '../store/app'
@@ -14,6 +12,8 @@ import { useLocale, useT } from '../lib/useT'
 import { friendlyError } from '../lib/errors'
 import { formatDate } from '../lib/format'
 import { EmptyState } from '../components/EmptyState'
+import { DownloadButton } from '../components/DownloadButton'
+import { useDownloadState } from '../lib/projectDownload'
 
 const TYPE_KEYS: Record<string, string> = {
   release: 'versions.versionTypeRelease',
@@ -101,6 +101,8 @@ export function VersionsPage() {
   const createProfile = (version: string) => {
     openModal({ type: 'profile', edition: 'java', versionId: version })
   }
+
+  const runtimeDownload = useDownloadState((item) => item.kind === 'runtime')
 
   const installRuntime = async (major: number) => {
     if (installingMajor !== null) return
@@ -217,7 +219,6 @@ export function VersionsPage() {
               className={`chip ${typeFilter === 'all' ? 'active' : ''}`}
               onClick={() => setTypeFilter('all')}
             >
-              <Sparkles size={12} />
               {t('common.all')}
             </button>
             <button
@@ -249,7 +250,6 @@ export function VersionsPage() {
           </div>
         ) : versionsError && !manifest ? (
           <EmptyState
-            icon={<Boxes size={20} />}
             title={t('versions.manifestError')}
             body={versionsError}
             action={
@@ -264,7 +264,7 @@ export function VersionsPage() {
             }
           />
         ) : filtered.length === 0 ? (
-          <EmptyState icon={<Search size={20} />} title={t('common.noResults')} />
+          <EmptyState title={t('common.noResults')} />
         ) : (
           <>
             <div className="version-table">
@@ -330,9 +330,6 @@ export function VersionsPage() {
 
       <section className="settings-section">
         <div className="settings-section-head">
-          <div className="settings-section-icon">
-            <Coffee size={18} />
-          </div>
           <div className="grow">
             <div className="settings-section-title">{t('versions.javaRuntimes')}</div>
             <div className="settings-section-sub">{t('versions.javaRuntimesBody')}</div>
@@ -361,25 +358,17 @@ export function VersionsPage() {
               <div className="setting-control" style={{ maxWidth: 520 }}>
                 {RUNTIME_TARGETS.map((major) => {
                   const managed = managedMajors.has(major)
+                  if (managed) return <span key={major} className="runtime-installed"><Check size={15} />Java {major}</span>
                   return (
-                    <button
+                    <DownloadButton
                       key={major}
-                      type="button"
-                      className={`btn btn-sm ${managed ? 'btn-secondary' : 'btn-primary'}`}
-                      disabled={managed || installingMajor !== null}
-                      onClick={() => void installRuntime(major)}
-                    >
-                      {installingMajor === major ? (
-                        <span className="spinner sm" />
-                      ) : managed ? (
-                        <Check size={13} />
-                      ) : (
-                        <Download size={13} />
-                      )}
-                      {managed
-                        ? `Java ${major}`
-                        : t('versions.installJava', { major })}
-                    </button>
+                      size="sm"
+                      status={installingMajor === major ? 'downloading' : 'idle'}
+                      progress={installingMajor === major ? runtimeDownload.progress : null}
+                      label={t('versions.installJava', { major })}
+                      disabled={installingMajor !== null && installingMajor !== major}
+                      onStart={() => void installRuntime(major)}
+                    />
                   )
                 })}
               </div>
@@ -391,9 +380,6 @@ export function VersionsPage() {
               <div className="stack mt-10" style={{ gap: 8 }}>
                 {javaEnvironment.runtimes.map((runtime) => (
                   <div key={`${runtime.source}-${runtime.path}`} className="account-row">
-                    <div className="settings-section-icon">
-                      <Coffee size={16} />
-                    </div>
                     <div className="account-row-info">
                       <div className="account-row-name">
                         Java {runtime.major}
