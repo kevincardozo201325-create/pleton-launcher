@@ -1,24 +1,24 @@
 # Changelog
 
-## 1.0.18 - 2026-12-23
+## 0.17.0 - 2026-12-23
 
 - Los packs de Bedrock se leen y se instalan en la carpeta que usan las versiones 1.21.120 y posteriores. Antes iban a la carpeta antigua, que el juego ya no lee.
 - La lista de mundos de Bedrock incluye los de todos los jugadores del equipo.
 - Al importar un mundo en esas versiones, el launcher se lo pasa a Minecraft, que lo guarda en el jugador con la sesión iniciada.
 
-## 1.0.17 - 2026-12-22
+## 0.16.0 - 2026-12-22
 
 - Corrige el inicio de Minecraft Bedrock, que abría la carpeta Documentos con las versiones 1.21.120 y posteriores. El launcher lee ahora de Windows el identificador del juego instalado.
 - Jugar a Bedrock pide una cuenta de Microsoft: si no hay ninguna, avisa y abre la ventana de cuentas.
 
-## 1.0.16 - 2026-12-22
+## 0.15.0 - 2026-12-22
 
 - Cambia `extract-zip`, que tiene una vulnerabilidad alta sin corregir, por un extractor propio en `src/main/util/archive.ts`. Rechaza los ZIP con enlaces simbólicos, rutas que salen de la carpeta de destino o tamaños falsos.
 - Elimina `@xmcl/installer`, que no se usaba y arrastraba nueve avisos de `npm audit`.
 - Fija versiones corregidas de dependencias indirectas con `overrides`: `minimatch`, `plist`, `semver`, `tar` y `uuid`.
 - Añade `npm test`, con pruebas del extractor frente a archivos maliciosos.
 
-## 1.0.15 - 2026-12-22
+## 0.14.0 - 2026-12-22
 
 - Añade `docs/IA-SLOP.md`, la guía de diseño contra la IA Slop, y la aplica a toda la interfaz.
 - Renueva el estilo: superficies neutras, esquinas redondeadas, DM Sans como tipografía predeterminada y un panel de contenido elevado sobre el marco. Cada tema conserva su acento.
@@ -39,36 +39,36 @@
 - Corrige el tiempo jugado de Inicio, que sumaba todas las instancias, y varios textos en español.
 - Corrige `npm ci`, que fallaba por un conflicto entre `overrides` y `@xmcl/unzip`.
 
-## 1.0.12 - 2026-12-22
+## 0.11.0 - 2026-12-22
 
 - Invierte la jerarquía de superficies de Home y el shell: el marco exterior (barra de título y barra lateral) usa el tono más oscuro, el área de contenido un tono intermedio y los paneles y tarjetas interiores el tono más claro.
 
-## 1.0.11 - 2026-12-22
+## 0.10.0 - 2026-12-22
 
 - Rediseña la pantalla Home con un estilo de escritorio más sobrio: hero compacto en una sola franja, metadatos del perfil en una línea y sin escena voxel.
 - Unifica la barra lateral con el acento verde de Home, estado activo sutil con barra de acento y acceso rápido solo cuando hay dos o más instancias.
 - Limpia las secciones de noticias y modpacks: noticias sin tarjetas con borde y columnas exactas, y modpacks de igual altura, descripción de dos líneas y fuente indicada una sola vez.
 
-## 1.0.10 - 2026-12-22
+## 0.9.0 - 2026-12-22
 
 - Deja el fondo de la aplicación en un color plano, sin el patrón de cuadrados.
 - Escala la interfaz automáticamente en monitores grandes y ultrawide para mejorar el tamaño de textos, controles y márgenes.
 
-## 1.0.9 - 2026-12-22
+## 0.8.0 - 2026-12-22
 
 - Rediseña los iconos de la barra lateral con trazos redondeados y un acabado duotono suave, manteniendo el significado de cada sección.
 - Ajusta ligeramente el tamaño y la presencia de los iconos de navegación.
 
-## 1.0.8 - 2026-12-21
+## 0.7.0 - 2026-12-21
 
 - Ajusta el tema Aurora a una paleta verde inspirada en el logo de PLETON.
 - Fija el icono del tema al crear la ventana y actualiza todos los accesos directos para que la barra de tareas de Windows muestre el logo correcto.
 
-## 1.0.7 - 2026-12-21
+## 0.6.0 - 2026-12-21
 
 - Rediseña el logo de PLETON con las variantes de color ligadas al tema activo y actualiza los iconos de la aplicación y los accesos directos.
 
-## 1.0.2 - 2026-12-11
+## 0.1.0 - 2026-12-11
 
 - Aumenta la visibilidad del patrón de puntos del fondo sin hacer transparentes los paneles ni las tarjetas.
 - Unifica el patrón de fondo del onboarding con el resto de la aplicación.

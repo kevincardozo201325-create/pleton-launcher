@@ -171,7 +171,7 @@ El movimiento responde a una acción de la persona o muestra un progreso real, s
 
 El estilo Minecraft opcional conserva sus mayúsculas y relieves porque imita a propósito al launcher oficial.
 
-## 8. Auditoría de la versión 1.0.12
+## 8. Auditoría de la versión 0.11.0
 
 | Dónde | Qué se encontró | Qué se hizo |
 | --- | --- | --- |
