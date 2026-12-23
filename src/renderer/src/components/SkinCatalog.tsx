@@ -3,6 +3,7 @@ import { Search } from 'lucide-react'
 import type { SkinVariant } from '@shared/types'
 import { EmptyState } from './EmptyState'
 import { SkinHead } from './SkinHead'
+import { Select } from './Select'
 import {
   SKIN_COSMETICS,
   SKIN_PRESETS,
@@ -157,16 +158,16 @@ export function SkinCatalog({
           ) : null}
         </div>
         {tab === 'skins' ? (
-          <select
+          <Select
             className="filter-select"
             value={category}
             aria-label={t('skins.catalog.categoryFilterLabel')}
-            onChange={(event) => setCategory(event.target.value as CategoryFilter)}
+            onChange={(value) => setCategory(value as CategoryFilter)}
           >
             <option value="all">{t('skins.catalog.allCategories')}</option>
             <option value="default">{t('skins.catalog.categoryDefault')}</option>
             <option value="themed">{t('skins.catalog.categoryThemed')}</option>
-          </select>
+          </Select>
         ) : null}
       </div>
 

@@ -102,6 +102,7 @@ interface RunningGame {
 let currentGame: RunningGame | null = null
 const baseInstallLocks = new Map<string, Promise<JavaVersionJson>>()
 const loaderCache = new Map<string, { at: number; items: LoaderVersionInfo[] }>()
+const loaderGameCache = new Map<LoaderKind, { at: number; items: string[] }>()
 
 function report(
   options: PrepareOptions,
@@ -831,6 +832,43 @@ export async function listLoaderVersions(kind: LoaderKind, minecraftVersion: str
   items.sort((a, b) => compareVersionsDescending(a.version, b.version))
   items = items.slice(0, 120)
   loaderCache.set(cacheKey, { at: Date.now(), items })
+  return items
+}
+
+/** Minecraft versions that have a downloadable version for the given loader. */
+export async function listLoaderGameVersions(kind: LoaderKind): Promise<string[]> {
+  if (kind === 'vanilla') return []
+  const cached = loaderGameCache.get(kind)
+  if (cached && Date.now() - cached.at < LOADER_CACHE_TTL_MS) return cached.items
+  let items: string[] = []
+  if (kind === 'fabric' || kind === 'quilt') {
+    const base = kind === 'fabric' ? FABRIC_META : QUILT_META
+    const entries = await fetchJson<Array<{ version?: string }>>(`${base}/versions/game`, {
+      timeoutMs: 25000
+    })
+    items = entries.map((entry) => entry?.version ?? '').filter(Boolean)
+  } else {
+    const xml = await fetchText(
+      kind === 'forge'
+        ? `${FORGE_MAVEN}/net/minecraftforge/forge/maven-metadata.xml`
+        : `${NEOFORGE_MAVEN}/net/neoforged/neoforge/maven-metadata.xml`
+    )
+    const loaderVersions = parseMavenVersions(xml)
+    const manifest = await getVersionManifest()
+    items = manifest.versions
+      .map((entry) => entry.id)
+      .filter((id) => {
+        if (kind === 'forge') {
+          return loaderVersions.some((entry) => entry === id || entry.startsWith(`${id}-`))
+        }
+        const expectedPrefix = id.startsWith('1.') ? id.slice(2) : id
+        return loaderVersions.some(
+          (entry) => entry === expectedPrefix || entry.startsWith(`${expectedPrefix}.`)
+        )
+      })
+  }
+  items = [...new Set(items)]
+  loaderGameCache.set(kind, { at: Date.now(), items })
   return items
 }
 

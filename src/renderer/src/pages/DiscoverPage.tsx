@@ -25,9 +25,12 @@ import { ContentCard } from '../components/ContentCard'
 import { ContentSkeleton } from '../components/ContentSkeleton'
 import { EmptyState } from '../components/EmptyState'
 import { isFavorite, kindOptions, instanceSummary } from '../lib/content'
+import { canInstallDirect, installIntoInstance } from '../lib/instanceInstall'
 import { MinecraftNewsSection } from '../components/MinecraftNewsSection'
+import { Select } from '../components/Select'
 
 interface DiscoverCache {
+  instanceId?: string
   edition: Edition
   provider: ProviderId
   kind: ContentKind | 'all'
@@ -63,9 +66,12 @@ export function DiscoverPage() {
         ? 'java'
         : 'bedrock')
 
+  const sameInstanceCache = cached && cached.instanceId === route.instanceId ? cached : null
   const [edition, setEdition] = useState<Edition>(initialEdition)
   const [provider] = useState<ProviderId>('modrinth')
-  const [kind, setKind] = useState<ContentKind | 'all'>(targetProfile ? 'mod' : cached?.kind ?? 'all')
+  const [kind, setKind] = useState<ContentKind | 'all'>(
+    targetProfile ? sameInstanceCache?.kind ?? 'mod' : cached?.kind ?? 'all'
+  )
   const [query, setQuery] = useState(targetProfile ? '' : cached?.query ?? '')
   const [gameVersion, setGameVersion] = useState(targetProfile?.java?.versionId ?? cached?.gameVersion ?? '')
   const [loader, setLoader] = useState(
@@ -84,10 +90,18 @@ export function DiscoverPage() {
   const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
-    cached = { edition, provider, kind, query, gameVersion, loader, sort, offset }
-  }, [edition, provider, kind, query, gameVersion, loader, sort, offset])
+    cached = { instanceId: route.instanceId, edition, provider, kind, query, gameVersion, loader, sort, offset }
+  }, [route.instanceId, edition, provider, kind, query, gameVersion, loader, sort, offset])
+
+  useEffect(() => {
+    document.querySelector('.main-scroll')?.scrollTo({ top: 0 })
+  }, [offset])
 
   const canSearch = edition === 'java'
+  // Inside an instance, results always match its Minecraft version and mod loader.
+  const effectiveGameVersion = targetProfile?.java?.versionId ?? gameVersion
+  const effectiveLoader =
+    targetProfile?.java && (kind === 'mod' || kind === 'modpack') ? targetProfile.java.loader : loader
 
   useEffect(() => {
     let cancelled = false
@@ -124,8 +138,8 @@ export function DiscoverPage() {
           edition,
           kind,
           query: query.trim(),
-          gameVersion: gameVersion || null,
-          loader: (loader || null) as LoaderKind | null,
+          gameVersion: effectiveGameVersion || null,
+          loader: (effectiveLoader || null) as LoaderKind | null,
           sort,
           offset,
           limit: LIMIT
@@ -147,7 +161,7 @@ export function DiscoverPage() {
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [provider, edition, kind, query, gameVersion, loader, sort, offset, canSearch, reloadKey, t])
+  }, [provider, edition, kind, query, effectiveGameVersion, effectiveLoader, sort, offset, canSearch, reloadKey, t])
 
   const kinds = useMemo(() => kindOptions(t, edition), [t, edition])
   const showLoader =
@@ -246,12 +260,12 @@ export function DiscoverPage() {
               ×
             </button>
           ) : null}
-          <select
+          <Select
             className="searchbar-scope"
             value={kind}
             aria-label={t('discover.kindFilter')}
-            onChange={(event) => {
-              const next = event.target.value as ContentKind | 'all'
+            onChange={(value) => {
+              const next = value as ContentKind | 'all'
               setKind(next)
               setOffset(0)
               if (next !== 'mod' && next !== 'modpack') setLoader('')
@@ -263,14 +277,14 @@ export function DiscoverPage() {
                 {entry.label}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
-        {versions.length > 0 ? (
-          <select
+        {!targetProfile && versions.length > 0 ? (
+          <Select
             className="filter-select"
             value={gameVersion}
-            onChange={(event) => {
-              setGameVersion(event.target.value)
+            onChange={(value) => {
+              setGameVersion(value)
               setOffset(0)
             }}
             aria-label={t('discover.versionFilter')}
@@ -281,14 +295,14 @@ export function DiscoverPage() {
                 {version}
               </option>
             ))}
-          </select>
+          </Select>
         ) : null}
-        {showLoader ? (
-          <select
+        {!targetProfile && showLoader ? (
+          <Select
             className="filter-select"
             value={loader}
-            onChange={(event) => {
-              setLoader(event.target.value)
+            onChange={(value) => {
+              setLoader(value)
               setOffset(0)
             }}
             aria-label={t('discover.loaderFilter')}
@@ -299,13 +313,13 @@ export function DiscoverPage() {
                 {entry.label}
               </option>
             ))}
-          </select>
+          </Select>
         ) : null}
-        <select
+        <Select
           className="filter-select"
           value={sort}
-          onChange={(event) => {
-            setSort(event.target.value as DiscoverCache['sort'])
+          onChange={(value) => {
+            setSort(value as DiscoverCache['sort'])
             setOffset(0)
           }}
           aria-label={t('common.sort')}
@@ -314,7 +328,7 @@ export function DiscoverPage() {
           <option value="downloads">{t('discover.sortDownloads')}</option>
           <option value="newest">{t('discover.sortNewest')}</option>
           <option value="updated">{t('discover.sortUpdated')}</option>
-        </select>
+        </Select>
       </div>
 
       <div className="notice discover-notice">
@@ -372,7 +386,17 @@ export function DiscoverPage() {
                     instanceId: route.instanceId
                   })
                 }
-                onInstall={() =>
+                onInstall={() => {
+                  if (targetProfile && canInstallDirect(hit.kind)) {
+                    void installIntoInstance({
+                      provider: hit.provider,
+                      projectId: hit.id,
+                      kind: hit.kind,
+                      profile: targetProfile,
+                      t
+                    })
+                    return
+                  }
                   openModal({
                     type: 'install',
                     provider: hit.provider,
@@ -381,7 +405,7 @@ export function DiscoverPage() {
                     edition,
                     targetProfileId: route.instanceId
                   })
-                }
+                }}
                 onToggleFavorite={() => void toggleFavorite(hit)}
               />
             ))}

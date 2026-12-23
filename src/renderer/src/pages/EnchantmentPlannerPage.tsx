@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Anvil, Plus, RotateCcw, X } from 'lucide-react'
 import { useT } from '../lib/useT'
 import { ENCHANTMENTS, GEAR, planEnchantments, type Gear } from '../lib/enchantmentPlanner'
+import { Select } from '../components/Select'
 
 export function EnchantmentPlannerPage() {
   const t = useT()
@@ -54,9 +55,9 @@ export function EnchantmentPlannerPage() {
           </div>
           <label className="field enchant-gear-field">
             <span className="label">{t('enchantments.itemType')}</span>
-            <select className="select" value={gear} onChange={(event) => changeGear(event.target.value as Gear)}>
+            <Select className="select" value={gear} onChange={(value) => changeGear(value as Gear)}>
               {GEAR.map((item) => <option key={item} value={item}>{t(`enchantments.items.${item}`)}</option>)}
-            </select>
+            </Select>
           </label>
 
           <div className="enchant-existing-area">
@@ -73,10 +74,10 @@ export function EnchantmentPlannerPage() {
             {hasExisting ? (
               <div className="enchant-existing-content">
                 <div className="enchant-existing-add">
-                  <select className="select" value={existingCandidate} onChange={(event) => setExistingCandidate(event.target.value)} aria-label={t('enchantments.existingTitle')}>
+                  <Select className="select" value={existingCandidate} onChange={(value) => setExistingCandidate(value)} aria-label={t('enchantments.existingTitle')}>
                     <option value="">{t('enchantments.existingSelect')}</option>
                     {existingOptions.map((enchantment) => <option key={enchantment.id} value={enchantment.id}>{t(`enchantments.names.${enchantment.id}`)}</option>)}
-                  </select>
+                  </Select>
                   <button
                     type="button"
                     className="btn btn-secondary"
@@ -96,9 +97,9 @@ export function EnchantmentPlannerPage() {
                       return (
                         <div className="enchant-picked-row" key={id}>
                           <span>{t(`enchantments.names.${id}`)}</span>
-                          <select className="select select-sm enchant-level" aria-label={`${t(`enchantments.names.${id}`)} ${t('enchantments.maxLevel')}`} value={level} onChange={(event) => setExistingLevels((current) => ({ ...current, [id]: Number(event.target.value) }))}>
+                          <Select className="select select-sm enchant-level" aria-label={`${t(`enchantments.names.${id}`)} ${t('enchantments.maxLevel')}`} value={level} onChange={(value) => setExistingLevels((current) => ({ ...current, [id]: Number(value) }))}>
                             {Array.from({ length: enchantment.max }, (_, index) => index + 1).map((value) => <option key={value} value={value}>{value}</option>)}
-                          </select>
+                          </Select>
                           <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label={`${t('common.remove')} ${t(`enchantments.names.${id}`)}`} onClick={() => setExistingLevels((current) => { const next = { ...current }; delete next[id]; return next })}><X size={14} /></button>
                         </div>
                       )
@@ -162,9 +163,9 @@ export function EnchantmentPlannerPage() {
                 return (
                   <div className="enchant-picked-row" key={id}>
                     <span>{t(`enchantments.names.${id}`)}</span>
-                    <select className="select select-sm enchant-level" aria-label={`${t(`enchantments.names.${id}`)} ${t('enchantments.maxLevel')}`} value={level} onChange={(event) => setLevels((current) => ({ ...current, [id]: Number(event.target.value) }))}>
+                    <Select className="select select-sm enchant-level" aria-label={`${t(`enchantments.names.${id}`)} ${t('enchantments.maxLevel')}`} value={level} onChange={(value) => setLevels((current) => ({ ...current, [id]: Number(value) }))}>
                       {Array.from({ length: enchantment.max }, (_, index) => index + 1).map((value) => <option key={value} value={value}>{value}</option>)}
-                    </select>
+                    </Select>
                     <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label={`${t('common.remove')} ${t(`enchantments.names.${id}`)}`} onClick={() => setLevels((current) => { const next = { ...current }; delete next[id]; return next })}><X size={14} /></button>
                   </div>
                 )

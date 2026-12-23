@@ -23,6 +23,7 @@ import { DeviceCodeCard } from '../components/DeviceCodeCard'
 import { VersionPicker } from '../components/VersionPicker'
 import { PletonMark } from '../components/PletonMark'
 import { VoxelScene } from '../components/VoxelScene'
+import { Select } from '../components/Select'
 
 const TOTAL_STEPS = 5
 
@@ -81,6 +82,8 @@ export function OnboardingPage() {
   const [loaderVersions, setLoaderVersions] = useState<LoaderVersionInfo[]>([])
   const [loaderLoading, setLoaderLoading] = useState(false)
   const [loaderError, setLoaderError] = useState<string | null>(null)
+  const [supportedIds, setSupportedIds] = useState<Set<string> | null>(null)
+  const [supportLoading, setSupportLoading] = useState(false)
   const [creating, setCreating] = useState(false)
   const [profileError, setProfileError] = useState<string | null>(null)
   const [createdProfileName, setCreatedProfileName] = useState<string | null>(null)
@@ -215,11 +218,45 @@ export function OnboardingPage() {
   }, [step, profileEdition, loadVersions])
 
   useEffect(() => {
+    if (step !== 3 || profileEdition !== 'java' || loader === 'vanilla') {
+      setSupportedIds(null)
+      setSupportLoading(false)
+      return
+    }
+    let cancelled = false
+    setSupportedIds(null)
+    setSupportLoading(true)
+    window.pleton.versions
+      .loaderGames(loader)
+      .then((ids) => {
+        if (!cancelled) setSupportedIds(new Set(ids))
+      })
+      .catch(() => {
+        if (!cancelled) setSupportedIds(null)
+      })
+      .finally(() => {
+        if (!cancelled) setSupportLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [step, loader, profileEdition])
+
+  useEffect(() => {
     if (profileEdition !== 'java') return
+    if (loader !== 'vanilla' && supportedIds) {
+      if (versionId && supportedIds.has(versionId)) return
+      const manifest = versions?.manifest.versions ?? []
+      const next =
+        manifest.find((entry) => entry.type === 'release' && supportedIds.has(entry.id)) ??
+        manifest.find((entry) => supportedIds.has(entry.id))
+      if (next) setVersionId(next.id)
+      return
+    }
     if (versionId) return
     const latest = versions?.manifest.latest.release
     if (latest) setVersionId(latest)
-  }, [profileEdition, versionId, versions])
+  }, [profileEdition, versionId, versions, loader, supportedIds])
 
   useEffect(() => {
     if (step !== 3 || profileEdition !== 'java') return
@@ -361,17 +398,17 @@ export function OnboardingPage() {
                 <label className="label" htmlFor="onboarding-locale">
                   {t('onboarding.languageLabel')}
                 </label>
-                <select
+                <Select
                   id="onboarding-locale"
                   className="select"
                   value={settings.locale}
-                  onChange={(event) =>
-                    void updateSettings({ locale: event.target.value as 'es' | 'en' })
+                  onChange={(value) =>
+                    void updateSettings({ locale: value as 'es' | 'en' })
                   }
                 >
                   <option value="es">Español</option>
                   <option value="en">English</option>
-                </select>
+                </Select>
               </div>
               <label className="checkbox">
                 <input
@@ -424,11 +461,11 @@ export function OnboardingPage() {
                   <label className="label" htmlFor="onboarding-default-edition">
                     {t('settings.defaultEdition')}
                   </label>
-                  <select
+                  <Select
                     id="onboarding-default-edition"
                     className="select"
                     value={defaultEdition}
-                    onChange={(event) => setDefaultEdition(event.target.value as Edition)}
+                    onChange={(value) => setDefaultEdition(value as Edition)}
                   >
                     {editions.java ? (
                       <option value="java">{t('edition.javaShort')}</option>
@@ -436,7 +473,7 @@ export function OnboardingPage() {
                     {editions.bedrock ? (
                       <option value="bedrock">{t('edition.bedrockShort')}</option>
                     ) : null}
-                  </select>
+                  </Select>
                 </div>
               ) : null}
               <div className="field">
@@ -635,10 +672,14 @@ export function OnboardingPage() {
                   <div className="field">
                     <span className="label">{t('onboarding.minecraftVersion')}</span>
                     <VersionPicker
-                      versions={versions?.manifest.versions ?? []}
+                      versions={
+                        loader === 'vanilla' || !supportedIds
+                          ? versions?.manifest.versions ?? []
+                          : (versions?.manifest.versions ?? []).filter((version) => supportedIds.has(version.id))
+                      }
                       value={versionId}
                       onChange={setVersionId}
-                      loading={versionsLoading && !versions}
+                      loading={(versionsLoading && !versions) || (loader !== 'vanilla' && supportLoading)}
                       error={versionsError}
                       placeholder={t('versions.selectVersion')}
                     />
@@ -660,12 +701,12 @@ export function OnboardingPage() {
                       <label className="label" htmlFor="onboarding-loader">
                         {t('onboarding.chooseLoader')}
                       </label>
-                      <select
+                      <Select
                         id="onboarding-loader"
                         className="select"
                         value={loader}
-                        onChange={(event) => {
-                          setLoader(event.target.value as LoaderKind)
+                        onChange={(value) => {
+                          setLoader(value as LoaderKind)
                           setLoaderVersion('')
                         }}
                       >
@@ -674,7 +715,7 @@ export function OnboardingPage() {
                             {entry.label}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
                     <div className="field">
                       <label className="label" htmlFor="onboarding-loader-version">
@@ -688,12 +729,12 @@ export function OnboardingPage() {
                           <span className="hint">{t('common.loading')}</span>
                         </div>
                       ) : (
-                        <select
+                        <Select
                           id="onboarding-loader-version"
                           className="select"
                           value={loaderVersion}
                           disabled={loaderVersions.length === 0}
-                          onChange={(event) => setLoaderVersion(event.target.value)}
+                          onChange={(value) => setLoaderVersion(value)}
                         >
                           {loaderVersions.length === 0 ? (
                             <option value="">—</option>
@@ -704,7 +745,7 @@ export function OnboardingPage() {
                               </option>
                             ))
                           )}
-                        </select>
+                        </Select>
                       )}
                       {loaderError ? <span className="error-text">{loaderError}</span> : null}
                     </div>
