@@ -1,21 +1,26 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
-import type { SkinVariant } from '@shared/types'
+import type { SkinCatalogArms, SkinCatalogItem, SkinVariant } from '@shared/types'
 import { EmptyState } from './EmptyState'
 import { SkinHead } from './SkinHead'
 import { Select } from './Select'
+import { friendlyError } from '../lib/errors'
 import {
   SKIN_COSMETICS,
   SKIN_PRESETS,
   findSkinCosmetic,
+  type OnlineSkinSelection,
   type SkinPreset,
   type SkinPresetCategory
 } from '../lib/skinCatalog'
 import { useT } from '../lib/useT'
 
-type CatalogTab = 'skins' | 'cosmetics'
+type CatalogTab = 'skins' | 'cosmetics' | 'online'
 type CategoryFilter = 'all' | SkinPresetCategory
+type ArmsFilter = 'all' | SkinCatalogArms
 type Translation = ReturnType<typeof useT>
+
+const ONLINE_CREDIT = { text: 'Catalogue by Mosaicary', url: 'https://mosaicary.com/skins?from=pleton' }
 
 function normalizeText(value: string): string {
   return value
@@ -42,6 +47,7 @@ function categoryLabel(t: Translation, category: SkinPresetCategory): string {
 interface SkinCatalogProps {
   selectedPresetId: string | null
   selectedCosmeticId: string | null
+  selectedOnlineKey: string | null
   basePreviewSrc: string | null
   baseName: string
   baseIsLegacy: boolean
@@ -49,29 +55,85 @@ interface SkinCatalogProps {
   resetKey: number
   onSelectPreset: (preset: SkinPreset) => void
   onSelectCosmetic: (cosmeticId: string | null) => void
+  onSelectOnlineSkin: (skin: OnlineSkinSelection) => void
 }
 
 export function SkinCatalog({
   selectedPresetId,
   selectedCosmeticId,
+  selectedOnlineKey,
   basePreviewSrc,
   baseName,
   baseIsLegacy,
   disabled,
   resetKey,
   onSelectPreset,
-  onSelectCosmetic
+  onSelectCosmetic,
+  onSelectOnlineSkin
 }: SkinCatalogProps) {
   const t = useT()
   const [tab, setTab] = useState<CatalogTab>('skins')
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<CategoryFilter>('all')
+  const [onlineQuery, setOnlineQuery] = useState('')
+  const [onlineArms, setOnlineArms] = useState<ArmsFilter>('all')
+  const [onlineItems, setOnlineItems] = useState<SkinCatalogItem[]>([])
+  const [onlinePage, setOnlinePage] = useState(1)
+  const [onlinePages, setOnlinePages] = useState(1)
+  const [onlineLoading, setOnlineLoading] = useState(false)
+  const [onlineLoadingMore, setOnlineLoadingMore] = useState(false)
+  const [onlineError, setOnlineError] = useState<unknown>(null)
+  const [onlineActionError, setOnlineActionError] = useState<unknown>(null)
+  const [onlineDownloadingId, setOnlineDownloadingId] = useState<string | null>(null)
+  const [onlineCredit, setOnlineCredit] = useState(ONLINE_CREDIT)
 
   useEffect(() => {
     setTab('skins')
     setQuery('')
     setCategory('all')
+    setOnlineQuery('')
+    setOnlineArms('all')
+    setOnlineError(null)
+    setOnlineActionError(null)
   }, [resetKey])
+
+  useEffect(() => {
+    if (tab !== 'online') return
+    let cancelled = false
+    setOnlineLoading(true)
+    setOnlineError(null)
+    setOnlineActionError(null)
+    const timer = setTimeout(() => {
+      window.pleton.skins
+        .catalog({
+          query: onlineQuery.trim() || undefined,
+          arms: onlineArms === 'all' ? undefined : onlineArms,
+          sort: 'popular',
+          page: 1,
+          per: 24
+        })
+        .then((result) => {
+          if (cancelled) return
+          setOnlineItems(result.items)
+          setOnlinePage(result.page)
+          setOnlinePages(result.pages)
+          if (result.credit) setOnlineCredit(result.credit)
+        })
+        .catch((error: unknown) => {
+          if (cancelled) return
+          setOnlineItems([])
+          setOnlinePages(1)
+          setOnlineError(error)
+        })
+        .finally(() => {
+          if (!cancelled) setOnlineLoading(false)
+        })
+    }, 350)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [tab, onlineQuery, onlineArms])
 
   const activeCosmetic = findSkinCosmetic(selectedCosmeticId)
 
@@ -101,15 +163,80 @@ export function SkinCatalog({
   const changeTab = (next: CatalogTab) => {
     setTab(next)
     setQuery('')
+    setOnlineError(null)
+    setOnlineActionError(null)
   }
 
   const clearFilters = () => {
+    if (tab === 'online') {
+      setOnlineQuery('')
+      setOnlineArms('all')
+      return
+    }
     setQuery('')
     setCategory('all')
   }
 
+  const searchValue = tab === 'online' ? onlineQuery : query
+  const setSearchValue = (value: string) => {
+    if (tab === 'online') setOnlineQuery(value)
+    else setQuery(value)
+  }
   const placeholder =
-    tab === 'cosmetics' ? t('skins.catalog.searchCosmetics') : t('skins.catalog.searchSkins')
+    tab === 'online'
+      ? t('skins.catalog.searchOnline')
+      : tab === 'cosmetics'
+        ? t('skins.catalog.searchCosmetics')
+        : t('skins.catalog.searchSkins')
+
+  const loadMoreOnline = async () => {
+    if (onlineLoading || onlineLoadingMore || disabled || onlinePage >= onlinePages) return
+    setOnlineLoadingMore(true)
+    setOnlineError(null)
+    try {
+      const result = await window.pleton.skins.catalog({
+        query: onlineQuery.trim() || undefined,
+        arms: onlineArms === 'all' ? undefined : onlineArms,
+        sort: 'popular',
+        page: onlinePage + 1,
+        per: 24
+      })
+      setOnlineItems((previous) => {
+        const seen = new Set(previous.map((item) => item.id))
+        return [...previous, ...result.items.filter((item) => !seen.has(item.id))]
+      })
+      setOnlinePage(result.page)
+      setOnlinePages(result.pages)
+      if (result.credit) setOnlineCredit(result.credit)
+    } catch (error) {
+      setOnlineError(error)
+    } finally {
+      setOnlineLoadingMore(false)
+    }
+  }
+
+  const chooseOnlineSkin = async (skin: SkinCatalogItem) => {
+    if (disabled || onlineDownloadingId) return
+    setOnlineActionError(null)
+    setOnlineDownloadingId(skin.id)
+    try {
+      const file = await window.pleton.skins.catalogDownload(skin.id)
+      onSelectOnlineSkin({
+        id: skin.id,
+        name: skin.name,
+        dataBase64: file.dataBase64,
+        dataUrl: `data:image/png;base64,${file.dataBase64}`,
+        width: file.width,
+        height: file.height,
+        sizeBytes: file.sizeBytes,
+        variant: skin.arms
+      })
+    } catch (error) {
+      setOnlineActionError(error)
+    } finally {
+      setOnlineDownloadingId(null)
+    }
+  }
 
   return (
     <section className="skin-catalog" aria-labelledby="skin-catalog-title">
@@ -136,22 +263,30 @@ export function SkinCatalog({
           >
             {t('skins.catalog.tabCosmetics')}
           </button>
+          <button
+            type="button"
+            className={`segment ${tab === 'online' ? 'active' : ''}`}
+            aria-pressed={tab === 'online'}
+            onClick={() => changeTab('online')}
+          >
+            {t('skins.catalog.tabOnline')}
+          </button>
         </div>
         <div className="searchbar">
           <Search size={18} />
           <input
             type="text"
-            value={query}
+            value={searchValue}
             placeholder={placeholder}
             aria-label={placeholder}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => setSearchValue(event.target.value)}
           />
-          {query ? (
+          {searchValue ? (
             <button
               type="button"
               className="icon-btn"
               aria-label={t('common.clear')}
-              onClick={() => setQuery('')}
+              onClick={() => setSearchValue('')}
             >
               ×
             </button>
@@ -169,9 +304,116 @@ export function SkinCatalog({
             <option value="themed">{t('skins.catalog.categoryThemed')}</option>
           </Select>
         ) : null}
+        {tab === 'online' ? (
+          <Select
+            className="filter-select"
+            value={onlineArms}
+            aria-label={t('skins.catalog.onlineArmsLabel')}
+            onChange={(value) => setOnlineArms(value as ArmsFilter)}
+          >
+            <option value="all">{t('skins.catalog.onlineArmsAll')}</option>
+            <option value="classic">{t('skins.catalog.onlineArmsClassic')}</option>
+            <option value="slim">{t('skins.catalog.onlineArmsSlim')}</option>
+          </Select>
+        ) : null}
       </div>
 
-      {tab === 'skins' ? (
+      {tab === 'online' ? (
+        <div className="skin-online">
+          {onlineError ? (
+            <p className="error-text" role="alert">
+              {friendlyError(onlineError, t)}
+            </p>
+          ) : null}
+          {onlineActionError ? (
+            <p className="error-text" role="alert">
+              {friendlyError(onlineActionError, t)}
+            </p>
+          ) : null}
+          {onlineLoading && onlineItems.length === 0 ? (
+            <div className="skin-online-status">
+              <span className="spinner sm" />
+              <span>{t('skins.catalog.onlineLoading')}</span>
+            </div>
+          ) : null}
+          {!onlineLoading && !onlineError && onlineItems.length === 0 ? (
+            <EmptyState
+              title={t('skins.catalog.onlineEmptyTitle')}
+              body={t('skins.catalog.onlineEmptyBody')}
+              action={
+                <button type="button" className="btn btn-secondary btn-sm" onClick={clearFilters}>
+                  {t('skins.catalog.clearSearch')}
+                </button>
+              }
+            />
+          ) : null}
+          {onlineItems.length > 0 ? (
+            <>
+              <div className="skin-online-grid">
+                {onlineItems.map((skin) => {
+                  const selected = selectedOnlineKey === skin.id
+                  const downloading = onlineDownloadingId === skin.id
+                  return (
+                    <button
+                      key={skin.id}
+                      type="button"
+                      className={`skin-online-tile ${selected ? 'selected' : ''}`}
+                      aria-pressed={selected}
+                      aria-label={skin.by ? `${skin.name} — ${skin.by}` : skin.name}
+                      disabled={disabled || Boolean(onlineDownloadingId)}
+                      onClick={() => void chooseOnlineSkin(skin)}
+                    >
+                      <span className="skin-online-picture">
+                        <img src={skin.picture} alt="" loading="lazy" draggable={false} />
+                        {downloading ? (
+                          <span className="skin-online-downloading">
+                            <span className="spinner sm" />
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="skin-online-name" title={skin.name}>
+                        {skin.name}
+                      </span>
+                      {skin.by ? <span className="skin-online-by">{skin.by}</span> : null}
+                    </button>
+                  )
+                })}
+              </div>
+              {onlinePage < onlinePages ? (
+                <div className="skin-online-more">
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    disabled={onlineLoadingMore || disabled}
+                    onClick={() => void loadMoreOnline()}
+                  >
+                    {onlineLoadingMore ? (
+                      <>
+                        <span className="spinner sm" /> {t('skins.catalog.onlineLoading')}
+                      </>
+                    ) : (
+                      t('skins.catalog.onlineLoadMore')
+                    )}
+                  </button>
+                </div>
+              ) : null}
+            </>
+          ) : null}
+          <p className="skin-catalog-credit">
+            <a
+              href={onlineCredit.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(event) => {
+                event.preventDefault()
+                void window.pleton.shell.openExternal(onlineCredit.url)
+              }}
+            >
+              {onlineCredit.text}
+            </a>
+          </p>
+        </div>
+      ) : tab === 'skins' ? (
         presets.length === 0 ? (
           <EmptyState
             title={t('skins.catalog.noResultsTitle')}

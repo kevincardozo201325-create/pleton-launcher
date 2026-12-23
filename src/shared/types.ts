@@ -62,6 +62,44 @@ export interface SkinUploadInput {
   variant: SkinVariant
 }
 
+export type SkinCatalogArms = 'classic' | 'slim'
+export type SkinCatalogCategory = 'girls' | 'boys' | 'characters' | 'creatures'
+export type SkinCatalogSort = 'new' | 'popular' | 'downloads'
+
+export interface SkinCatalogQuery {
+  query?: string
+  arms?: SkinCatalogArms
+  category?: SkinCatalogCategory
+  sort?: SkinCatalogSort
+  page?: number
+  per?: number
+}
+
+export interface SkinCatalogItem {
+  id: string
+  name: string
+  by: string | null
+  picture: string
+  arms: SkinCatalogArms
+  license: string | null
+  page: string | null
+}
+
+export interface SkinCatalogResult {
+  items: SkinCatalogItem[]
+  page: number
+  pages: number
+  total: number
+  credit: { text: string; url: string }
+}
+
+export interface SkinCatalogFile {
+  dataBase64: string
+  width: number
+  height: number
+  sizeBytes: number
+}
+
 export interface MicrosoftStatus {
   available: boolean
   encryptionAvailable: boolean

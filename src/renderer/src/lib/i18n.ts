@@ -954,16 +954,26 @@ const es = {
     previewDragHint: 'Arrastra para girar la skin en 3D.',
     catalog: {
       title: 'Catálogo de skins',
-      description: 'Elige una skin predeterminada o temática y, si quieres, ponle un cosmético antes de aplicarla.',
+      description: 'Elige una skin predeterminada, temática o del catálogo en línea y, si quieres, ponle un cosmético antes de aplicarla.',
       tabsLabel: 'Tipo de contenido del catálogo',
       tabSkins: 'Skins',
       tabCosmetics: 'Cosméticos',
+      tabOnline: 'En línea',
       searchSkins: 'Buscar skins…',
       searchCosmetics: 'Buscar cosméticos…',
+      searchOnline: 'Buscar más de 100.000 skins…',
       categoryFilterLabel: 'Filtrar por categoría',
       allCategories: 'Todas las categorías',
       categoryDefault: 'Predeterminadas',
       categoryThemed: 'Temáticas',
+      onlineArmsLabel: 'Filtrar por brazos',
+      onlineArmsAll: 'Todos los brazos',
+      onlineArmsClassic: 'Clásicos (4 px)',
+      onlineArmsSlim: 'Delgados (3 px)',
+      onlineLoading: 'Cargando skins…',
+      onlineLoadMore: 'Cargar más skins',
+      onlineEmptyTitle: 'No hay skins con esa búsqueda',
+      onlineEmptyBody: 'Prueba con otras palabras o cambia el filtro de brazos.',
       choose: 'Elegir',
       chosen: 'Elegida',
       noResultsTitle: 'No encontramos resultados',
@@ -984,35 +994,35 @@ const es = {
         },
         alex: {
           name: 'Alex',
-          desc: 'Pelo naranja, brazos delgados y sudadera verde.'
+          desc: 'Pelo pelirrojo, trenza y túnica verde.'
         },
         ari: {
           name: 'Ari',
-          desc: 'Pelo pelirrojo recogido y chaqueta azul.'
+          desc: 'Pelo castaño con trenza y ropa amarilla y azul.'
         },
         efe: {
           name: 'Efe',
-          desc: 'Rizos morados y sudadera magenta.'
+          desc: 'Pelo morado, cardigan azul claro y detalles dorados.'
         },
         kai: {
           name: 'Kai',
-          desc: 'Pelo rubio, ojos azules y chaqueta deportiva turquesa.'
+          desc: 'Pelo rubio, chaqueta negra con detalles morados.'
         },
         makena: {
           name: 'Makena',
-          desc: 'Pelo negro recogido y camiseta mostaza.'
+          desc: 'Pelo rizado oscuro y suéter amarillo.'
         },
         noor: {
           name: 'Noor',
-          desc: 'Pelo largo castaño y camiseta coral.'
+          desc: 'Rastas castañas, chaqueta roja y pantalón verde.'
         },
         sunny: {
           name: 'Sunny',
-          desc: 'Pelo rubio y camiseta a rayas naranjas.'
+          desc: 'Pelo negro, camisa de cuadros y overol azul.'
         },
         zuri: {
           name: 'Zuri',
-          desc: 'Rizos negros y chaqueta deportiva verde.'
+          desc: 'Pelo corto negro, polo rojo y pantalón caqui.'
         },
         elf: {
           name: 'Elfo',
@@ -1106,7 +1116,8 @@ const es = {
     skinProfileFailed: 'Minecraft no respondió al comprobar tu skin. Inténtalo de nuevo.',
     skinUploadFailed: 'Minecraft no pudo guardar la skin. Revisa el archivo e inténtalo de nuevo.',
     skinRateLimited: 'Minecraft limitó los cambios de skin. Espera unos minutos y vuelve a intentarlo.',
-    skinComposeFailed: 'No se pudo preparar la combinación de la skin con el cosmético. Inténtalo de nuevo.'
+    skinComposeFailed: 'No se pudo preparar la combinación de la skin con el cosmético. Inténtalo de nuevo.',
+    skinCatalogFileFailed: 'No se pudo descargar esa skin del catálogo en línea. Inténtalo de nuevo.'
   }
 }
 
@@ -2058,16 +2069,26 @@ const en: typeof es = {
     previewDragHint: 'Drag to rotate the skin in 3D.',
     catalog: {
       title: 'Skin catalog',
-      description: 'Choose a default or themed skin and, if you want, add a cosmetic before applying it.',
+      description: 'Choose a default, themed or online skin and, if you want, add a cosmetic before applying it.',
       tabsLabel: 'Catalog content type',
       tabSkins: 'Skins',
       tabCosmetics: 'Cosmetics',
+      tabOnline: 'Online',
       searchSkins: 'Search skins…',
       searchCosmetics: 'Search cosmetics…',
+      searchOnline: 'Search over 100,000 skins…',
       categoryFilterLabel: 'Filter by category',
       allCategories: 'All categories',
       categoryDefault: 'Default',
       categoryThemed: 'Themed',
+      onlineArmsLabel: 'Filter by arms',
+      onlineArmsAll: 'All arms',
+      onlineArmsClassic: 'Classic (4 px)',
+      onlineArmsSlim: 'Slim (3 px)',
+      onlineLoading: 'Loading skins…',
+      onlineLoadMore: 'Load more skins',
+      onlineEmptyTitle: 'No skins match that search',
+      onlineEmptyBody: 'Try other words or change the arms filter.',
       choose: 'Choose',
       chosen: 'Chosen',
       noResultsTitle: 'No results found',
@@ -2088,35 +2109,35 @@ const en: typeof es = {
         },
         alex: {
           name: 'Alex',
-          desc: 'Orange hair, slim arms and a green hoodie.'
+          desc: 'Ginger hair, ponytail and a light green tunic.'
         },
         ari: {
           name: 'Ari',
-          desc: 'Auburn hair in a bun and a blue jacket.'
+          desc: 'Brown braided hair and yellow and blue clothes.'
         },
         efe: {
           name: 'Efe',
-          desc: 'Purple curls and a magenta hoodie.'
+          desc: 'Purple hair, light blue cardigan and gold details.'
         },
         kai: {
           name: 'Kai',
-          desc: 'Blond hair, blue eyes and a teal sport jacket.'
+          desc: 'Blonde hair and a black jacket with purple trim.'
         },
         makena: {
           name: 'Makena',
-          desc: 'Black hair in a bun and a mustard shirt.'
+          desc: 'Dark curly hair and a yellow sweater.'
         },
         noor: {
           name: 'Noor',
-          desc: 'Long brown hair and a coral shirt.'
+          desc: 'Brown dreadlocks, red jacket and green trousers.'
         },
         sunny: {
           name: 'Sunny',
-          desc: 'Blond hair and an orange striped shirt.'
+          desc: 'Black hair, plaid shirt and blue overalls.'
         },
         zuri: {
           name: 'Zuri',
-          desc: 'Black curls and a green sport jacket.'
+          desc: 'Short black hair, red polo and khaki trousers.'
         },
         elf: {
           name: 'Elf',
@@ -2208,7 +2229,8 @@ const en: typeof es = {
     skinProfileFailed: 'Minecraft did not respond while checking your skin. Try again.',
     skinUploadFailed: 'Minecraft could not save the skin. Check the file and try again.',
     skinRateLimited: 'Minecraft limited skin changes. Wait a few minutes and try again.',
-    skinComposeFailed: 'Could not prepare the skin and cosmetic combination. Try again.'
+    skinComposeFailed: 'Could not prepare the skin and cosmetic combination. Try again.',
+    skinCatalogFileFailed: 'Could not download that skin from the online catalogue. Try again.'
   }
 }
 

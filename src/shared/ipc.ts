@@ -45,6 +45,9 @@ import type {
   Settings,
   SettingsPatch,
   ShellAccount,
+  SkinCatalogFile,
+  SkinCatalogQuery,
+  SkinCatalogResult,
   SkinProfile,
   SkinUploadInput,
   ToastPayload,
@@ -87,6 +90,8 @@ export const IPC = {
 
   skinsProfile: 'pleton:skins:profile',
   skinsUpdate: 'pleton:skins:update',
+  skinsCatalog: 'pleton:skins:catalog',
+  skinsCatalogDownload: 'pleton:skins:catalog-download',
 
   profilesList: 'pleton:profiles:list',
   profilesCreate: 'pleton:profiles:create',
@@ -223,6 +228,8 @@ export interface PletonApi {
   skins: {
     profile(): Promise<SkinProfile>
     update(input: SkinUploadInput): Promise<SkinProfile>
+    catalog(query: SkinCatalogQuery): Promise<SkinCatalogResult>
+    catalogDownload(id: string): Promise<SkinCatalogFile>
   }
   profiles: {
     list(): Promise<Profile[]>

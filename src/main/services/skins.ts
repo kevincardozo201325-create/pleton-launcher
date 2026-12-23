@@ -1,8 +1,16 @@
 /* Minecraft Java skin validation and Mojang profile/skin API calls. */
 import { randomBytes } from 'crypto'
-import type { SkinProfile, SkinVariant } from '../../shared/types'
+import type {
+  SkinCatalogFile,
+  SkinCatalogItem,
+  SkinCatalogQuery,
+  SkinCatalogResult,
+  SkinProfile,
+  SkinVariant
+} from '../../shared/types'
 import { MAX_SKIN_FILE_BYTES, USER_AGENT } from '../../shared/catalog'
 import { AppError, errorMessage } from '../util/errors'
+import { fetchJson } from '../util/http'
 import { log } from '../util/logger'
 
 const PROFILE_ENDPOINT = 'https://api.minecraftservices.com/minecraft/profile'
@@ -277,4 +285,108 @@ export async function uploadValidatedSkin(
   }
   log.info('Skin upload response did not include a profile; refreshing it')
   return fetchSkinProfile(accessToken)
+}
+
+const CATALOG_API = 'https://mosaicary.com/api/skins'
+const CATALOG_CREDIT = { text: 'Catalogue by Mosaicary', url: 'https://mosaicary.com/skins?from=pleton' }
+const catalogFiles = new Map<string, SkinCatalogFile>()
+
+function catalogString(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() ? value.trim() : null
+}
+
+/** Lists public 64x64 skins from the Mosaicary catalogue. */
+export async function fetchSkinCatalog(query: SkinCatalogQuery): Promise<SkinCatalogResult> {
+  const input = isRecord(query) ? query : {}
+  const params = new URLSearchParams()
+  params.set('per', String(Math.min(Math.max(Number(input.per) || 24, 1), 48)))
+  params.set('page', String(Math.max(Math.floor(Number(input.page) || 1), 1)))
+  params.set('size', '64')
+  params.set('sort', input.sort === 'new' || input.sort === 'downloads' ? input.sort : 'popular')
+  params.set('from', 'pleton')
+  const search = catalogString(input.query)
+  if (search) params.set('q', search.slice(0, 80))
+  if (input.arms === 'classic' || input.arms === 'slim') params.set('arms', input.arms)
+  if (['girls', 'boys', 'characters', 'creatures'].includes(String(input.category))) {
+    params.set('category', String(input.category))
+  }
+  const raw = await fetchJson<Record<string, unknown>>(`${CATALOG_API}?${params.toString()}`, {
+    timeoutMs: 15_000
+  }).catch((error: unknown) => {
+    if (error instanceof AppError) throw error
+    throw new AppError('NETWORK', 'Could not reach the skin catalogue.')
+  })
+  const items: SkinCatalogItem[] = []
+  for (const entry of Array.isArray(raw.skins) ? raw.skins : []) {
+    if (!isRecord(entry)) continue
+    const id = catalogString(entry.id)
+    const name = catalogString(entry.name)
+    const picture = catalogString(entry.picture)
+    if (!id || !/^[0-9A-Za-z]{12}$/.test(id) || !name || !picture) continue
+    if (Number(entry.width) !== 64 || Number(entry.height) !== 64) continue
+    items.push({
+      id,
+      name,
+      by: catalogString(entry.by),
+      picture,
+      arms: entry.arms === 'slim' ? 'slim' : 'classic',
+      license: catalogString(entry.license),
+      page: catalogString(entry.page)
+    })
+  }
+  return {
+    items,
+    page: Math.max(Math.floor(Number(raw.page) || 1), 1),
+    pages: Math.max(Math.floor(Number(raw.pages) || 1), 1),
+    total: Math.max(Math.floor(Number(raw.total) || items.length), 0),
+    credit: CATALOG_CREDIT
+  }
+}
+
+/** Downloads one catalogue skin as a validated 64x64 PNG. */
+export async function downloadCatalogSkin(id: string): Promise<SkinCatalogFile> {
+  if (typeof id !== 'string' || !/^[0-9A-Za-z]{12}$/.test(id)) {
+    throw new AppError('SKIN_FILE_INVALID', 'The skin id is not valid.')
+  }
+  const cached = catalogFiles.get(id)
+  if (cached) return cached
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+  let response: Response
+  try {
+    response = await fetch(`${CATALOG_API}/${id}.png?from=pleton`, {
+      headers: { Accept: 'image/png', 'User-Agent': USER_AGENT },
+      signal: controller.signal
+    })
+  } catch (error) {
+    throw transportError(error, 'SKIN_CATALOG_FILE_FAILED')
+  } finally {
+    clearTimeout(timer)
+  }
+  if (!response.ok) {
+    if (response.status === 429) {
+      throw new AppError('SKIN_RATE_LIMITED', 'The skin catalogue limited downloads. Wait a moment and try again.')
+    }
+    throw new AppError('SKIN_CATALOG_FILE_FAILED', `Could not download the skin (HTTP ${response.status}).`)
+  }
+  const data = Buffer.from(await response.arrayBuffer())
+  if (data.length > MAX_SKIN_FILE_BYTES) {
+    throw new AppError('SKIN_FILE_TOO_LARGE', 'The skin file is too large.')
+  }
+  if (data.length < 33 || !data.subarray(0, 8).equals(PNG_SIGNATURE)) {
+    throw new AppError('SKIN_FILE_INVALID', 'The downloaded skin is not a valid PNG.')
+  }
+  const width = data.readUInt32BE(16)
+  const height = data.readUInt32BE(20)
+  if (width !== 64 || height !== 64) {
+    throw new AppError('SKIN_DIMENSIONS_INVALID', 'The online skin is not 64x64 pixels.')
+  }
+  const file: SkinCatalogFile = {
+    dataBase64: data.toString('base64'),
+    width,
+    height,
+    sizeBytes: data.length
+  }
+  catalogFiles.set(id, file)
+  return file
 }

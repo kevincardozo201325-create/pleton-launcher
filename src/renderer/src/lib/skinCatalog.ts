@@ -61,9 +61,9 @@ export const SKIN_PRESETS: SkinPreset[] = [
   {
     id: 'efe',
     asset: efeAsset,
-    variant: 'classic',
+    variant: 'slim',
     category: 'default',
-    keywords: ['efe', 'morado', 'purple', 'rizos', 'curls', 'magenta', 'sudadera', 'hoodie']
+    keywords: ['efe', 'morado', 'purple', 'rizos', 'curls', 'cardigan', 'dorado', 'gold']
   },
   {
     id: 'kai',
@@ -75,9 +75,9 @@ export const SKIN_PRESETS: SkinPreset[] = [
   {
     id: 'makena',
     asset: makenaAsset,
-    variant: 'classic',
+    variant: 'slim',
     category: 'default',
-    keywords: ['makena', 'negro', 'black', 'mostaza', 'mustard', 'camiseta', 'shirt']
+    keywords: ['makena', 'negro', 'black', 'amarillo', 'yellow', 'sueter', 'sweater']
   },
   {
     id: 'noor',
@@ -89,9 +89,9 @@ export const SKIN_PRESETS: SkinPreset[] = [
   {
     id: 'sunny',
     asset: sunnyAsset,
-    variant: 'slim',
+    variant: 'classic',
     category: 'default',
-    keywords: ['sunny', 'delgado', 'slim', 'rubio', 'blond', 'rayas', 'striped', 'naranja', 'orange']
+    keywords: ['sunny', 'negro', 'black', 'cuadros', 'plaid', 'overol', 'overalls', 'azul', 'blue']
   },
   {
     id: 'zuri',
@@ -160,6 +160,17 @@ export const SKIN_COSMETICS: SkinCosmetic[] = [
     keywords: ['gato', 'orejas', 'cat', 'ears', 'gatito', 'kitten']
   }
 ]
+
+export interface OnlineSkinSelection {
+  id: string
+  name: string
+  dataBase64: string
+  dataUrl: string
+  width: number
+  height: number
+  sizeBytes: number
+  variant: SkinVariant
+}
 
 export function findSkinPreset(id: string | null | undefined): SkinPreset | null {
   if (!id) return null

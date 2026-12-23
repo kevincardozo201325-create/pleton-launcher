@@ -48,6 +48,9 @@ import type {
   Settings,
   SettingsPatch,
   ShellAccount,
+  SkinCatalogFile,
+  SkinCatalogQuery,
+  SkinCatalogResult,
   SkinProfile,
   SkinUploadInput,
   ToastPayload,
@@ -124,7 +127,9 @@ const api: PletonApi = {
   },
   skins: {
     profile: () => invoke<SkinProfile>(IPC.skinsProfile),
-    update: (input: SkinUploadInput) => invoke<SkinProfile>(IPC.skinsUpdate, input)
+    update: (input: SkinUploadInput) => invoke<SkinProfile>(IPC.skinsUpdate, input),
+    catalog: (query: SkinCatalogQuery) => invoke<SkinCatalogResult>(IPC.skinsCatalog, query),
+    catalogDownload: (id: string) => invoke<SkinCatalogFile>(IPC.skinsCatalogDownload, id)
   },
   profiles: {
     list: () => invoke<Profile[]>(IPC.profilesList),

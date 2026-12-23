@@ -44,6 +44,7 @@ const CODES: Record<string, string> = {
   SKIN_UPLOAD_FAILED: 'errors.skinUploadFailed',
   SKIN_RATE_LIMITED: 'errors.skinRateLimited',
   SKIN_COMPOSE_FAILED: 'errors.skinComposeFailed',
+  SKIN_CATALOG_FILE_FAILED: 'errors.skinCatalogFileFailed',
   FONT_INVALID: 'settings.fontInvalid',
   FONT_NOT_FOUND: 'settings.fontLoadError'
 }

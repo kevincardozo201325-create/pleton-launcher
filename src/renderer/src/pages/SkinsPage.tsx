@@ -11,7 +11,12 @@ import { useApp } from '../store/app'
 import { useT } from '../lib/useT'
 import { errorCode, friendlyError } from '../lib/errors'
 import { formatBytes } from '../lib/format'
-import { findSkinCosmetic, findSkinPreset, type SkinPreset } from '../lib/skinCatalog'
+import {
+  findSkinCosmetic,
+  findSkinPreset,
+  type OnlineSkinSelection,
+  type SkinPreset
+} from '../lib/skinCatalog'
 
 interface UiError {
   code: string
@@ -274,6 +279,8 @@ export function SkinsPage() {
   const baseIsLegacy = base?.kind === 'upload' && base.height < 64
   const selectionKey = base ? `${base.key}|${cosmeticId ?? ''}` : null
   const cosmeticForSelection = base && !baseIsLegacy ? activeCosmetic : null
+  const selectedOnlineKey =
+    base?.kind === 'upload' && base.key.startsWith('online:') ? base.key.slice('online:'.length) : null
 
   useEffect(() => {
     if (!base || !selectionKey) {
@@ -378,6 +385,31 @@ export function SkinsPage() {
     setComposeError(null)
     setBase({ kind: 'preset', key: `preset:${preset.id}`, presetId: preset.id })
     setVariant(preset.variant)
+    variantEditedRef.current = true
+  }
+
+  const handlePickOnlineSkin = (skin: OnlineSkinSelection) => {
+    if (applying) return
+    fileRequestRef.current += 1
+    setApplyError(null)
+    setFileError(null)
+    setComposeError(null)
+    const safeName =
+      skin.name
+        .replace(/[^A-Za-z0-9._ -]/g, '_')
+        .trim()
+        .slice(0, 60) || 'skin'
+    setBase({
+      kind: 'upload',
+      key: `online:${skin.id}`,
+      fileName: `${safeName}.png`,
+      dataUrl: skin.dataUrl,
+      dataBase64: skin.dataBase64,
+      width: skin.width,
+      height: skin.height,
+      sizeBytes: skin.sizeBytes
+    })
+    setVariant(skin.variant)
     variantEditedRef.current = true
   }
 
@@ -731,6 +763,7 @@ export function SkinsPage() {
           <SkinCatalog
             selectedPresetId={base?.kind === 'preset' ? base.presetId : null}
             selectedCosmeticId={cosmeticId}
+            selectedOnlineKey={selectedOnlineKey}
             basePreviewSrc={base ? previewBaseSrc : null}
             baseName={base ? baseLooseName : ''}
             baseIsLegacy={baseIsLegacy}
@@ -738,6 +771,7 @@ export function SkinsPage() {
             resetKey={catalogResetKey}
             onSelectPreset={handlePickPreset}
             onSelectCosmetic={handlePickCosmetic}
+            onSelectOnlineSkin={handlePickOnlineSkin}
           />
         </div>
       </div>
