@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   Coffee,
   Download,
+  ExternalLink,
   FolderOpen,
   HardDrive,
   Info,
@@ -1005,6 +1006,26 @@ export function SettingsPage() {
                 </div>
                 <div className="setting-row">
                   <div className="setting-info">
+                    <div className="setting-label">{t('settings.privacyPolicy')}</div>
+                    <div className="setting-desc">{t('settings.privacyPolicyDesc')}</div>
+                  </div>
+                  <div className="setting-control">
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() =>
+                        void window.pleton.shell.openExternal(
+                          'https://github.com/kevincardozo201325-create/pleton-launcher/blob/main/PRIVACY.md'
+                        )
+                      }
+                    >
+                      <ExternalLink size={13} />
+                      {t('settings.privacyPolicyOpen')}
+                    </button>
+                  </div>
+                </div>
+                <div className="setting-row">
+                  <div className="setting-info">
                     <div className="setting-label">{t('settings.logs')}</div>
                     <div className="setting-desc">{t('settings.logsHint')}</div>
                   </div>
@@ -1023,6 +1044,7 @@ export function SettingsPage() {
                   </div>
                 </div>
                 <p className="hint mt-10">{t('settings.disclaimer')}</p>
+                <p className="hint mt-10">{t('settings.thirdPartyBody')}</p>
               </section>
 
               <section className="settings-section">

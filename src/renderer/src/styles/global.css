@@ -3879,3 +3879,5 @@ kbd {
 .on-pattern .instance-detail-page .instance-tab-panel { margin-top: 10px; padding: var(--space-4); }
 /* Until the world is drawn. */
 .on-pattern :is(.home-hero, .instance-hero) { background: var(--surface-3); }
+.on-pattern .page > .notice { background-color: var(--surface-3); }
+.discover-notice { margin-bottom: var(--space-4); }

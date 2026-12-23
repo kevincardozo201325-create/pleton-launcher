@@ -3,6 +3,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Globe2,
+  Info,
   ArrowLeft,
   Search
 } from 'lucide-react'
@@ -314,6 +315,11 @@ export function DiscoverPage() {
           <option value="newest">{t('discover.sortNewest')}</option>
           <option value="updated">{t('discover.sortUpdated')}</option>
         </select>
+      </div>
+
+      <div className="notice discover-notice">
+        <Info size={16} />
+        <span>{t('discover.thirdPartyNotice')}</span>
       </div>
 
       {edition === 'bedrock' ? (

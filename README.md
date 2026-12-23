@@ -1,6 +1,10 @@
 # PLETON
 
-Launcher de Minecraft Java y Bedrock para Windows, construido con Electron, React y TypeScript.
+Launcher no oficial de Minecraft Java y Bedrock para Windows, construido con Electron, React y TypeScript.
+
+> **NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.**
+>
+> PLETON no es un producto oficial de Minecraft. No está aprobado por Mojang ni asociado con Mojang o Microsoft.
 
 ## Descarga
 
@@ -30,6 +34,8 @@ El instalador no está firmado digitalmente. Windows SmartScreen puede mostrar u
 Bedrock requiere una copia instalada desde Microsoft Store. La disponibilidad de contenido de Bedrock depende de CurseForge y de la API key configurada.
 
 ## Datos y privacidad
+
+Consulta la [Política de privacidad](PRIVACY.md) para conocer los datos que usa PLETON, cómo los protege y con qué servicios externos se conecta.
 
 PLETON guarda los datos del launcher en el equipo del usuario:
 
@@ -80,9 +86,15 @@ npm run dist:win
 4. Adjunta `dist/PLETON-Setup-<versión>.exe`, `dist/latest.yml` y el archivo `.blockmap` correspondiente.
 5. No subas datos locales, capturas con información personal ni archivos de configuración del equipo.
 
+## Contenido de terceros
+
+Los mods, modpacks, resource packs, shader packs, data packs y mundos que aparecen en **Descubrir** son creados y publicados por sus autores en Modrinth o CurseForge. PLETON no los crea, no los revisa y no garantiza su funcionamiento ni su seguridad. Instálalos bajo tu responsabilidad. Si encuentras contenido dañino o ilegal, repórtalo en la plataforma de origen (Modrinth o CurseForge).
+
 ## Aviso legal
 
-PLETON es un proyecto independiente y no está afiliado a Mojang Studios, Microsoft, Modrinth ni CurseForge. Minecraft es una marca de Mojang Studios. Cada usuario debe disponer de una copia legítima del juego y respetar los términos de los servicios que utilice.
+**NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.**
+
+PLETON es un proyecto independiente y no está afiliado, aprobado ni asociado con Mojang Studios ni Microsoft. Minecraft es una marca de Mojang Studios. PLETON no distribuye archivos del juego: los descarga desde los servidores oficiales de Mojang cuando el usuario juega. Cada usuario debe disponer de una copia legítima del juego y respetar los términos de los servicios que utilice. PLETON tampoco está afiliado a Modrinth ni CurseForge.
 
 ## Licencia
 
@@ -90,4 +102,6 @@ MIT. Consulta [LICENSE](LICENSE).
 
 ## English
 
-PLETON is a Windows launcher for Minecraft Java and Bedrock built with Electron, React and TypeScript. Windows installers are available under **Releases**. The project does not include user accounts, API keys, local data, logs or personal screenshots. See the sections above for build instructions, data locations and license details.
+NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+
+PLETON is an unofficial Windows launcher for Minecraft Java and Bedrock built with Electron, React and TypeScript. Windows installers are available under **Releases**. The project does not include user accounts, API keys, local data, logs or personal screenshots. Mods, modpacks, packs and worlds shown in Discover are third-party content from Modrinth and CurseForge; PLETON does not create or review them. See the [Privacy Policy](PRIVACY.md) (in Spanish) for details about data handling, local storage and third-party services. See the sections above for build instructions, data locations and license details.
