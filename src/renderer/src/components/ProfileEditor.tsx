@@ -60,6 +60,8 @@ export function ProfileEditor({ profileId, edition, initialVersionId }: ProfileE
   const [loaderVersions, setLoaderVersions] = useState<LoaderVersionInfo[]>([])
   const [loaderLoading, setLoaderLoading] = useState(false)
   const [loaderError, setLoaderError] = useState<string | null>(null)
+  const [supportedIds, setSupportedIds] = useState<Set<string> | null>(null)
+  const [supportLoading, setSupportLoading] = useState(false)
   const [memoryMb, setMemoryMb] = useState(
     profile?.java?.memoryMb ?? settings.java.defaultMemoryMb
   )
@@ -87,11 +89,45 @@ export function ProfileEditor({ profileId, edition, initialVersionId }: ProfileE
   }, [loadVersions, profileEdition])
 
   useEffect(() => {
+    if (profileEdition !== 'java' || loader === 'vanilla') {
+      setSupportedIds(null)
+      setSupportLoading(false)
+      return
+    }
+    let cancelled = false
+    setSupportedIds(null)
+    setSupportLoading(true)
+    window.pleton.versions
+      .loaderGames(loader)
+      .then((ids) => {
+        if (!cancelled) setSupportedIds(new Set(ids))
+      })
+      .catch(() => {
+        if (!cancelled) setSupportedIds(null)
+      })
+      .finally(() => {
+        if (!cancelled) setSupportLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [loader, profileEdition])
+
+  useEffect(() => {
     if (profileEdition !== 'java') return
+    if (loader !== 'vanilla' && supportedIds) {
+      if (versionId && supportedIds.has(versionId)) return
+      const manifest = versions?.manifest.versions ?? []
+      const next =
+        manifest.find((entry) => entry.type === 'release' && supportedIds.has(entry.id)) ??
+        manifest.find((entry) => supportedIds.has(entry.id))
+      if (next) setVersionId(next.id)
+      return
+    }
     if (versionId) return
     const latest = versions?.manifest.latest.release
     if (latest) setVersionId(latest)
-  }, [profileEdition, versionId, versions])
+  }, [profileEdition, versionId, versions, loader, supportedIds])
 
   useEffect(() => {
     if (profileEdition !== 'java') return
@@ -126,6 +162,11 @@ export function ProfileEditor({ profileId, edition, initialVersionId }: ProfileE
       cancelled = true
     }
   }, [loader, versionId, profileEdition, t])
+
+  const pickerVersions =
+    loader === 'vanilla' || !supportedIds
+      ? javaVersions
+      : javaVersions.filter((version) => supportedIds.has(version.id))
 
   const maxMemory = Math.max(
     MIN_MEMORY_MB,
@@ -373,10 +414,10 @@ export function ProfileEditor({ profileId, edition, initialVersionId }: ProfileE
           <div className="field">
             <span className="label">{t('editor.minecraftVersion')}</span>
             <VersionPicker
-              versions={javaVersions}
+              versions={pickerVersions}
               value={versionId}
               onChange={setVersionId}
-              loading={versionsLoading && javaVersions.length === 0}
+              loading={(versionsLoading && javaVersions.length === 0) || (loader !== 'vanilla' && supportLoading)}
               error={versionsError}
             />
           </div>

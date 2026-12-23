@@ -84,6 +84,8 @@ export function OnboardingPage() {
   const [loaderVersions, setLoaderVersions] = useState<LoaderVersionInfo[]>([])
   const [loaderLoading, setLoaderLoading] = useState(false)
   const [loaderError, setLoaderError] = useState<string | null>(null)
+  const [supportedIds, setSupportedIds] = useState<Set<string> | null>(null)
+  const [supportLoading, setSupportLoading] = useState(false)
   const [creating, setCreating] = useState(false)
   const [profileError, setProfileError] = useState<string | null>(null)
   const [createdProfileName, setCreatedProfileName] = useState<string | null>(null)
@@ -218,11 +220,45 @@ export function OnboardingPage() {
   }, [step, profileEdition, loadVersions])
 
   useEffect(() => {
+    if (step !== 3 || profileEdition !== 'java' || loader === 'vanilla') {
+      setSupportedIds(null)
+      setSupportLoading(false)
+      return
+    }
+    let cancelled = false
+    setSupportedIds(null)
+    setSupportLoading(true)
+    window.pleton.versions
+      .loaderGames(loader)
+      .then((ids) => {
+        if (!cancelled) setSupportedIds(new Set(ids))
+      })
+      .catch(() => {
+        if (!cancelled) setSupportedIds(null)
+      })
+      .finally(() => {
+        if (!cancelled) setSupportLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [step, loader, profileEdition])
+
+  useEffect(() => {
     if (profileEdition !== 'java') return
+    if (loader !== 'vanilla' && supportedIds) {
+      if (versionId && supportedIds.has(versionId)) return
+      const manifest = versions?.manifest.versions ?? []
+      const next =
+        manifest.find((entry) => entry.type === 'release' && supportedIds.has(entry.id)) ??
+        manifest.find((entry) => supportedIds.has(entry.id))
+      if (next) setVersionId(next.id)
+      return
+    }
     if (versionId) return
     const latest = versions?.manifest.latest.release
     if (latest) setVersionId(latest)
-  }, [profileEdition, versionId, versions])
+  }, [profileEdition, versionId, versions, loader, supportedIds])
 
   useEffect(() => {
     if (step !== 3 || profileEdition !== 'java') return
@@ -658,10 +694,14 @@ export function OnboardingPage() {
                   <div className="field">
                     <span className="label">{t('onboarding.minecraftVersion')}</span>
                     <VersionPicker
-                      versions={versions?.manifest.versions ?? []}
+                      versions={
+                        loader === 'vanilla' || !supportedIds
+                          ? versions?.manifest.versions ?? []
+                          : (versions?.manifest.versions ?? []).filter((version) => supportedIds.has(version.id))
+                      }
                       value={versionId}
                       onChange={setVersionId}
-                      loading={versionsLoading && !versions}
+                      loading={(versionsLoading && !versions) || (loader !== 'vanilla' && supportLoading)}
                       error={versionsError}
                       placeholder={t('versions.selectVersion')}
                     />
