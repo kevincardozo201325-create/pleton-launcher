@@ -27,7 +27,7 @@ import { hardenSensitiveStorage } from './util/secureStorage'
 import { settingsService } from './services/settings'
 import { customFontService } from './services/customFonts'
 import { accountService } from './services/accounts'
-import { downloadCatalogSkin, fetchSkinCatalog } from './services/skins'
+import { downloadCatalogSkin, fetchRemoteSkinTexture, fetchSkinCatalog } from './services/skins'
 import { profileService } from './services/profiles'
 import { listExternalInstances, listExternalLaunchers } from './services/launcherImport'
 import type { ExternalLauncherId } from '../shared/types'
@@ -370,6 +370,7 @@ function registerIpc(): void {
   handle(IPC.skinsUpdate, (input: SkinUploadInput) => accountService.updateSkin(input))
   handle(IPC.skinsCatalog, (query: SkinCatalogQuery) => fetchSkinCatalog(query))
   handle(IPC.skinsCatalogDownload, (id: string) => downloadCatalogSkin(id))
+  handle(IPC.skinsReadTexture, (url: string) => fetchRemoteSkinTexture(url))
 
   handle(IPC.profilesList, () => profileService.list())
   handle(IPC.profilesCreate, async (input: ProfileCreateInput) => {

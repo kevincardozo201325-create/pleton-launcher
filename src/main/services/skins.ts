@@ -290,6 +290,7 @@ export async function uploadValidatedSkin(
 const CATALOG_API = 'https://mosaicary.com/api/skins'
 const CATALOG_CREDIT = { text: 'Catalogue by Mosaicary', url: 'https://mosaicary.com/skins?from=pleton' }
 const catalogFiles = new Map<string, SkinCatalogFile>()
+const remoteSkinFiles = new Map<string, SkinCatalogFile>()
 
 function catalogString(value: unknown): string | null {
   return typeof value === 'string' && value.trim() ? value.trim() : null
@@ -388,5 +389,60 @@ export async function downloadCatalogSkin(id: string): Promise<SkinCatalogFile> 
     sizeBytes: data.length
   }
   catalogFiles.set(id, file)
+  return file
+}
+
+/** Downloads the active Minecraft texture from Mojang so the renderer can preview and edit it. */
+export async function fetchRemoteSkinTexture(url: string): Promise<SkinCatalogFile> {
+  if (typeof url !== 'string' || !url) {
+    throw new AppError('INVALID_URL', 'The skin URL is not valid.')
+  }
+  let parsed: URL
+  try {
+    parsed = new URL(url)
+  } catch {
+    throw new AppError('INVALID_URL', 'The skin URL is not valid.')
+  }
+  if (parsed.protocol !== 'https:' || parsed.hostname !== 'textures.minecraft.net') {
+    throw new AppError('INVALID_URL', 'Only Minecraft skin textures can be read.')
+  }
+  const cacheKey = parsed.toString()
+  const cached = remoteSkinFiles.get(cacheKey)
+  if (cached) return cached
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+  let response: Response
+  try {
+    response = await fetch(cacheKey, {
+      headers: { Accept: 'image/png', 'User-Agent': USER_AGENT },
+      signal: controller.signal
+    })
+  } catch (error) {
+    throw transportError(error, 'SKIN_PROFILE_FAILED')
+  } finally {
+    clearTimeout(timer)
+  }
+  if (!response.ok) {
+    throw new AppError('SKIN_PROFILE_FAILED', `Could not load the current skin (HTTP ${response.status}).`)
+  }
+  const data = Buffer.from(await response.arrayBuffer())
+  if (data.length > MAX_SKIN_FILE_BYTES) {
+    throw new AppError('SKIN_FILE_TOO_LARGE', 'The skin file is too large.')
+  }
+  if (data.length < 33 || !data.subarray(0, 8).equals(PNG_SIGNATURE)) {
+    throw new AppError('SKIN_FILE_INVALID', 'The current skin is not a valid PNG.')
+  }
+  const width = data.readUInt32BE(16)
+  const height = data.readUInt32BE(20)
+  if (width !== 64 || (height !== 64 && height !== 32)) {
+    throw new AppError('SKIN_DIMENSIONS_INVALID', 'The current skin has an unsupported size.')
+  }
+  const file: SkinCatalogFile = {
+    dataBase64: data.toString('base64'),
+    width,
+    height,
+    sizeBytes: data.length
+  }
+  remoteSkinFiles.set(cacheKey, file)
   return file
 }

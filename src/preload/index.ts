@@ -129,7 +129,8 @@ const api: PletonApi = {
     profile: () => invoke<SkinProfile>(IPC.skinsProfile),
     update: (input: SkinUploadInput) => invoke<SkinProfile>(IPC.skinsUpdate, input),
     catalog: (query: SkinCatalogQuery) => invoke<SkinCatalogResult>(IPC.skinsCatalog, query),
-    catalogDownload: (id: string) => invoke<SkinCatalogFile>(IPC.skinsCatalogDownload, id)
+    catalogDownload: (id: string) => invoke<SkinCatalogFile>(IPC.skinsCatalogDownload, id),
+    readTexture: (url: string) => invoke<SkinCatalogFile>(IPC.skinsReadTexture, url)
   },
   profiles: {
     list: () => invoke<Profile[]>(IPC.profilesList),

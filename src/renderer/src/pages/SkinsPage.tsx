@@ -209,6 +209,7 @@ export function SkinsPage() {
   const [applyError, setApplyError] = useState<unknown>(null)
   const [applying, setApplying] = useState(false)
   const [dragging, setDragging] = useState(false)
+  const [currentSkinDataUrl, setCurrentSkinDataUrl] = useState<string | null>(null)
   const [catalogResetKey, setCatalogResetKey] = useState(0)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const classicRef = useRef<HTMLButtonElement | null>(null)
@@ -220,6 +221,7 @@ export function SkinsPage() {
   const activeId = activeAccount?.id
   const activeType = activeAccount?.type
   const isMicrosoft = activeType === 'microsoft'
+  const currentSkinUrl = displaySkinUrl(profile ? profile.skinUrl : activeAccount?.skinUrl)
 
   useEffect(() => {
     fileRequestRef.current += 1
@@ -233,6 +235,7 @@ export function SkinsPage() {
     setApplyError(null)
     setApplying(false)
     setDragging(false)
+    setCurrentSkinDataUrl(null)
     setCatalogResetKey((value) => value + 1)
     setVariant(activeAccount?.skinVariant ?? 'classic')
     variantEditedRef.current = false
@@ -274,22 +277,66 @@ export function SkinsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isMicrosoft, activeId, profileReloadKey])
 
+  useEffect(() => {
+    if (!isMicrosoft || !currentSkinUrl) {
+      setCurrentSkinDataUrl(null)
+      return
+    }
+    let cancelled = false
+    window.pleton.skins
+      .readTexture(currentSkinUrl)
+      .then((file) => {
+        if (!cancelled) setCurrentSkinDataUrl(`data:image/png;base64,${file.dataBase64}`)
+      })
+      .catch(() => {
+        if (!cancelled) setCurrentSkinDataUrl(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [isMicrosoft, activeId, currentSkinUrl, profileReloadKey])
+
   const activePreset = base?.kind === 'preset' ? findSkinPreset(base.presetId) : null
   const activeCosmetic = findSkinCosmetic(cosmeticId)
   const baseIsLegacy = base?.kind === 'upload' && base.height < 64
-  const selectionKey = base ? `${base.key}|${cosmeticId ?? ''}` : null
-  const cosmeticForSelection = base && !baseIsLegacy ? activeCosmetic : null
+  const hasCurrentSkin = Boolean(currentSkinDataUrl || currentSkinUrl)
+  const cosmeticForSelection = baseIsLegacy ? null : activeCosmetic
+  const selectionKey = base
+    ? `${base.key}|${cosmeticId ?? ''}`
+    : hasCurrentSkin && cosmeticId
+      ? `current|${cosmeticId}|${currentSkinDataUrl ? 'ready' : 'waiting'}`
+      : null
   const selectedOnlineKey =
     base?.kind === 'upload' && base.key.startsWith('online:') ? base.key.slice('online:'.length) : null
 
   useEffect(() => {
-    if (!base || !selectionKey) {
+    if (!selectionKey) {
       setComposed(null)
       setComposeError(null)
       return
     }
     let cancelled = false
     setComposeError(null)
+
+    if (!base) {
+      if (!currentSkinDataUrl || !activeCosmetic) {
+        setComposed(null)
+        return
+      }
+      const safeAccount = (activeAccount?.name || 'skin').replace(/[^A-Za-z0-9._ -]/g, '_')
+      void composeSkinTexture(currentSkinDataUrl, activeCosmetic.asset, `${safeAccount}.png`)
+        .then((skin) => {
+          if (!cancelled) setComposed({ key: selectionKey, skin })
+        })
+        .catch((error: unknown) => {
+          if (cancelled) return
+          setComposed(null)
+          setComposeError({ key: selectionKey, error: toUiError(error, 'SKIN_COMPOSE_FAILED') })
+        })
+      return () => {
+        cancelled = true
+      }
+    }
 
     if (base.kind === 'upload' && !cosmeticForSelection) {
       setComposed({
@@ -332,7 +379,7 @@ export function SkinsPage() {
     return () => {
       cancelled = true
     }
-  }, [base, selectionKey, cosmeticForSelection])
+  }, [base, selectionKey, cosmeticForSelection, currentSkinDataUrl, activeCosmetic, activeAccount?.name])
 
   const selected = selectionKey && composed?.key === selectionKey ? composed.skin : null
   const selectionError = selectionKey && composeError?.key === selectionKey ? composeError.error : null
@@ -414,7 +461,7 @@ export function SkinsPage() {
   }
 
   const handlePickCosmetic = (nextId: string | null) => {
-    if (applying || !base || baseIsLegacy) return
+    if (applying || baseIsLegacy) return
     setApplyError(null)
     setComposeError(null)
     setCosmeticId(nextId)
@@ -506,14 +553,26 @@ export function SkinsPage() {
     )
   }
 
-  const currentSkinUrl = displaySkinUrl(profile ? profile.skinUrl : activeAccount.skinUrl)
+  const currentSkinSource = currentSkinDataUrl ?? currentSkinUrl
   const presetName = activePreset ? t(`skins.catalog.presets.${activePreset.id}.name`) : ''
   const cosmeticName = activeCosmetic ? t(`skins.catalog.cosmetics.${activeCosmetic.id}.name`) : ''
-  const baseName = base?.kind === 'upload' ? base.fileName : presetName
-  const baseLooseName = base?.kind === 'upload' ? t('skins.catalog.yourSkin') : presetName
+  const baseName = base
+    ? base.kind === 'upload'
+      ? base.fileName
+      : presetName
+    : activeAccount.name
+  const baseLooseName = base
+    ? base.kind === 'upload'
+      ? t('skins.catalog.yourSkin')
+      : presetName
+    : activeAccount.name
   const previewBaseSrc =
-    base?.kind === 'upload' ? base.dataUrl : base?.kind === 'preset' ? activePreset?.asset ?? null : currentSkinUrl
-  const previewOverlaySrc = cosmeticForSelection?.asset ?? null
+    base?.kind === 'upload'
+      ? base.dataUrl
+      : base?.kind === 'preset'
+        ? activePreset?.asset ?? null
+        : currentSkinSource
+  const previewSource = selected?.dataUrl ?? previewBaseSrc
   const previewName = base ? baseName : activeAccount.name
   const previewHeadAlt =
     base && cosmeticForSelection
@@ -588,8 +647,7 @@ export function SkinsPage() {
 
             <div className="skin-showcase skin-showcase-3d">
               <SkinPreview3D
-                src={previewBaseSrc}
-                overlaySrc={previewOverlaySrc}
+                src={previewSource}
                 variant={variant}
                 name={previewName}
                 alt={previewHeadAlt}
@@ -764,8 +822,8 @@ export function SkinsPage() {
             selectedPresetId={base?.kind === 'preset' ? base.presetId : null}
             selectedCosmeticId={cosmeticId}
             selectedOnlineKey={selectedOnlineKey}
-            basePreviewSrc={base ? previewBaseSrc : null}
-            baseName={base ? baseLooseName : ''}
+            basePreviewSrc={base ? previewBaseSrc : currentSkinSource}
+            baseName={base ? baseLooseName : activeAccount.name}
             baseIsLegacy={baseIsLegacy}
             disabled={applying}
             resetKey={catalogResetKey}

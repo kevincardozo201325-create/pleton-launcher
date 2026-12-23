@@ -92,6 +92,7 @@ export const IPC = {
   skinsUpdate: 'pleton:skins:update',
   skinsCatalog: 'pleton:skins:catalog',
   skinsCatalogDownload: 'pleton:skins:catalog-download',
+  skinsReadTexture: 'pleton:skins:read-texture',
 
   profilesList: 'pleton:profiles:list',
   profilesCreate: 'pleton:profiles:create',
@@ -230,6 +231,7 @@ export interface PletonApi {
     update(input: SkinUploadInput): Promise<SkinProfile>
     catalog(query: SkinCatalogQuery): Promise<SkinCatalogResult>
     catalogDownload(id: string): Promise<SkinCatalogFile>
+    readTexture(url: string): Promise<SkinCatalogFile>
   }
   profiles: {
     list(): Promise<Profile[]>
