@@ -17,6 +17,7 @@ import { editionForKind, loaderShortLabel, providerLabel } from '../lib/content'
 import { isDownloadOf, useDownloadState } from '../lib/projectDownload'
 import { ListSkeleton } from './ContentSkeleton'
 import { DownloadButton } from './DownloadButton'
+import { Select } from './Select'
 
 interface InstallModalProps {
   provider: ProviderId
@@ -390,12 +391,12 @@ export function InstallModal({
           <label className="label" htmlFor="install-profile">
             {t('install.chooseProfile')}
           </label>
-          <select
+          <Select
             id="install-profile"
             className="select"
             value={profileId}
             disabled={Boolean(targetProfileId)}
-            onChange={(event) => setProfileId(event.target.value)}
+            onChange={(value) => setProfileId(value)}
           >
             {javaProfiles.map((profile) => (
               <option key={profile.id} value={profile.id}>
@@ -405,7 +406,7 @@ export function InstallModal({
                   : ''}
               </option>
             ))}
-          </select>
+          </Select>
           {selectedProfile?.java ? (
             <span className="hint">
               {targetProfileId
@@ -436,18 +437,18 @@ export function InstallModal({
           ) : worlds.length === 0 ? (
             <div className="notice warning">{t('install.noWorlds')}</div>
           ) : (
-            <select
+            <Select
               id="install-world"
               className="select"
               value={worldFolder}
-              onChange={(event) => setWorldFolder(event.target.value)}
+              onChange={(value) => setWorldFolder(value)}
             >
               {worlds.map((world) => (
                 <option key={world.folder} value={world.folder}>
                   {world.name}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </div>
       ) : null}

@@ -24,6 +24,7 @@ import { friendlyError } from '../lib/errors'
 import { formatBytes, formatPlaytime, timeAgo } from '../lib/format'
 import { InstanceWorld } from '../components/InstanceArt'
 import { EmptyState } from '../components/EmptyState'
+import { Select } from '../components/Select'
 import { instanceSummary } from '../lib/content'
 
 function ProfileStatus({
@@ -329,17 +330,17 @@ export function ProfilesPage() {
             <Search size={18} />
             <input value={query} placeholder={t('profiles.search')} aria-label={t('profiles.search')} onChange={(event) => setQuery(event.target.value)} />
             {settings.editions.java && settings.editions.bedrock ? (
-              <select className="searchbar-scope" value={filter} aria-label={t('discover.editionFilter')} onChange={(event) => setFilter(event.target.value as 'all' | Edition)}>
+              <Select className="searchbar-scope" value={filter} aria-label={t('discover.editionFilter')} onChange={(value) => setFilter(value as 'all' | Edition)}>
                 <option value="all">{t('profiles.all')}</option>
                 <option value="java">{t('edition.javaShort')}</option>
                 <option value="bedrock">{t('edition.bedrockShort')}</option>
-              </select>
+              </Select>
             ) : null}
           </div>
-          <select className="filter-select" value={sort} aria-label={t('common.sort')} onChange={(event) => setSort(event.target.value as 'recent' | 'name')}>
+          <Select className="filter-select" value={sort} aria-label={t('common.sort')} onChange={(value) => setSort(value as 'recent' | 'name')}>
             <option value="recent">{t('profiles.sortRecent')}</option>
             <option value="name">{t('profiles.sortName')}</option>
-          </select>
+          </Select>
           {importButton}
           {createButton}
         </div>

@@ -13,6 +13,7 @@ import { useSettings, useJavaEnvironment } from '../lib/hooks'
 import { useT } from '../lib/useT'
 import { friendlyError } from '../lib/errors'
 import { VersionPicker } from './VersionPicker'
+import { Select } from './Select'
 
 interface ProfileEditorProps {
   profileId?: string
@@ -352,12 +353,12 @@ export function ProfileEditor({ profileId, edition, initialVersionId }: ProfileE
             <label className="label" htmlFor="profile-loader">
               {t('editor.loader')}
             </label>
-            <select
+            <Select
               id="profile-loader"
               className="select"
               value={loader}
-              onChange={(event) => {
-                setLoader(event.target.value as LoaderKind)
+              onChange={(value) => {
+                setLoader(value as LoaderKind)
                 setLoaderVersion('')
               }}
             >
@@ -366,7 +367,7 @@ export function ProfileEditor({ profileId, edition, initialVersionId }: ProfileE
                   {item.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div className="field">
@@ -392,11 +393,11 @@ export function ProfileEditor({ profileId, edition, initialVersionId }: ProfileE
                 <span className="hint">{t('common.loading')}</span>
               </div>
             ) : (
-              <select
+              <Select
                 id="profile-loader-version"
                 className="select"
                 value={loaderVersion}
-                onChange={(event) => setLoaderVersion(event.target.value)}
+                onChange={(value) => setLoaderVersion(value)}
                 disabled={loaderVersions.length === 0}
               >
                 {loaderVersions.length === 0 ? <option value="">{t('common.noResults')}</option> : null}
@@ -405,7 +406,7 @@ export function ProfileEditor({ profileId, edition, initialVersionId }: ProfileE
                     {entry.version}{entry.stable ? ' (stable)' : ''}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </div>
 

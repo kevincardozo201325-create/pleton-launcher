@@ -27,6 +27,7 @@ import { EmptyState } from '../components/EmptyState'
 import { isFavorite, kindOptions, instanceSummary } from '../lib/content'
 import { canInstallDirect, installIntoInstance } from '../lib/instanceInstall'
 import { MinecraftNewsSection } from '../components/MinecraftNewsSection'
+import { Select } from '../components/Select'
 
 interface DiscoverCache {
   edition: Edition
@@ -255,12 +256,12 @@ export function DiscoverPage() {
               ×
             </button>
           ) : null}
-          <select
+          <Select
             className="searchbar-scope"
             value={kind}
             aria-label={t('discover.kindFilter')}
-            onChange={(event) => {
-              const next = event.target.value as ContentKind | 'all'
+            onChange={(value) => {
+              const next = value as ContentKind | 'all'
               setKind(next)
               setOffset(0)
               if (next !== 'mod' && next !== 'modpack') setLoader('')
@@ -272,14 +273,14 @@ export function DiscoverPage() {
                 {entry.label}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         {!targetProfile && versions.length > 0 ? (
-          <select
+          <Select
             className="filter-select"
             value={gameVersion}
-            onChange={(event) => {
-              setGameVersion(event.target.value)
+            onChange={(value) => {
+              setGameVersion(value)
               setOffset(0)
             }}
             aria-label={t('discover.versionFilter')}
@@ -290,14 +291,14 @@ export function DiscoverPage() {
                 {version}
               </option>
             ))}
-          </select>
+          </Select>
         ) : null}
         {!targetProfile && showLoader ? (
-          <select
+          <Select
             className="filter-select"
             value={loader}
-            onChange={(event) => {
-              setLoader(event.target.value)
+            onChange={(value) => {
+              setLoader(value)
               setOffset(0)
             }}
             aria-label={t('discover.loaderFilter')}
@@ -308,13 +309,13 @@ export function DiscoverPage() {
                 {entry.label}
               </option>
             ))}
-          </select>
+          </Select>
         ) : null}
-        <select
+        <Select
           className="filter-select"
           value={sort}
-          onChange={(event) => {
-            setSort(event.target.value as DiscoverCache['sort'])
+          onChange={(value) => {
+            setSort(value as DiscoverCache['sort'])
             setOffset(0)
           }}
           aria-label={t('common.sort')}
@@ -323,7 +324,7 @@ export function DiscoverPage() {
           <option value="downloads">{t('discover.sortDownloads')}</option>
           <option value="newest">{t('discover.sortNewest')}</option>
           <option value="updated">{t('discover.sortUpdated')}</option>
-        </select>
+        </Select>
       </div>
 
       <div className="notice discover-notice">

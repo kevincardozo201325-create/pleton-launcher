@@ -25,6 +25,7 @@ import { DeviceCodeCard } from '../components/DeviceCodeCard'
 import { VersionPicker } from '../components/VersionPicker'
 import { PletonMark } from '../components/PletonMark'
 import { VoxelScene } from '../components/VoxelScene'
+import { Select } from '../components/Select'
 
 const TOTAL_STEPS = 5
 
@@ -363,17 +364,17 @@ export function OnboardingPage() {
                 <label className="label" htmlFor="onboarding-locale">
                   {t('onboarding.languageLabel')}
                 </label>
-                <select
+                <Select
                   id="onboarding-locale"
                   className="select"
                   value={settings.locale}
-                  onChange={(event) =>
-                    void updateSettings({ locale: event.target.value as 'es' | 'en' })
+                  onChange={(value) =>
+                    void updateSettings({ locale: value as 'es' | 'en' })
                   }
                 >
                   <option value="es">Español</option>
                   <option value="en">English</option>
-                </select>
+                </Select>
               </div>
               <div className="field">
                 <span className="label">{t('onboarding.themeLabel')}</span>
@@ -446,11 +447,11 @@ export function OnboardingPage() {
                   <label className="label" htmlFor="onboarding-default-edition">
                     {t('settings.defaultEdition')}
                   </label>
-                  <select
+                  <Select
                     id="onboarding-default-edition"
                     className="select"
                     value={defaultEdition}
-                    onChange={(event) => setDefaultEdition(event.target.value as Edition)}
+                    onChange={(value) => setDefaultEdition(value as Edition)}
                   >
                     {editions.java ? (
                       <option value="java">{t('edition.javaShort')}</option>
@@ -458,7 +459,7 @@ export function OnboardingPage() {
                     {editions.bedrock ? (
                       <option value="bedrock">{t('edition.bedrockShort')}</option>
                     ) : null}
-                  </select>
+                  </Select>
                 </div>
               ) : null}
               <div className="field">
@@ -682,12 +683,12 @@ export function OnboardingPage() {
                       <label className="label" htmlFor="onboarding-loader">
                         {t('onboarding.chooseLoader')}
                       </label>
-                      <select
+                      <Select
                         id="onboarding-loader"
                         className="select"
                         value={loader}
-                        onChange={(event) => {
-                          setLoader(event.target.value as LoaderKind)
+                        onChange={(value) => {
+                          setLoader(value as LoaderKind)
                           setLoaderVersion('')
                         }}
                       >
@@ -696,7 +697,7 @@ export function OnboardingPage() {
                             {entry.label}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
                     <div className="field">
                       <label className="label" htmlFor="onboarding-loader-version">
@@ -710,12 +711,12 @@ export function OnboardingPage() {
                           <span className="hint">{t('common.loading')}</span>
                         </div>
                       ) : (
-                        <select
+                        <Select
                           id="onboarding-loader-version"
                           className="select"
                           value={loaderVersion}
                           disabled={loaderVersions.length === 0}
-                          onChange={(event) => setLoaderVersion(event.target.value)}
+                          onChange={(value) => setLoaderVersion(value)}
                         >
                           {loaderVersions.length === 0 ? (
                             <option value="">—</option>
@@ -726,7 +727,7 @@ export function OnboardingPage() {
                               </option>
                             ))
                           )}
-                        </select>
+                        </Select>
                       )}
                       {loaderError ? <span className="error-text">{loaderError}</span> : null}
                     </div>
