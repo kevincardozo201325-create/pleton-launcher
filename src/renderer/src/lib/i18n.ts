@@ -1039,7 +1039,6 @@ const es = {
       },
       cosmetics: {
         'santa-hat': { name: 'Gorro navideño' },
-        'party-hat': { name: 'Gorro de fiesta' },
         crown: { name: 'Corona' },
         headphones: { name: 'Auriculares' },
         sunglasses: { name: 'Gafas de sol' },
@@ -2154,7 +2153,6 @@ const en: typeof es = {
       },
       cosmetics: {
         'santa-hat': { name: 'Santa hat' },
-        'party-hat': { name: 'Party hat' },
         crown: { name: 'Crown' },
         headphones: { name: 'Headphones' },
         sunglasses: { name: 'Sunglasses' },

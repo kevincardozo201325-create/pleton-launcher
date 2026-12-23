@@ -500,7 +500,7 @@ export function SkinsPage() {
         height: prepared.height,
         sizeBytes: prepared.sizeBytes
       })
-      if (prepared.height < 64) setCosmeticId(null)
+      setCosmeticId(null)
     } catch (error) {
       if (requestId !== fileRequestRef.current) return
       setBase(null)
@@ -518,6 +518,7 @@ export function SkinsPage() {
     setFileError(null)
     setComposeError(null)
     setBase({ kind: 'preset', key: `preset:${preset.id}`, presetId: preset.id })
+    setCosmeticId(null)
     setVariant(preset.variant)
     variantEditedRef.current = true
   }
@@ -543,6 +544,7 @@ export function SkinsPage() {
       height: skin.height,
       sizeBytes: skin.sizeBytes
     })
+    setCosmeticId(null)
     setVariant(skin.variant)
     variantEditedRef.current = true
   }
@@ -954,7 +956,7 @@ export function SkinsPage() {
             selectedPresetId={base?.kind === 'preset' ? base.presetId : null}
             selectedCosmeticId={cosmeticId}
             selectedOnlineKey={selectedOnlineKey}
-            basePreviewSrc={base ? previewBaseSrc : currentSkinSource}
+            basePreviewSrc={base ? previewBaseSrc : currentBaseSrc ?? currentSkinSource}
             baseName={base ? baseLooseName : activeAccount.name}
             baseIsLegacy={baseIsLegacy}
             disabled={applying}

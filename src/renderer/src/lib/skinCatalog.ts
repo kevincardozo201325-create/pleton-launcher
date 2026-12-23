@@ -13,7 +13,6 @@ import penguinAsset from '../assets/skins/presets/penguin.png'
 import foxAsset from '../assets/skins/presets/fox.png'
 
 import santaHatAsset from '../assets/skins/cosmetics/santa-hat.png'
-import partyHatAsset from '../assets/skins/cosmetics/party-hat.png'
 import crownAsset from '../assets/skins/cosmetics/crown.png'
 import headphonesAsset from '../assets/skins/cosmetics/headphones.png'
 import sunglassesAsset from '../assets/skins/cosmetics/sunglasses.png'
@@ -128,11 +127,6 @@ export const SKIN_COSMETICS: SkinCosmetic[] = [
     id: 'santa-hat',
     asset: santaHatAsset,
     keywords: ['navidad', 'navideno', 'santa', 'papa noel', 'christmas', 'invierno', 'winter', 'gorro', 'hat']
-  },
-  {
-    id: 'party-hat',
-    asset: partyHatAsset,
-    keywords: ['fiesta', 'cumpleanos', 'party', 'birthday', 'gorro', 'hat']
   },
   {
     id: 'crown',
