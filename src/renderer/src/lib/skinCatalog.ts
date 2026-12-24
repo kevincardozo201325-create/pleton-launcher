@@ -49,12 +49,12 @@ export interface SkinPreset {
   keywords: string[]
 }
 
-export type SkinCosmeticCategory = 'head' | 'body' | 'hands' | 'legs'
+export type SkinCosmeticSection = 'headwear' | 'top' | 'trousers' | 'shoes' | 'accessories'
 
 export interface SkinCosmetic {
   id: string
   asset: string
-  category: SkinCosmeticCategory
+  section: SkinCosmeticSection
   previewView?: 'front' | 'back'
   keywords: string[]
 }
@@ -150,160 +150,160 @@ export const SKIN_COSMETICS: SkinCosmetic[] = [
   {
     id: 'neko-ears',
     asset: nekoEarsAsset,
-    category: 'head',
+    section: 'headwear',
     keywords: ['gato', 'orejas', 'cat', 'ears', 'gatito', 'kitten', 'laby']
   },
   {
     id: 'shades',
     asset: shadesAsset,
-    category: 'head',
+    section: 'headwear',
     keywords: ['gafas', 'sol', 'sunglasses', 'shades', 'lentes', 'laby']
   },
   {
     id: 'face-mask',
     asset: faceMaskAsset,
-    category: 'head',
+    section: 'headwear',
     keywords: ['mascarilla', 'mascara', 'mask', 'face mask', 'laby']
   },
   {
     id: 'eyepatch',
     asset: eyepatchAsset,
-    category: 'head',
+    section: 'headwear',
     keywords: ['parche', 'ojo', 'eyepatch', 'pirata', 'laby']
   },
   {
     id: 'pumpkin-head',
     asset: pumpkinHeadAsset,
-    category: 'head',
+    section: 'headwear',
     keywords: ['calabaza', 'halloween', 'pumpkin', 'laby']
   },
   {
     id: 'gas-mask',
     asset: gasMaskAsset,
-    category: 'head',
+    section: 'headwear',
     keywords: ['mascara', 'gas', 'gas mask', 'filtro', 'laby']
   },
   {
     id: 'hoodie',
     asset: hoodieAsset,
-    category: 'body',
+    section: 'top',
     keywords: ['sudadera', 'capucha', 'hoodie', 'cuerpo', 'body', 'ropa', 'clothes', 'laby']
   },
   {
     id: 'scarf',
     asset: scarfAsset,
-    category: 'body',
+    section: 'accessories',
     keywords: ['bufanda', 'invierno', 'scarf', 'cuerpo', 'body', 'laby']
   },
   {
     id: 'necktie',
     asset: necktieAsset,
-    category: 'body',
+    section: 'top',
     keywords: ['corbata', 'camisa', 'traje', 'tie', 'shirt', 'cuerpo', 'body', 'laby']
   },
   {
     id: 'backpack',
     asset: backpackAsset,
-    category: 'body',
+    section: 'accessories',
     previewView: 'back',
     keywords: ['mochila', 'espalda', 'backpack', 'bag', 'cuerpo', 'body', 'laby']
   },
   {
     id: 'armor',
     asset: armorAsset,
-    category: 'body',
+    section: 'top',
     keywords: ['armadura', 'pechera', 'armor', 'chestplate', 'cuerpo', 'body', 'laby']
   },
   {
     id: 'suit',
     asset: suitAsset,
-    category: 'body',
+    section: 'top',
     keywords: ['traje', 'pajarita', 'suit', 'tuxedo', 'formal', 'cuerpo', 'body', 'laby']
   },
   {
     id: 'lab-coat',
     asset: labCoatAsset,
-    category: 'body',
+    section: 'top',
     keywords: ['bata', 'laboratorio', 'lab coat', 'cientifico', 'cuerpo', 'body', 'laby']
   },
   {
     id: 'leather-jacket',
     asset: leatherJacketAsset,
-    category: 'body',
+    section: 'top',
     keywords: ['chaqueta', 'cuero', 'leather', 'jacket', 'cuerpo', 'body', 'laby']
   },
   {
     id: 'striped-shirt',
     asset: stripedShirtAsset,
-    category: 'body',
+    section: 'top',
     keywords: ['camiseta', 'rayas', 'striped', 'shirt', 'marinero', 'cuerpo', 'body', 'laby']
   },
   {
     id: 'sweater',
     asset: sweaterAsset,
-    category: 'body',
+    section: 'top',
     keywords: ['jersey', 'navidad', 'sweater', 'invierno', 'cuerpo', 'body', 'laby']
   },
   {
     id: 'cape',
     asset: capeAsset,
-    category: 'body',
+    section: 'accessories',
     previewView: 'back',
     keywords: ['capa', 'heroe', 'cape', 'vampiro', 'cuerpo', 'body', 'laby']
   },
   {
     id: 'wings',
     asset: wingsAsset,
-    category: 'body',
+    section: 'accessories',
     previewView: 'back',
     keywords: ['alas', 'angel', 'wings', 'cuerpo', 'body', 'laby']
   },
   {
     id: 'overalls',
     asset: overallsAsset,
-    category: 'body',
+    section: 'top',
     keywords: ['peto', 'vaquero', 'overalls', 'granjero', 'cuerpo', 'body', 'laby']
   },
   {
     id: 'jersey',
     asset: jerseyAsset,
-    category: 'body',
+    section: 'top',
     keywords: ['camiseta', 'deportiva', 'jersey', 'baloncesto', 'cuerpo', 'body', 'laby']
   },
   {
     id: 'gloves',
     asset: glovesAsset,
-    category: 'hands',
+    section: 'accessories',
     keywords: ['guantes', 'manos', 'brazos', 'gloves', 'hands', 'arms', 'laby']
   },
   {
     id: 'gauntlets',
     asset: gauntletsAsset,
-    category: 'hands',
+    section: 'accessories',
     keywords: ['guanteletes', 'armadura', 'gauntlets', 'caballero', 'manos', 'laby']
   },
   {
     id: 'wristbands',
     asset: wristbandsAsset,
-    category: 'hands',
+    section: 'accessories',
     keywords: ['munequeras', 'deporte', 'wristbands', 'brazos', 'laby']
   },
   {
     id: 'boots',
     asset: bootsAsset,
-    category: 'legs',
+    section: 'shoes',
     keywords: ['botas', 'pies', 'piernas', 'boots', 'feet', 'legs', 'laby']
   },
   {
     id: 'sneakers',
     asset: sneakersAsset,
-    category: 'legs',
+    section: 'shoes',
     keywords: ['zapatillas', 'deportivas', 'sneakers', 'pies', 'laby']
   },
   {
     id: 'pants',
     asset: pantsAsset,
-    category: 'legs',
+    section: 'trousers',
     keywords: ['pantalon', 'vaquero', 'jeans', 'pants', 'piernas', 'laby']
   }
 ]

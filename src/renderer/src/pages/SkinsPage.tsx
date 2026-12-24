@@ -957,6 +957,7 @@ export function SkinsPage() {
             selectedCosmeticId={cosmeticId}
             selectedOnlineKey={selectedOnlineKey}
             basePreviewSrc={base ? previewBaseSrc : currentBaseSrc ?? currentSkinSource}
+            baseVariant={variant}
             baseName={base ? baseLooseName : activeAccount.name}
             baseIsLegacy={baseIsLegacy}
             disabled={applying}

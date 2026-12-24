@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 import type { SkinCatalogArms, SkinCatalogItem, SkinVariant } from '@shared/types'
 import { EmptyState } from './EmptyState'
-import { SkinFigure } from './SkinFigure'
 import { SkinHead } from './SkinHead'
+import { SkinThumb3D } from './SkinThumb3D'
 import { Select } from './Select'
 import { friendlyError } from '../lib/errors'
 import {
@@ -11,7 +11,7 @@ import {
   SKIN_PRESETS,
   findSkinCosmetic,
   type OnlineSkinSelection,
-  type SkinCosmeticCategory,
+  type SkinCosmeticSection,
   type SkinPreset,
   type SkinPresetCategory
 } from '../lib/skinCatalog'
@@ -19,11 +19,17 @@ import { useT } from '../lib/useT'
 
 type CatalogTab = 'skins' | 'cosmetics' | 'online'
 type CategoryFilter = 'all' | SkinPresetCategory
-type CosmeticCategoryFilter = 'all' | SkinCosmeticCategory
 type ArmsFilter = 'all' | SkinCatalogArms
 type Translation = ReturnType<typeof useT>
 
 const ONLINE_CREDIT = { text: 'Catalogue by Mosaicary', url: 'https://mosaicary.com/skins?from=pleton' }
+const COSMETIC_SECTIONS: SkinCosmeticSection[] = [
+  'headwear',
+  'top',
+  'trousers',
+  'shoes',
+  'accessories'
+]
 
 function normalizeText(value: string): string {
   return value
@@ -52,6 +58,7 @@ interface SkinCatalogProps {
   selectedCosmeticId: string | null
   selectedOnlineKey: string | null
   basePreviewSrc: string | null
+  baseVariant: SkinVariant
   baseName: string
   baseIsLegacy: boolean
   disabled: boolean
@@ -66,6 +73,7 @@ export function SkinCatalog({
   selectedCosmeticId,
   selectedOnlineKey,
   basePreviewSrc,
+  baseVariant,
   baseName,
   baseIsLegacy,
   disabled,
@@ -78,7 +86,6 @@ export function SkinCatalog({
   const [tab, setTab] = useState<CatalogTab>('skins')
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<CategoryFilter>('all')
-  const [cosmeticCategory, setCosmeticCategory] = useState<CosmeticCategoryFilter>('all')
   const [onlineQuery, setOnlineQuery] = useState('')
   const [onlineArms, setOnlineArms] = useState<ArmsFilter>('all')
   const [onlineItems, setOnlineItems] = useState<SkinCatalogItem[]>([])
@@ -95,7 +102,6 @@ export function SkinCatalog({
     setTab('skins')
     setQuery('')
     setCategory('all')
-    setCosmeticCategory('all')
     setOnlineQuery('')
     setOnlineArms('all')
     setOnlineError(null)
@@ -159,15 +165,22 @@ export function SkinCatalog({
 
   const cosmeticItems = useMemo(
     () =>
-      SKIN_COSMETICS.filter(
-        (cosmetic) =>
-          (cosmeticCategory === 'all' || cosmetic.category === cosmeticCategory) &&
-          matchesQuery(query, [
-            t(`skins.catalog.cosmetics.${cosmetic.id}.name`),
-            ...cosmetic.keywords
-          ])
+      SKIN_COSMETICS.filter((cosmetic) =>
+        matchesQuery(query, [
+          t(`skins.catalog.cosmetics.${cosmetic.id}.name`),
+          ...cosmetic.keywords
+        ])
       ),
-    [cosmeticCategory, query, t]
+    [query, t]
+  )
+
+  const cosmeticGroups = useMemo(
+    () =>
+      COSMETIC_SECTIONS.map((section) => ({
+        section,
+        items: cosmeticItems.filter((cosmetic) => cosmetic.section === section)
+      })).filter((group) => group.items.length > 0),
+    [cosmeticItems]
   )
 
   const changeTab = (next: CatalogTab) => {
@@ -185,7 +198,6 @@ export function SkinCatalog({
     }
     setQuery('')
     setCategory('all')
-    setCosmeticCategory('all')
   }
 
   const searchValue = tab === 'online' ? onlineQuery : query
@@ -313,20 +325,6 @@ export function SkinCatalog({
             <option value="all">{t('skins.catalog.allCategories')}</option>
             <option value="default">{t('skins.catalog.categoryDefault')}</option>
             <option value="themed">{t('skins.catalog.categoryThemed')}</option>
-          </Select>
-        ) : null}
-        {tab === 'cosmetics' ? (
-          <Select
-            className="filter-select"
-            value={cosmeticCategory}
-            aria-label={t('skins.catalog.cosmeticCategoryFilterLabel')}
-            onChange={(value) => setCosmeticCategory(value as CosmeticCategoryFilter)}
-          >
-            <option value="all">{t('skins.catalog.allCosmetics')}</option>
-            <option value="head">{t('skins.catalog.cosmeticCategoryHead')}</option>
-            <option value="body">{t('skins.catalog.cosmeticCategoryBody')}</option>
-            <option value="hands">{t('skins.catalog.cosmeticCategoryHands')}</option>
-            <option value="legs">{t('skins.catalog.cosmeticCategoryLegs')}</option>
           </Select>
         ) : null}
         {tab === 'online' ? (
@@ -534,53 +532,71 @@ export function SkinCatalog({
               }
             />
           ) : (
-            <div className="skin-cosmetic-grid">
-              <button
-                type="button"
-                className={`skin-cosmetic-tile ${selectedCosmeticId === null ? 'selected' : ''}`}
-                aria-pressed={selectedCosmeticId === null}
-                disabled={disabled}
-                onClick={() => onSelectCosmetic(null)}
-              >
-                <span className="skin-cosmetic-preview">
-                  <SkinHead src={basePreviewSrc} name={baseName} size={56} />
-                </span>
-                <span className="skin-cosmetic-name">{t('skins.catalog.cosmeticsNone')}</span>
-              </button>
-              {cosmeticItems.map((cosmetic) => {
-                const name = t(`skins.catalog.cosmetics.${cosmetic.id}.name`)
-                const selected = selectedCosmeticId === cosmetic.id
-                return (
+            <div className="skin-cosmetic-sections">
+              <div className="skin-cosmetic-section">
+                <h3 className="skin-cosmetic-section-title">
+                  {t('skins.catalog.cosmeticSections.base')}
+                </h3>
+                <div className="skin-cosmetic-grid">
                   <button
-                    key={cosmetic.id}
                     type="button"
-                    className={`skin-cosmetic-tile ${selected ? 'selected' : ''}`}
-                    aria-pressed={selected}
+                    className={`skin-cosmetic-tile ${selectedCosmeticId === null ? 'selected' : ''}`}
+                    aria-pressed={selectedCosmeticId === null}
                     disabled={disabled}
-                    onClick={() => onSelectCosmetic(selected ? null : cosmetic.id)}
+                    onClick={() => onSelectCosmetic(null)}
                   >
                     <span className="skin-cosmetic-preview">
-                      {cosmetic.category === 'head' ? (
-                        <SkinHead
-                          src={basePreviewSrc}
-                          overlaySrc={cosmetic.asset}
-                          name={baseName}
-                          size={56}
-                        />
-                      ) : (
-                        <SkinFigure
-                          src={basePreviewSrc}
-                          overlaySrc={cosmetic.asset}
-                          view={cosmetic.previewView ?? 'front'}
-                          name={baseName}
-                          size={56}
-                        />
-                      )}
+                      <SkinHead src={basePreviewSrc} name={baseName} size={56} />
                     </span>
-                    <span className="skin-cosmetic-name">{name}</span>
+                    <span className="skin-cosmetic-name">{t('skins.catalog.cosmeticsNone')}</span>
                   </button>
-                )
-              })}
+                </div>
+              </div>
+              {cosmeticGroups.map((group) => (
+                <div key={group.section} className="skin-cosmetic-section">
+                  <h3 className="skin-cosmetic-section-title">
+                    {t(`skins.catalog.cosmeticSections.${group.section}`)}
+                  </h3>
+                  <div className="skin-cosmetic-grid">
+                    {group.items.map((cosmetic) => {
+                      const name = t(`skins.catalog.cosmetics.${cosmetic.id}.name`)
+                      const selected = selectedCosmeticId === cosmetic.id
+                      return (
+                        <button
+                          key={cosmetic.id}
+                          type="button"
+                          className={`skin-cosmetic-tile ${selected ? 'selected' : ''}`}
+                          aria-pressed={selected}
+                          disabled={disabled}
+                          onClick={() => onSelectCosmetic(selected ? null : cosmetic.id)}
+                        >
+                          <span className="skin-cosmetic-preview">
+                            {cosmetic.section === 'headwear' ? (
+                              <SkinHead
+                                src={basePreviewSrc}
+                                overlaySrc={cosmetic.asset}
+                                name={baseName}
+                                size={56}
+                              />
+                            ) : (
+                              <SkinThumb3D
+                                src={basePreviewSrc}
+                                overlaySrc={cosmetic.asset}
+                                view={cosmetic.previewView ?? 'front'}
+                                variant={baseVariant}
+                                name={baseName}
+                                width={88}
+                                height={108}
+                              />
+                            )}
+                          </span>
+                          <span className="skin-cosmetic-name">{name}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </>
