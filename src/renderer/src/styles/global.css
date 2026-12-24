@@ -3442,6 +3442,11 @@ kbd {
   image-rendering: pixelated;
 }
 .skin-head-avatar { border: 0; }
+.skin-figure {
+  display: block;
+  flex: none;
+  image-rendering: pixelated;
+}
 .skin-texture-wrap {
   display: grid;
   place-items: center;

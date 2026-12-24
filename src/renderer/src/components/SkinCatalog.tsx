@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 import type { SkinCatalogArms, SkinCatalogItem, SkinVariant } from '@shared/types'
 import { EmptyState } from './EmptyState'
+import { SkinFigure } from './SkinFigure'
 import { SkinHead } from './SkinHead'
 import { Select } from './Select'
 import { friendlyError } from '../lib/errors'
@@ -10,6 +11,7 @@ import {
   SKIN_PRESETS,
   findSkinCosmetic,
   type OnlineSkinSelection,
+  type SkinCosmeticCategory,
   type SkinPreset,
   type SkinPresetCategory
 } from '../lib/skinCatalog'
@@ -17,6 +19,7 @@ import { useT } from '../lib/useT'
 
 type CatalogTab = 'skins' | 'cosmetics' | 'online'
 type CategoryFilter = 'all' | SkinPresetCategory
+type CosmeticCategoryFilter = 'all' | SkinCosmeticCategory
 type ArmsFilter = 'all' | SkinCatalogArms
 type Translation = ReturnType<typeof useT>
 
@@ -75,6 +78,7 @@ export function SkinCatalog({
   const [tab, setTab] = useState<CatalogTab>('skins')
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<CategoryFilter>('all')
+  const [cosmeticCategory, setCosmeticCategory] = useState<CosmeticCategoryFilter>('all')
   const [onlineQuery, setOnlineQuery] = useState('')
   const [onlineArms, setOnlineArms] = useState<ArmsFilter>('all')
   const [onlineItems, setOnlineItems] = useState<SkinCatalogItem[]>([])
@@ -91,6 +95,7 @@ export function SkinCatalog({
     setTab('skins')
     setQuery('')
     setCategory('all')
+    setCosmeticCategory('all')
     setOnlineQuery('')
     setOnlineArms('all')
     setOnlineError(null)
@@ -154,10 +159,15 @@ export function SkinCatalog({
 
   const cosmeticItems = useMemo(
     () =>
-      SKIN_COSMETICS.filter((cosmetic) =>
-        matchesQuery(query, [t(`skins.catalog.cosmetics.${cosmetic.id}.name`), ...cosmetic.keywords])
+      SKIN_COSMETICS.filter(
+        (cosmetic) =>
+          (cosmeticCategory === 'all' || cosmetic.category === cosmeticCategory) &&
+          matchesQuery(query, [
+            t(`skins.catalog.cosmetics.${cosmetic.id}.name`),
+            ...cosmetic.keywords
+          ])
       ),
-    [query, t]
+    [cosmeticCategory, query, t]
   )
 
   const changeTab = (next: CatalogTab) => {
@@ -175,6 +185,7 @@ export function SkinCatalog({
     }
     setQuery('')
     setCategory('all')
+    setCosmeticCategory('all')
   }
 
   const searchValue = tab === 'online' ? onlineQuery : query
@@ -302,6 +313,20 @@ export function SkinCatalog({
             <option value="all">{t('skins.catalog.allCategories')}</option>
             <option value="default">{t('skins.catalog.categoryDefault')}</option>
             <option value="themed">{t('skins.catalog.categoryThemed')}</option>
+          </Select>
+        ) : null}
+        {tab === 'cosmetics' ? (
+          <Select
+            className="filter-select"
+            value={cosmeticCategory}
+            aria-label={t('skins.catalog.cosmeticCategoryFilterLabel')}
+            onChange={(value) => setCosmeticCategory(value as CosmeticCategoryFilter)}
+          >
+            <option value="all">{t('skins.catalog.allCosmetics')}</option>
+            <option value="head">{t('skins.catalog.cosmeticCategoryHead')}</option>
+            <option value="body">{t('skins.catalog.cosmeticCategoryBody')}</option>
+            <option value="hands">{t('skins.catalog.cosmeticCategoryHands')}</option>
+            <option value="legs">{t('skins.catalog.cosmeticCategoryLegs')}</option>
           </Select>
         ) : null}
         {tab === 'online' ? (
@@ -535,12 +560,22 @@ export function SkinCatalog({
                     onClick={() => onSelectCosmetic(selected ? null : cosmetic.id)}
                   >
                     <span className="skin-cosmetic-preview">
-                      <SkinHead
-                        src={basePreviewSrc}
-                        overlaySrc={cosmetic.asset}
-                        name={baseName}
-                        size={56}
-                      />
+                      {cosmetic.category === 'head' ? (
+                        <SkinHead
+                          src={basePreviewSrc}
+                          overlaySrc={cosmetic.asset}
+                          name={baseName}
+                          size={56}
+                        />
+                      ) : (
+                        <SkinFigure
+                          src={basePreviewSrc}
+                          overlaySrc={cosmetic.asset}
+                          view={cosmetic.previewView ?? 'front'}
+                          name={baseName}
+                          size={56}
+                        />
+                      )}
                     </span>
                     <span className="skin-cosmetic-name">{name}</span>
                   </button>

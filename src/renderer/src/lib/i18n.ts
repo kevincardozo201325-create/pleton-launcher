@@ -963,6 +963,12 @@ const es = {
       searchCosmetics: 'Buscar cosméticos…',
       searchOnline: 'Buscar más de 100.000 skins…',
       categoryFilterLabel: 'Filtrar por categoría',
+      cosmeticCategoryFilterLabel: 'Filtrar cosméticos por zona',
+      allCosmetics: 'Todos los cosméticos',
+      cosmeticCategoryHead: 'Cabeza',
+      cosmeticCategoryBody: 'Cuerpo',
+      cosmeticCategoryHands: 'Manos y brazos',
+      cosmeticCategoryLegs: 'Piernas y pies',
       allCategories: 'Todas las categorías',
       categoryDefault: 'Predeterminadas',
       categoryThemed: 'Temáticas',
@@ -1038,12 +1044,19 @@ const es = {
         }
       },
       cosmetics: {
-        'santa-hat': { name: 'Gorro navideño' },
-        crown: { name: 'Corona' },
-        headphones: { name: 'Auriculares' },
-        sunglasses: { name: 'Gafas de sol' },
-        mustache: { name: 'Bigote' },
-        'cat-ears': { name: 'Orejas de gato' }
+        'festive-hat': { name: 'Gorro navideño' },
+        'royal-crown': { name: 'Corona' },
+        'neko-ears': { name: 'Orejas de gato' },
+        shades: { name: 'Gafas de sol' },
+        'face-mask': { name: 'Mascarilla' },
+        'straw-hat': { name: 'Sombrero pirata' },
+        hoodie: { name: 'Sudadera' },
+        scarf: { name: 'Bufanda' },
+        necktie: { name: 'Camisa y corbata' },
+        backpack: { name: 'Mochila' },
+        armor: { name: 'Armadura' },
+        gloves: { name: 'Guantes' },
+        boots: { name: 'Botas' }
       }
     }
   },
@@ -2077,6 +2090,12 @@ const en: typeof es = {
       searchCosmetics: 'Search cosmetics…',
       searchOnline: 'Search over 100,000 skins…',
       categoryFilterLabel: 'Filter by category',
+      cosmeticCategoryFilterLabel: 'Filter cosmetics by area',
+      allCosmetics: 'All cosmetics',
+      cosmeticCategoryHead: 'Head',
+      cosmeticCategoryBody: 'Body',
+      cosmeticCategoryHands: 'Hands and arms',
+      cosmeticCategoryLegs: 'Legs and feet',
       allCategories: 'All categories',
       categoryDefault: 'Default',
       categoryThemed: 'Themed',
@@ -2152,12 +2171,19 @@ const en: typeof es = {
         }
       },
       cosmetics: {
-        'santa-hat': { name: 'Santa hat' },
-        crown: { name: 'Crown' },
-        headphones: { name: 'Headphones' },
-        sunglasses: { name: 'Sunglasses' },
-        mustache: { name: 'Mustache' },
-        'cat-ears': { name: 'Cat ears' }
+        'festive-hat': { name: 'Santa hat' },
+        'royal-crown': { name: 'Crown' },
+        'neko-ears': { name: 'Cat ears' },
+        shades: { name: 'Sunglasses' },
+        'face-mask': { name: 'Face mask' },
+        'straw-hat': { name: 'Pirate hat' },
+        hoodie: { name: 'Hoodie' },
+        scarf: { name: 'Scarf' },
+        necktie: { name: 'Shirt and tie' },
+        backpack: { name: 'Backpack' },
+        armor: { name: 'Armor' },
+        gloves: { name: 'Gloves' },
+        boots: { name: 'Boots' }
       }
     }
   },

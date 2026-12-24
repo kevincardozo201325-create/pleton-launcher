@@ -12,12 +12,19 @@ import elfAsset from '../assets/skins/presets/elf.png'
 import penguinAsset from '../assets/skins/presets/penguin.png'
 import foxAsset from '../assets/skins/presets/fox.png'
 
-import santaHatAsset from '../assets/skins/cosmetics/santa-hat.png'
-import crownAsset from '../assets/skins/cosmetics/crown.png'
-import headphonesAsset from '../assets/skins/cosmetics/headphones.png'
-import sunglassesAsset from '../assets/skins/cosmetics/sunglasses.png'
-import mustacheAsset from '../assets/skins/cosmetics/mustache.png'
-import catEarsAsset from '../assets/skins/cosmetics/cat-ears.png'
+import festiveHatAsset from '../assets/skins/cosmetics/festive-hat.png'
+import royalCrownAsset from '../assets/skins/cosmetics/royal-crown.png'
+import nekoEarsAsset from '../assets/skins/cosmetics/neko-ears.png'
+import shadesAsset from '../assets/skins/cosmetics/shades.png'
+import faceMaskAsset from '../assets/skins/cosmetics/face-mask.png'
+import strawHatAsset from '../assets/skins/cosmetics/straw-hat.png'
+import hoodieAsset from '../assets/skins/cosmetics/hoodie.png'
+import scarfAsset from '../assets/skins/cosmetics/scarf.png'
+import necktieAsset from '../assets/skins/cosmetics/necktie.png'
+import backpackAsset from '../assets/skins/cosmetics/backpack.png'
+import armorAsset from '../assets/skins/cosmetics/armor.png'
+import glovesAsset from '../assets/skins/cosmetics/gloves.png'
+import bootsAsset from '../assets/skins/cosmetics/boots.png'
 
 export type SkinPresetCategory = 'default' | 'themed'
 
@@ -29,9 +36,13 @@ export interface SkinPreset {
   keywords: string[]
 }
 
+export type SkinCosmeticCategory = 'head' | 'body' | 'hands' | 'legs'
+
 export interface SkinCosmetic {
   id: string
   asset: string
+  category: SkinCosmeticCategory
+  previewView?: 'front' | 'back'
   keywords: string[]
 }
 
@@ -124,34 +135,83 @@ export const SKIN_PRESETS: SkinPreset[] = [
 
 export const SKIN_COSMETICS: SkinCosmetic[] = [
   {
-    id: 'santa-hat',
-    asset: santaHatAsset,
-    keywords: ['navidad', 'navideno', 'santa', 'papa noel', 'christmas', 'invierno', 'winter', 'gorro', 'hat']
+    id: 'festive-hat',
+    asset: festiveHatAsset,
+    category: 'head',
+    keywords: ['navidad', 'navideno', 'santa', 'papa noel', 'christmas', 'invierno', 'winter', 'gorro', 'hat', 'laby']
   },
   {
-    id: 'crown',
-    asset: crownAsset,
-    keywords: ['corona', 'rey', 'reina', 'crown', 'king', 'queen']
+    id: 'royal-crown',
+    asset: royalCrownAsset,
+    category: 'head',
+    keywords: ['corona', 'rey', 'reina', 'crown', 'king', 'queen', 'laby']
   },
   {
-    id: 'headphones',
-    asset: headphonesAsset,
-    keywords: ['auriculares', 'musica', 'headphones', 'music', 'cascos', 'audio']
+    id: 'neko-ears',
+    asset: nekoEarsAsset,
+    category: 'head',
+    keywords: ['gato', 'orejas', 'cat', 'ears', 'gatito', 'kitten', 'laby']
   },
   {
-    id: 'sunglasses',
-    asset: sunglassesAsset,
-    keywords: ['gafas', 'sol', 'sunglasses', 'shades', 'lentes']
+    id: 'shades',
+    asset: shadesAsset,
+    category: 'head',
+    keywords: ['gafas', 'sol', 'sunglasses', 'shades', 'lentes', 'laby']
   },
   {
-    id: 'mustache',
-    asset: mustacheAsset,
-    keywords: ['bigote', 'mustache', 'moustache']
+    id: 'face-mask',
+    asset: faceMaskAsset,
+    category: 'head',
+    keywords: ['mascarilla', 'mascara', 'mask', 'face mask', 'laby']
   },
   {
-    id: 'cat-ears',
-    asset: catEarsAsset,
-    keywords: ['gato', 'orejas', 'cat', 'ears', 'gatito', 'kitten']
+    id: 'straw-hat',
+    asset: strawHatAsset,
+    category: 'head',
+    keywords: ['sombrero', 'pirata', 'paja', 'hat', 'pirate', 'straw', 'laby']
+  },
+  {
+    id: 'hoodie',
+    asset: hoodieAsset,
+    category: 'body',
+    keywords: ['sudadera', 'capucha', 'hoodie', 'cuerpo', 'body', 'ropa', 'clothes', 'laby']
+  },
+  {
+    id: 'scarf',
+    asset: scarfAsset,
+    category: 'body',
+    keywords: ['bufanda', 'invierno', 'scarf', 'cuerpo', 'body', 'laby']
+  },
+  {
+    id: 'necktie',
+    asset: necktieAsset,
+    category: 'body',
+    keywords: ['corbata', 'camisa', 'traje', 'tie', 'shirt', 'cuerpo', 'body', 'laby']
+  },
+  {
+    id: 'backpack',
+    asset: backpackAsset,
+    category: 'body',
+    previewView: 'back',
+    keywords: ['mochila', 'espalda', 'backpack', 'bag', 'cuerpo', 'body', 'laby']
+  },
+  {
+    id: 'armor',
+    asset: armorAsset,
+    category: 'body',
+    keywords: ['armadura', 'pechera', 'armor', 'chestplate', 'cuerpo', 'body', 'laby']
+  },
+  {
+    id: 'gloves',
+    asset: glovesAsset,
+    category: 'hands',
+    keywords: ['guantes', 'manos', 'brazos', 'gloves', 'hands', 'arms', 'laby']
+  },
+  {
+    id: 'boots',
+    asset: bootsAsset,
+    category: 'legs',
+    keywords: ['botas', 'pies', 'piernas', 'boots', 'feet', 'legs', 'laby']
   }
 ]
 
