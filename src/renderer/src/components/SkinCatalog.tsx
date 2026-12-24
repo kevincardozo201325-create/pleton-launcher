@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Search } from 'lucide-react'
+import { Check, Search } from 'lucide-react'
 import type { SkinCatalogArms, SkinCatalogItem, SkinVariant } from '@shared/types'
 import { EmptyState } from './EmptyState'
 import { SkinHead } from './SkinHead'
+import { SkinPart } from './SkinPart'
 import { SkinThumb3D } from './SkinThumb3D'
 import { Select } from './Select'
 import { friendlyError } from '../lib/errors'
@@ -15,21 +16,24 @@ import {
   type SkinPreset,
   type SkinPresetCategory
 } from '../lib/skinCatalog'
+import { SKIN_PARTS, type SkinPartId } from '../lib/skinParts'
 import { useT } from '../lib/useT'
 
-type CatalogTab = 'skins' | 'cosmetics' | 'online'
+type CatalogTab = 'skins' | 'cosmetics' | 'online' | 'parts'
 type CategoryFilter = 'all' | SkinPresetCategory
 type ArmsFilter = 'all' | SkinCatalogArms
 type Translation = ReturnType<typeof useT>
 
 const ONLINE_CREDIT = { text: 'Catalogue by Mosaicary', url: 'https://mosaicary.com/skins?from=pleton' }
-const COSMETIC_SECTIONS: SkinCosmeticSection[] = [
-  'headwear',
-  'top',
-  'trousers',
-  'shoes',
-  'accessories'
-]
+const COSMETIC_SECTIONS: SkinCosmeticSection[] = ['headwear', 'top', 'trousers', 'shoes']
+const PART_LABEL_KEYS: Record<SkinPartId, string> = {
+  head: 'skins.catalog.partsHead',
+  rightArm: 'skins.catalog.partsRightArm',
+  torso: 'skins.catalog.partsTorso',
+  leftArm: 'skins.catalog.partsLeftArm',
+  rightLeg: 'skins.catalog.partsRightLeg',
+  leftLeg: 'skins.catalog.partsLeftLeg'
+}
 
 function normalizeText(value: string): string {
   return value
@@ -66,6 +70,7 @@ interface SkinCatalogProps {
   onSelectPreset: (preset: SkinPreset) => void
   onSelectCosmetic: (cosmeticId: string | null) => void
   onSelectOnlineSkin: (skin: OnlineSkinSelection) => void
+  onAddSkinParts: (sourceUrl: string, parts: SkinPartId[]) => void
 }
 
 export function SkinCatalog({
@@ -80,7 +85,8 @@ export function SkinCatalog({
   resetKey,
   onSelectPreset,
   onSelectCosmetic,
-  onSelectOnlineSkin
+  onSelectOnlineSkin,
+  onAddSkinParts
 }: SkinCatalogProps) {
   const t = useT()
   const [tab, setTab] = useState<CatalogTab>('skins')
@@ -97,6 +103,14 @@ export function SkinCatalog({
   const [onlineActionError, setOnlineActionError] = useState<unknown>(null)
   const [onlineDownloadingId, setOnlineDownloadingId] = useState<string | null>(null)
   const [onlineCredit, setOnlineCredit] = useState(ONLINE_CREDIT)
+  const [partSkin, setPartSkin] = useState<{
+    id: string
+    name: string
+    dataUrl: string
+  } | null>(null)
+  const [partChoice, setPartChoice] = useState<SkinPartId[]>([])
+  const [partDownloadingId, setPartDownloadingId] = useState<string | null>(null)
+  const [partError, setPartError] = useState<unknown>(null)
 
   useEffect(() => {
     setTab('skins')
@@ -106,10 +120,14 @@ export function SkinCatalog({
     setOnlineArms('all')
     setOnlineError(null)
     setOnlineActionError(null)
+    setPartSkin(null)
+    setPartChoice([])
+    setPartDownloadingId(null)
+    setPartError(null)
   }, [resetKey])
 
   useEffect(() => {
-    if (tab !== 'online') return
+    if (tab !== 'online' && tab !== 'parts') return
     let cancelled = false
     setOnlineLoading(true)
     setOnlineError(null)
@@ -188,10 +206,11 @@ export function SkinCatalog({
     setQuery('')
     setOnlineError(null)
     setOnlineActionError(null)
+    setPartError(null)
   }
 
   const clearFilters = () => {
-    if (tab === 'online') {
+    if (tab === 'online' || tab === 'parts') {
       setOnlineQuery('')
       setOnlineArms('all')
       return
@@ -200,17 +219,20 @@ export function SkinCatalog({
     setCategory('all')
   }
 
-  const searchValue = tab === 'online' ? onlineQuery : query
+  const usesOnlineSearch = tab === 'online' || tab === 'parts'
+  const searchValue = usesOnlineSearch ? onlineQuery : query
   const setSearchValue = (value: string) => {
-    if (tab === 'online') setOnlineQuery(value)
+    if (usesOnlineSearch) setOnlineQuery(value)
     else setQuery(value)
   }
   const placeholder =
-    tab === 'online'
-      ? t('skins.catalog.searchOnline')
-      : tab === 'cosmetics'
-        ? t('skins.catalog.searchCosmetics')
-        : t('skins.catalog.searchSkins')
+    tab === 'parts'
+      ? t('skins.catalog.searchParts')
+      : tab === 'online'
+        ? t('skins.catalog.searchOnline')
+        : tab === 'cosmetics'
+          ? t('skins.catalog.searchCosmetics')
+          : t('skins.catalog.searchSkins')
 
   const loadMoreOnline = async () => {
     if (onlineLoading || onlineLoadingMore || disabled || onlinePage >= onlinePages) return
@@ -261,6 +283,38 @@ export function SkinCatalog({
     }
   }
 
+  const choosePartSkin = async (skin: SkinCatalogItem) => {
+    if (disabled || partDownloadingId) return
+    setPartError(null)
+    setPartDownloadingId(skin.id)
+    try {
+      const file = await window.pleton.skins.catalogDownload(skin.id)
+      setPartSkin({
+        id: skin.id,
+        name: skin.name,
+        dataUrl: `data:image/png;base64,${file.dataBase64}`
+      })
+      setPartChoice(SKIN_PARTS.map((part) => part.id))
+    } catch (error) {
+      setPartError(error)
+    } finally {
+      setPartDownloadingId(null)
+    }
+  }
+
+  const togglePart = (id: SkinPartId) => {
+    setPartChoice((current) =>
+      current.includes(id) ? current.filter((part) => part !== id) : [...current, id]
+    )
+  }
+
+  const addParts = () => {
+    if (!partSkin || partChoice.length === 0 || disabled) return
+    onAddSkinParts(partSkin.dataUrl, partChoice)
+    setPartSkin(null)
+    setPartChoice([])
+  }
+
   return (
     <section className="skin-catalog" aria-labelledby="skin-catalog-title">
       <div className="skin-catalog-head">
@@ -293,6 +347,14 @@ export function SkinCatalog({
             onClick={() => changeTab('online')}
           >
             {t('skins.catalog.tabOnline')}
+          </button>
+          <button
+            type="button"
+            className={`segment ${tab === 'parts' ? 'active' : ''}`}
+            aria-pressed={tab === 'parts'}
+            onClick={() => changeTab('parts')}
+          >
+            {t('skins.catalog.tabParts')}
           </button>
         </div>
         <div className="searchbar">
@@ -327,7 +389,7 @@ export function SkinCatalog({
             <option value="themed">{t('skins.catalog.categoryThemed')}</option>
           </Select>
         ) : null}
-        {tab === 'online' ? (
+        {tab === 'online' || tab === 'parts' ? (
           <Select
             className="filter-select"
             value={onlineArms}
@@ -341,7 +403,17 @@ export function SkinCatalog({
         ) : null}
       </div>
 
-      {tab === 'online' ? (
+      {tab === 'parts' && (!basePreviewSrc || baseIsLegacy) ? (
+        <EmptyState
+          title={t(basePreviewSrc ? 'skins.catalog.partsLegacyTitle' : 'skins.catalog.partsEmptyTitle')}
+          body={t(basePreviewSrc ? 'skins.catalog.partsLegacyBody' : 'skins.catalog.partsEmptyBody')}
+          action={
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => changeTab('skins')}>
+              {t('skins.catalog.cosmeticsEmptyAction')}
+            </button>
+          }
+        />
+      ) : tab === 'online' || tab === 'parts' ? (
         <div className="skin-online">
           {onlineError ? (
             <p className="error-text" role="alert">
@@ -352,6 +424,53 @@ export function SkinCatalog({
             <p className="error-text" role="alert">
               {friendlyError(onlineActionError, t)}
             </p>
+          ) : null}
+          {tab === 'parts' && partError ? (
+            <p className="error-text" role="alert">
+              {friendlyError(partError, t)}
+            </p>
+          ) : null}
+          {tab === 'parts' && partSkin ? (
+            <div className="skin-parts-editor">
+              <div className="skin-parts-head">
+                <div>
+                  <strong>{partSkin.name}</strong>
+                  <p className="skin-parts-hint">{t('skins.catalog.partsPickHint')}</p>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  disabled={disabled || partChoice.length === 0}
+                  onClick={addParts}
+                >
+                  {t('skins.catalog.partsPickAction')}
+                </button>
+              </div>
+              <div className="skin-part-grid">
+                {SKIN_PARTS.map((part) => {
+                  const checked = partChoice.includes(part.id)
+                  return (
+                    <button
+                      key={part.id}
+                      type="button"
+                      role="checkbox"
+                      aria-checked={checked}
+                      className={`skin-part-tile ${checked ? 'selected' : ''}`}
+                      disabled={disabled}
+                      onClick={() => togglePart(part.id)}
+                    >
+                      <span className="skin-part-picture">
+                        <SkinPart src={partSkin.dataUrl} part={part} />
+                      </span>
+                      <span className="skin-part-name">{t(PART_LABEL_KEYS[part.id])}</span>
+                      <span className="skin-part-check">
+                        <Check size={12} />
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
           ) : null}
           {onlineLoading && onlineItems.length === 0 ? (
             <div className="skin-online-status">
@@ -374,8 +493,12 @@ export function SkinCatalog({
             <>
               <div className="skin-online-grid">
                 {onlineItems.map((skin) => {
-                  const selected = selectedOnlineKey === skin.id
-                  const downloading = onlineDownloadingId === skin.id
+                  const isParts = tab === 'parts'
+                  const selected = isParts ? partSkin?.id === skin.id : selectedOnlineKey === skin.id
+                  const downloading = isParts
+                    ? partDownloadingId === skin.id
+                    : onlineDownloadingId === skin.id
+                  const busy = isParts ? Boolean(partDownloadingId) : Boolean(onlineDownloadingId)
                   return (
                     <button
                       key={skin.id}
@@ -383,8 +506,11 @@ export function SkinCatalog({
                       className={`skin-online-tile ${selected ? 'selected' : ''}`}
                       aria-pressed={selected}
                       aria-label={skin.by ? `${skin.name} — ${skin.by}` : skin.name}
-                      disabled={disabled || Boolean(onlineDownloadingId)}
-                      onClick={() => void chooseOnlineSkin(skin)}
+                      disabled={disabled || busy}
+                      onClick={() => {
+                        if (isParts) void choosePartSkin(skin)
+                        else void chooseOnlineSkin(skin)
+                      }}
                     >
                       <span className="skin-online-picture">
                         <img src={skin.picture} alt="" loading="lazy" draggable={false} />

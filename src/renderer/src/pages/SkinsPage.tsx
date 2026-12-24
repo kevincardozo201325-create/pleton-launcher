@@ -17,6 +17,7 @@ import {
   type OnlineSkinSelection,
   type SkinPreset
 } from '../lib/skinCatalog'
+import { SKIN_PARTS, type SkinPartId } from '../lib/skinParts'
 
 interface UiError {
   code: string
@@ -241,6 +242,38 @@ async function composeSkinTexture(
 function composeFileName(fileName: string, cosmeticId: string): string {
   const stem = fileName.replace(/\.png$/i, '')
   return `${stem}-${cosmeticId}.png`
+}
+
+async function bakePartsSkin(
+  baseSrc: string,
+  sourceSrc: string,
+  parts: SkinPartId[],
+  fileName: string
+): Promise<SelectedSkin> {
+  const [baseImage, sourceImage] = await Promise.all([loadImage(baseSrc), loadImage(sourceSrc)])
+  if (baseImage.naturalWidth !== 64 || baseImage.naturalHeight !== 64) {
+    throw uiError('SKIN_COMPOSE_FAILED')
+  }
+  const canvas = document.createElement('canvas')
+  canvas.width = 64
+  canvas.height = 64
+  const context = canvas.getContext('2d')
+  if (!context) throw uiError('SKIN_COMPOSE_FAILED')
+  context.imageSmoothingEnabled = false
+  context.clearRect(0, 0, 64, 64)
+  context.drawImage(baseImage, 0, 0)
+  for (const part of SKIN_PARTS) {
+    if (!parts.includes(part.id)) continue
+    const [bx, by, bw, bh] = part.base
+    context.clearRect(bx, by, bw, bh)
+    context.drawImage(sourceImage, bx, by, bw, bh, bx, by, bw, bh)
+    const [ox, oy, ow, oh] = part.overlay
+    context.clearRect(ox, oy, ow, oh)
+    if (sourceImage.naturalHeight >= 64) {
+      context.drawImage(sourceImage, ox, oy, ow, oh, ox, oy, ow, oh)
+    }
+  }
+  return canvasSkin(canvas, fileName)
 }
 
 function displaySkinUrl(url?: string | null): string | null {
@@ -721,6 +754,47 @@ export function SkinsPage() {
     selected?.sizeBytes ??
     (base?.kind === 'upload' && !cosmeticForSelection ? base.sizeBytes : null)
 
+  const handleAddSkinParts = async (sourceUrl: string, parts: SkinPartId[]) => {
+    if (applying || baseIsLegacy || parts.length === 0) return
+    setApplyError(null)
+    try {
+      const baseSrc = base
+        ? base.kind === 'upload'
+          ? base.dataUrl
+          : activePreset?.asset ?? null
+        : storedBaseAvailable && appliedRecord
+          ? `data:image/png;base64,${appliedRecord.baseBase64}`
+          : currentSkinDataUrl
+      if (!baseSrc) throw uiError('SKIN_COMPOSE_FAILED')
+      const sourceName =
+        base?.kind === 'upload'
+          ? base.fileName
+          : `${base?.kind === 'preset' ? activePreset?.id ?? 'skin' : activeAccount.name}.png`
+      const stem = sourceName.replace(/\.png$/i, '') || 'skin'
+      const baked = await bakePartsSkin(baseSrc, sourceUrl, parts, `${stem}-parts.png`)
+      fileRequestRef.current += 1
+      setFileError(null)
+      setComposeError(null)
+      setBase({
+        kind: 'upload',
+        key: `parts:${Date.now()}`,
+        fileName: baked.fileName,
+        dataUrl: baked.dataUrl,
+        dataBase64: baked.dataBase64,
+        width: baked.width,
+        height: baked.height,
+        sizeBytes: baked.sizeBytes
+      })
+      pushToast({
+        kind: 'success',
+        title: t('skins.catalog.partsAddedTitle'),
+        message: t('skins.catalog.partsAddedBody')
+      })
+    } catch (error) {
+      setApplyError(toUiError(error, 'SKIN_COMPOSE_FAILED'))
+    }
+  }
+
   const renderErrorNotice = (error: unknown, title: string | null, allowRetry: boolean) => {
     if (!error) return null
     const code = errorCode(error)
@@ -965,6 +1039,9 @@ export function SkinsPage() {
             onSelectPreset={handlePickPreset}
             onSelectCosmetic={handlePickCosmetic}
             onSelectOnlineSkin={handlePickOnlineSkin}
+            onAddSkinParts={(sourceUrl, parts) => {
+              void handleAddSkinParts(sourceUrl, parts)
+            }}
           />
         </div>
       </div>

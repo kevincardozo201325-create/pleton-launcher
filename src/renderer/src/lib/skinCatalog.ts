@@ -19,22 +19,15 @@ import eyepatchAsset from '../assets/skins/cosmetics/eyepatch.png'
 import pumpkinHeadAsset from '../assets/skins/cosmetics/pumpkin-head.png'
 import gasMaskAsset from '../assets/skins/cosmetics/gas-mask.png'
 import hoodieAsset from '../assets/skins/cosmetics/hoodie.png'
-import scarfAsset from '../assets/skins/cosmetics/scarf.png'
 import necktieAsset from '../assets/skins/cosmetics/necktie.png'
-import backpackAsset from '../assets/skins/cosmetics/backpack.png'
 import armorAsset from '../assets/skins/cosmetics/armor.png'
 import suitAsset from '../assets/skins/cosmetics/suit.png'
 import labCoatAsset from '../assets/skins/cosmetics/lab-coat.png'
 import leatherJacketAsset from '../assets/skins/cosmetics/leather-jacket.png'
 import stripedShirtAsset from '../assets/skins/cosmetics/striped-shirt.png'
 import sweaterAsset from '../assets/skins/cosmetics/sweater.png'
-import capeAsset from '../assets/skins/cosmetics/cape.png'
-import wingsAsset from '../assets/skins/cosmetics/wings.png'
 import overallsAsset from '../assets/skins/cosmetics/overalls.png'
 import jerseyAsset from '../assets/skins/cosmetics/jersey.png'
-import glovesAsset from '../assets/skins/cosmetics/gloves.png'
-import gauntletsAsset from '../assets/skins/cosmetics/gauntlets.png'
-import wristbandsAsset from '../assets/skins/cosmetics/wristbands.png'
 import bootsAsset from '../assets/skins/cosmetics/boots.png'
 import sneakersAsset from '../assets/skins/cosmetics/sneakers.png'
 import pantsAsset from '../assets/skins/cosmetics/pants.png'
@@ -49,7 +42,7 @@ export interface SkinPreset {
   keywords: string[]
 }
 
-export type SkinCosmeticSection = 'headwear' | 'top' | 'trousers' | 'shoes' | 'accessories'
+export type SkinCosmeticSection = 'headwear' | 'top' | 'trousers' | 'shoes'
 
 export interface SkinCosmetic {
   id: string
@@ -190,23 +183,10 @@ export const SKIN_COSMETICS: SkinCosmetic[] = [
     keywords: ['sudadera', 'capucha', 'hoodie', 'cuerpo', 'body', 'ropa', 'clothes', 'laby']
   },
   {
-    id: 'scarf',
-    asset: scarfAsset,
-    section: 'accessories',
-    keywords: ['bufanda', 'invierno', 'scarf', 'cuerpo', 'body', 'laby']
-  },
-  {
     id: 'necktie',
     asset: necktieAsset,
     section: 'top',
     keywords: ['corbata', 'camisa', 'traje', 'tie', 'shirt', 'cuerpo', 'body', 'laby']
-  },
-  {
-    id: 'backpack',
-    asset: backpackAsset,
-    section: 'accessories',
-    previewView: 'back',
-    keywords: ['mochila', 'espalda', 'backpack', 'bag', 'cuerpo', 'body', 'laby']
   },
   {
     id: 'armor',
@@ -245,20 +225,6 @@ export const SKIN_COSMETICS: SkinCosmetic[] = [
     keywords: ['jersey', 'navidad', 'sweater', 'invierno', 'cuerpo', 'body', 'laby']
   },
   {
-    id: 'cape',
-    asset: capeAsset,
-    section: 'accessories',
-    previewView: 'back',
-    keywords: ['capa', 'heroe', 'cape', 'vampiro', 'cuerpo', 'body', 'laby']
-  },
-  {
-    id: 'wings',
-    asset: wingsAsset,
-    section: 'accessories',
-    previewView: 'back',
-    keywords: ['alas', 'angel', 'wings', 'cuerpo', 'body', 'laby']
-  },
-  {
     id: 'overalls',
     asset: overallsAsset,
     section: 'top',
@@ -269,24 +235,6 @@ export const SKIN_COSMETICS: SkinCosmetic[] = [
     asset: jerseyAsset,
     section: 'top',
     keywords: ['camiseta', 'deportiva', 'jersey', 'baloncesto', 'cuerpo', 'body', 'laby']
-  },
-  {
-    id: 'gloves',
-    asset: glovesAsset,
-    section: 'accessories',
-    keywords: ['guantes', 'manos', 'brazos', 'gloves', 'hands', 'arms', 'laby']
-  },
-  {
-    id: 'gauntlets',
-    asset: gauntletsAsset,
-    section: 'accessories',
-    keywords: ['guanteletes', 'armadura', 'gauntlets', 'caballero', 'manos', 'laby']
-  },
-  {
-    id: 'wristbands',
-    asset: wristbandsAsset,
-    section: 'accessories',
-    keywords: ['munequeras', 'deporte', 'wristbands', 'brazos', 'laby']
   },
   {
     id: 'boots',
