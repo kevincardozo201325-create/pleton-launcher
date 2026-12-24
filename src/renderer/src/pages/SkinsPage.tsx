@@ -11,12 +11,7 @@ import { useApp } from '../store/app'
 import { useT } from '../lib/useT'
 import { errorCode, friendlyError } from '../lib/errors'
 import { formatBytes } from '../lib/format'
-import {
-  findSkinCosmetic,
-  findSkinPreset,
-  type OnlineSkinSelection,
-  type SkinPreset
-} from '../lib/skinCatalog'
+import { findSkinPreset, type OnlineSkinSelection, type SkinPreset } from '../lib/skinCatalog'
 import { SKIN_PARTS, type SkinPartId } from '../lib/skinParts'
 
 interface UiError {
@@ -51,64 +46,6 @@ type PresetBase = {
 }
 
 type SkinBase = UploadBase | PresetBase
-
-interface AppliedCosmeticRecord {
-  accountId: string
-  cosmeticId: string
-  baseBase64: string
-  width: number
-  height: number
-  appliedUrl: string | null
-}
-
-const appliedCosmeticKey = (accountId: string): string => `pleton.cosmetic.${accountId}`
-
-function readAppliedCosmetic(accountId: string | undefined): AppliedCosmeticRecord | null {
-  if (!accountId) return null
-  try {
-    const raw = localStorage.getItem(appliedCosmeticKey(accountId))
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as Partial<AppliedCosmeticRecord> | null
-    if (
-      !parsed ||
-      typeof parsed.cosmeticId !== 'string' ||
-      typeof parsed.baseBase64 !== 'string' ||
-      !parsed.baseBase64
-    ) {
-      return null
-    }
-    return {
-      accountId,
-      cosmeticId: parsed.cosmeticId,
-      baseBase64: parsed.baseBase64,
-      width: typeof parsed.width === 'number' ? parsed.width : 64,
-      height: typeof parsed.height === 'number' ? parsed.height : 64,
-      appliedUrl: typeof parsed.appliedUrl === 'string' ? parsed.appliedUrl : null
-    }
-  } catch {
-    return null
-  }
-}
-
-function dataUrlToBase64(dataUrl: string): string {
-  const comma = dataUrl.indexOf(',')
-  return comma >= 0 ? dataUrl.slice(comma + 1) : ''
-}
-
-async function imageToBase64(src: string): Promise<{ dataBase64: string; width: number; height: number }> {
-  const image = await loadImage(src)
-  const canvas = document.createElement('canvas')
-  canvas.width = image.naturalWidth
-  canvas.height = image.naturalHeight
-  const context = canvas.getContext('2d')
-  if (!context) throw uiError('SKIN_COMPOSE_FAILED')
-  context.imageSmoothingEnabled = false
-  context.clearRect(0, 0, canvas.width, canvas.height)
-  context.drawImage(image, 0, 0)
-  const dataBase64 = dataUrlToBase64(canvas.toDataURL('image/png'))
-  if (!dataBase64) throw uiError('SKIN_COMPOSE_FAILED')
-  return { dataBase64, width: canvas.width, height: canvas.height }
-}
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
 const ACCOUNT_ERROR_CODES = new Set([
@@ -212,36 +149,17 @@ function canvasSkin(canvas: HTMLCanvasElement, fileName: string): SelectedSkin {
   }
 }
 
-async function composeSkinTexture(
-  baseSrc: string,
-  overlaySrc: string | null,
-  fileName: string
-): Promise<SelectedSkin> {
-  const [baseImage, overlayImage] = await Promise.all([
-    loadImage(baseSrc),
-    overlaySrc ? loadImage(overlaySrc) : Promise.resolve(null)
-  ])
-  if (baseImage.naturalWidth !== 64 || baseImage.naturalHeight !== 64) {
-    throw uiError('SKIN_COMPOSE_FAILED')
-  }
-  if (overlayImage && (overlayImage.naturalWidth !== 64 || overlayImage.naturalHeight !== 64)) {
-    throw uiError('SKIN_COMPOSE_FAILED')
-  }
+async function presetToSkin(preset: SkinPreset): Promise<SelectedSkin> {
+  const image = await loadImage(preset.asset)
   const canvas = document.createElement('canvas')
-  canvas.width = 64
-  canvas.height = 64
+  canvas.width = image.naturalWidth
+  canvas.height = image.naturalHeight
   const context = canvas.getContext('2d')
   if (!context) throw uiError('SKIN_COMPOSE_FAILED')
   context.imageSmoothingEnabled = false
-  context.clearRect(0, 0, 64, 64)
-  context.drawImage(baseImage, 0, 0)
-  if (overlayImage) context.drawImage(overlayImage, 0, 0)
-  return canvasSkin(canvas, fileName)
-}
-
-function composeFileName(fileName: string, cosmeticId: string): string {
-  const stem = fileName.replace(/\.png$/i, '')
-  return `${stem}-${cosmeticId}.png`
+  context.clearRect(0, 0, canvas.width, canvas.height)
+  context.drawImage(image, 0, 0)
+  return canvasSkin(canvas, `${preset.id}.png`)
 }
 
 async function bakePartsSkin(
@@ -292,16 +210,14 @@ export function SkinsPage() {
   const [loadingProfile, setLoadingProfile] = useState(false)
   const [profileReloadKey, setProfileReloadKey] = useState(0)
   const [base, setBase] = useState<SkinBase | null>(null)
-  const [cosmeticId, setCosmeticId] = useState<string | null>(null)
-  const [composed, setComposed] = useState<{ key: string; skin: SelectedSkin } | null>(null)
-  const [composeError, setComposeError] = useState<{ key: string; error: UiError } | null>(null)
+  const [presetSelected, setPresetSelected] = useState<{ key: string; skin: SelectedSkin } | null>(null)
+  const [presetError, setPresetError] = useState<{ key: string; error: UiError } | null>(null)
   const [variant, setVariant] = useState<SkinVariant>(() => activeAccount?.skinVariant ?? 'classic')
   const [fileError, setFileError] = useState<UiError | null>(null)
   const [applyError, setApplyError] = useState<unknown>(null)
   const [applying, setApplying] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [currentSkinDataUrl, setCurrentSkinDataUrl] = useState<string | null>(null)
-  const [appliedRecord, setAppliedRecord] = useState<AppliedCosmeticRecord | null>(null)
   const [catalogResetKey, setCatalogResetKey] = useState(0)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const classicRef = useRef<HTMLButtonElement | null>(null)
@@ -312,6 +228,7 @@ export function SkinsPage() {
 
   const activeId = activeAccount?.id
   const activeType = activeAccount?.type
+  const accountUpdatedAt = activeAccount?.lastUsedAt ?? ''
   const isMicrosoft = activeType === 'microsoft'
   const currentSkinUrl = displaySkinUrl(profile ? profile.skinUrl : activeAccount?.skinUrl)
 
@@ -320,15 +237,13 @@ export function SkinsPage() {
     setProfile(null)
     setProfileError(null)
     setBase(null)
-    setCosmeticId(null)
-    setComposed(null)
-    setComposeError(null)
+    setPresetSelected(null)
+    setPresetError(null)
     setFileError(null)
     setApplyError(null)
     setApplying(false)
     setDragging(false)
     setCurrentSkinDataUrl(null)
-    setAppliedRecord(null)
     setCatalogResetKey((value) => value + 1)
     setVariant(activeAccount?.skinVariant ?? 'classic')
     variantEditedRef.current = false
@@ -368,7 +283,7 @@ export function SkinsPage() {
     }
     // activeAccount.skinVariant is intentionally read as a fallback only; retries use profileReloadKey.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isMicrosoft, activeId, profileReloadKey])
+  }, [isMicrosoft, activeId, profileReloadKey, accountUpdatedAt])
 
   useEffect(() => {
     if (!isMicrosoft || !currentSkinUrl) {
@@ -390,78 +305,40 @@ export function SkinsPage() {
   }, [isMicrosoft, activeId, currentSkinUrl, profileReloadKey])
 
   useEffect(() => {
-    if (!activeId) {
-      setAppliedRecord(null)
+    if (!base || base.kind !== 'preset') {
+      setPresetSelected(null)
+      setPresetError(null)
       return
     }
-    const record = readAppliedCosmetic(activeId)
-    if (record && currentSkinUrl && displaySkinUrl(record.appliedUrl) === currentSkinUrl) {
-      setAppliedRecord(record)
-      return
-    }
-    setAppliedRecord(null)
-    if (record && currentSkinUrl) {
-      try {
-        localStorage.removeItem(appliedCosmeticKey(activeId))
-      } catch {
-        /* storage is optional */
-      }
-    }
-  }, [activeId, currentSkinUrl])
-
-  const activePreset = base?.kind === 'preset' ? findSkinPreset(base.presetId) : null
-  const activeCosmetic = findSkinCosmetic(cosmeticId)
-  const baseIsLegacy = base?.kind === 'upload' && base.height < 64
-  const storedBaseAvailable = Boolean(
-    appliedRecord && displaySkinUrl(appliedRecord.appliedUrl) === currentSkinUrl
-  )
-  const currentBaseSrc =
-    storedBaseAvailable && appliedRecord
-      ? `data:image/png;base64,${appliedRecord.baseBase64}`
-      : currentSkinDataUrl
-  const hasCurrentSkin = Boolean(currentSkinDataUrl || currentSkinUrl || storedBaseAvailable)
-  const cosmeticForSelection = baseIsLegacy ? null : activeCosmetic
-  const selectionKey = base
-    ? `${base.key}|${cosmeticId ?? ''}`
-    : hasCurrentSkin && cosmeticId
-      ? `current|${cosmeticId}|${currentBaseSrc ? 'ready' : 'waiting'}`
-      : null
-  const selectedOnlineKey =
-    base?.kind === 'upload' && base.key.startsWith('online:') ? base.key.slice('online:'.length) : null
-
-  useEffect(() => {
-    if (!selectionKey) {
-      setComposed(null)
-      setComposeError(null)
+    const preset = findSkinPreset(base.presetId)
+    if (!preset) {
+      setPresetSelected(null)
+      setPresetError({ key: base.key, error: uiError('SKIN_COMPOSE_FAILED') })
       return
     }
     let cancelled = false
-    setComposeError(null)
-
-    if (!base) {
-      if (!currentBaseSrc || !activeCosmetic) {
-        setComposed(null)
-        return
-      }
-      const safeAccount = (activeAccount?.name || 'skin').replace(/[^A-Za-z0-9._ -]/g, '_')
-      void composeSkinTexture(currentBaseSrc, activeCosmetic.asset, `${safeAccount}.png`)
-        .then((skin) => {
-          if (!cancelled) setComposed({ key: selectionKey, skin })
-        })
-        .catch((error: unknown) => {
-          if (cancelled) return
-          setComposed(null)
-          setComposeError({ key: selectionKey, error: toUiError(error, 'SKIN_COMPOSE_FAILED') })
-        })
-      return () => {
-        cancelled = true
-      }
+    setPresetError(null)
+    void presetToSkin(preset)
+      .then((skin) => {
+        if (!cancelled) setPresetSelected({ key: base.key, skin })
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return
+        setPresetSelected(null)
+        setPresetError({ key: base.key, error: toUiError(error, 'SKIN_COMPOSE_FAILED') })
+      })
+    return () => {
+      cancelled = true
     }
+  }, [base])
 
-    if (base.kind === 'upload' && !cosmeticForSelection) {
-      setComposed({
-        key: selectionKey,
-        skin: {
+  const activePreset = base?.kind === 'preset' ? findSkinPreset(base.presetId) : null
+  const baseIsLegacy = base?.kind === 'upload' && base.height < 64
+  const selectedOnlineKey =
+    base?.kind === 'upload' && base.key.startsWith('online:') ? base.key.slice('online:'.length) : null
+  const selected: SelectedSkin | null = base
+    ? base.kind === 'upload'
+      ? {
           fileName: base.fileName,
           dataUrl: base.dataUrl,
           dataBase64: base.dataBase64,
@@ -469,40 +346,12 @@ export function SkinsPage() {
           height: base.height,
           sizeBytes: base.sizeBytes
         }
-      })
-      return
-    }
-
-    const preset = base.kind === 'preset' ? findSkinPreset(base.presetId) : null
-    const baseSrc = base.kind === 'upload' ? base.dataUrl : preset?.asset ?? null
-    if (!baseSrc) {
-      setComposed(null)
-      setComposeError({ key: selectionKey, error: uiError('SKIN_COMPOSE_FAILED') })
-      return
-    }
-    const fileName =
-      base.kind === 'upload'
-        ? cosmeticForSelection
-          ? composeFileName(base.fileName, cosmeticForSelection.id)
-          : base.fileName
-        : `${preset?.id ?? 'skin'}${cosmeticForSelection ? `-${cosmeticForSelection.id}` : ''}.png`
-
-    void composeSkinTexture(baseSrc, cosmeticForSelection?.asset ?? null, fileName)
-      .then((skin) => {
-        if (!cancelled) setComposed({ key: selectionKey, skin })
-      })
-      .catch((error: unknown) => {
-        if (cancelled) return
-        setComposed(null)
-        setComposeError({ key: selectionKey, error: toUiError(error, 'SKIN_COMPOSE_FAILED') })
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [base, selectionKey, cosmeticForSelection, currentBaseSrc, activeCosmetic, activeAccount?.name])
-
-  const selected = selectionKey && composed?.key === selectionKey ? composed.skin : null
-  const selectionError = selectionKey && composeError?.key === selectionKey ? composeError.error : null
+      : presetSelected && presetSelected.key === base.key
+        ? presetSelected.skin
+        : null
+    : null
+  const selectionError =
+    base?.kind === 'preset' && presetError?.key === base.key ? presetError.error : null
 
   const selectVariant = (next: SkinVariant, focus = false) => {
     if (applying) return
@@ -533,13 +382,9 @@ export function SkinsPage() {
         height: prepared.height,
         sizeBytes: prepared.sizeBytes
       })
-      setCosmeticId(null)
     } catch (error) {
       if (requestId !== fileRequestRef.current) return
       setBase(null)
-      setCosmeticId(null)
-      setComposed(null)
-      setComposeError(null)
       setFileError(toUiError(error, 'SKIN_FILE_INVALID'))
     }
   }
@@ -549,9 +394,8 @@ export function SkinsPage() {
     fileRequestRef.current += 1
     setApplyError(null)
     setFileError(null)
-    setComposeError(null)
+    setPresetError(null)
     setBase({ kind: 'preset', key: `preset:${preset.id}`, presetId: preset.id })
-    setCosmeticId(null)
     setVariant(preset.variant)
     variantEditedRef.current = true
   }
@@ -561,7 +405,6 @@ export function SkinsPage() {
     fileRequestRef.current += 1
     setApplyError(null)
     setFileError(null)
-    setComposeError(null)
     const safeName =
       skin.name
         .replace(/[^A-Za-z0-9._ -]/g, '_')
@@ -577,16 +420,8 @@ export function SkinsPage() {
       height: skin.height,
       sizeBytes: skin.sizeBytes
     })
-    setCosmeticId(null)
     setVariant(skin.variant)
     variantEditedRef.current = true
-  }
-
-  const handlePickCosmetic = (nextId: string | null) => {
-    if (applying || baseIsLegacy) return
-    setApplyError(null)
-    setComposeError(null)
-    setCosmeticId(nextId)
   }
 
   const onFileInput = (event: ChangeEvent<HTMLInputElement>) => {
@@ -608,9 +443,6 @@ export function SkinsPage() {
     if (applying) return
     fileRequestRef.current += 1
     setBase(null)
-    setCosmeticId(null)
-    setComposed(null)
-    setComposeError(null)
     setFileError(null)
     setApplyError(null)
     if (fileInputRef.current) fileInputRef.current.value = ''
@@ -619,29 +451,6 @@ export function SkinsPage() {
   const applySkin = async () => {
     if (!selected || applying) return
     const accountId = activeAccount?.id
-    const appliedCosmeticId = activeCosmetic?.id ?? null
-    let originalBase: { dataBase64: string; width: number; height: number } | null = null
-    if (appliedCosmeticId) {
-      if (!base) {
-        if (storedBaseAvailable && appliedRecord) {
-          originalBase = {
-            dataBase64: appliedRecord.baseBase64,
-            width: appliedRecord.width,
-            height: appliedRecord.height
-          }
-        } else if (currentSkinDataUrl) {
-          originalBase = { dataBase64: dataUrlToBase64(currentSkinDataUrl), width: 64, height: 64 }
-        }
-      } else if (base.kind === 'upload') {
-        originalBase = { dataBase64: base.dataBase64, width: base.width, height: base.height }
-      } else if (base.kind === 'preset' && activePreset?.asset) {
-        try {
-          originalBase = await imageToBase64(activePreset.asset)
-        } catch {
-          originalBase = null
-        }
-      }
-    }
     setApplying(true)
     setApplyError(null)
     try {
@@ -651,37 +460,14 @@ export function SkinsPage() {
         variant
       })
       if (useApp.getState().activeAccount?.id !== accountId) return
-      const nextAppliedUrl = displaySkinUrl(result.skinUrl)
-      if (accountId) {
-        try {
-          if (appliedCosmeticId && originalBase) {
-            const record: AppliedCosmeticRecord = {
-              accountId,
-              cosmeticId: appliedCosmeticId,
-              baseBase64: originalBase.dataBase64,
-              width: originalBase.width,
-              height: originalBase.height,
-              appliedUrl: nextAppliedUrl
-            }
-            localStorage.setItem(appliedCosmeticKey(accountId), JSON.stringify(record))
-            setAppliedRecord(record)
-          } else {
-            localStorage.removeItem(appliedCosmeticKey(accountId))
-            setAppliedRecord(null)
-          }
-        } catch {
-          /* storage is optional */
-        }
-      }
       profileRequestRef.current += 1
       fileRequestRef.current += 1
       setLoadingProfile(false)
       setProfile(result)
       setProfileError(null)
       setBase(null)
-      setCosmeticId(appliedCosmeticId)
-      setComposed(null)
-      setComposeError(null)
+      setPresetSelected(null)
+      setPresetError(null)
       setFileError(null)
       setCatalogResetKey((value) => value + 1)
       setVariant(result.variant ?? variant)
@@ -722,15 +508,9 @@ export function SkinsPage() {
 
   const currentSkinSource = currentSkinDataUrl ?? currentSkinUrl
   const presetName = activePreset ? t(`skins.catalog.presets.${activePreset.id}.name`) : ''
-  const cosmeticName = activeCosmetic ? t(`skins.catalog.cosmetics.${activeCosmetic.id}.name`) : ''
   const baseName = base
     ? base.kind === 'upload'
       ? base.fileName
-      : presetName
-    : activeAccount.name
-  const baseLooseName = base
-    ? base.kind === 'upload'
-      ? t('skins.catalog.yourSkin')
       : presetName
     : activeAccount.name
   const previewBaseSrc =
@@ -741,18 +521,13 @@ export function SkinsPage() {
         : currentSkinSource
   const previewSource = selected?.dataUrl ?? previewBaseSrc
   const previewName = base ? baseName : activeAccount.name
-  const previewHeadAlt =
-    base && cosmeticForSelection
-      ? t('skins.cosmeticHeadAlt', { cosmetic: cosmeticName, name: previewName })
-      : t('skins.skinHeadAlt', { name: previewName })
+  const previewHeadAlt = t('skins.skinHeadAlt', { name: previewName })
   const currentVariant = profile ? profile.variant : (activeAccount.skinVariant ?? null)
   const shownVariant = base ? variant : currentVariant
   const variantLabel = (value: SkinVariant) => (value === 'slim' ? t('skins.slim') : t('skins.classic'))
   const displayWidth = selected?.width ?? (base?.kind === 'upload' ? base.width : 64)
   const displayHeight = selected?.height ?? (base?.kind === 'upload' ? base.height : 64)
-  const displaySize =
-    selected?.sizeBytes ??
-    (base?.kind === 'upload' && !cosmeticForSelection ? base.sizeBytes : null)
+  const displaySize = selected?.sizeBytes ?? null
 
   const handleAddSkinParts = async (sourceUrl: string, parts: SkinPartId[]) => {
     if (applying || baseIsLegacy || parts.length === 0) return
@@ -762,9 +537,7 @@ export function SkinsPage() {
         ? base.kind === 'upload'
           ? base.dataUrl
           : activePreset?.asset ?? null
-        : storedBaseAvailable && appliedRecord
-          ? `data:image/png;base64,${appliedRecord.baseBase64}`
-          : currentSkinDataUrl
+        : currentSkinDataUrl
       if (!baseSrc) throw uiError('SKIN_COMPOSE_FAILED')
       const sourceName =
         base?.kind === 'upload'
@@ -774,7 +547,7 @@ export function SkinsPage() {
       const baked = await bakePartsSkin(baseSrc, sourceUrl, parts, `${stem}-parts.png`)
       fileRequestRef.current += 1
       setFileError(null)
-      setComposeError(null)
+      setPresetError(null)
       setBase({
         kind: 'upload',
         key: `parts:${Date.now()}`,
@@ -813,7 +586,7 @@ export function SkinsPage() {
                   className="btn btn-secondary btn-sm"
                   onClick={() => openModal({ type: 'account' })}
                 >
-                  {t('skins.openAccounts')}
+                  {code === 'MSA_SESSION_EXPIRED' ? t('skins.signInAgain') : t('skins.openAccounts')}
                 </button>
               ) : (
                 <button
@@ -872,12 +645,6 @@ export function SkinsPage() {
                 <div>
                   <dt>{t('skins.modelLabel')}</dt>
                   <dd>{variantLabel(variant)}</dd>
-                </div>
-                <div>
-                  <dt>{t('skins.cosmeticLabel')}</dt>
-                  <dd title={cosmeticName || t('skins.noCosmetic')}>
-                    {cosmeticName || t('skins.noCosmetic')}
-                  </dd>
                 </div>
                 <div>
                   <dt>{t('skins.dimensionsLabel')}</dt>
@@ -1028,16 +795,12 @@ export function SkinsPage() {
 
           <SkinCatalog
             selectedPresetId={base?.kind === 'preset' ? base.presetId : null}
-            selectedCosmeticId={cosmeticId}
             selectedOnlineKey={selectedOnlineKey}
-            basePreviewSrc={base ? previewBaseSrc : currentBaseSrc ?? currentSkinSource}
-            baseVariant={variant}
-            baseName={base ? baseLooseName : activeAccount.name}
+            basePreviewSrc={base ? previewBaseSrc : currentSkinDataUrl}
             baseIsLegacy={baseIsLegacy}
             disabled={applying}
             resetKey={catalogResetKey}
             onSelectPreset={handlePickPreset}
-            onSelectCosmetic={handlePickCosmetic}
             onSelectOnlineSkin={handlePickOnlineSkin}
             onAddSkinParts={(sourceUrl, parts) => {
               void handleAddSkinParts(sourceUrl, parts)

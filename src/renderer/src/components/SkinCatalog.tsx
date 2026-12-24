@@ -4,28 +4,23 @@ import type { SkinCatalogArms, SkinCatalogItem, SkinVariant } from '@shared/type
 import { EmptyState } from './EmptyState'
 import { SkinHead } from './SkinHead'
 import { SkinPart } from './SkinPart'
-import { SkinThumb3D } from './SkinThumb3D'
 import { Select } from './Select'
 import { friendlyError } from '../lib/errors'
 import {
-  SKIN_COSMETICS,
   SKIN_PRESETS,
-  findSkinCosmetic,
   type OnlineSkinSelection,
-  type SkinCosmeticSection,
   type SkinPreset,
   type SkinPresetCategory
 } from '../lib/skinCatalog'
 import { SKIN_PARTS, type SkinPartId } from '../lib/skinParts'
 import { useT } from '../lib/useT'
 
-type CatalogTab = 'skins' | 'cosmetics' | 'online' | 'parts'
+type CatalogTab = 'skins' | 'online' | 'parts'
 type CategoryFilter = 'all' | SkinPresetCategory
 type ArmsFilter = 'all' | SkinCatalogArms
 type Translation = ReturnType<typeof useT>
 
 const ONLINE_CREDIT = { text: 'Catalogue by Mosaicary', url: 'https://mosaicary.com/skins?from=pleton' }
-const COSMETIC_SECTIONS: SkinCosmeticSection[] = ['headwear', 'top', 'trousers', 'shoes']
 const PART_LABEL_KEYS: Record<SkinPartId, string> = {
   head: 'skins.catalog.partsHead',
   rightArm: 'skins.catalog.partsRightArm',
@@ -59,32 +54,24 @@ function categoryLabel(t: Translation, category: SkinPresetCategory): string {
 
 interface SkinCatalogProps {
   selectedPresetId: string | null
-  selectedCosmeticId: string | null
   selectedOnlineKey: string | null
   basePreviewSrc: string | null
-  baseVariant: SkinVariant
-  baseName: string
   baseIsLegacy: boolean
   disabled: boolean
   resetKey: number
   onSelectPreset: (preset: SkinPreset) => void
-  onSelectCosmetic: (cosmeticId: string | null) => void
   onSelectOnlineSkin: (skin: OnlineSkinSelection) => void
   onAddSkinParts: (sourceUrl: string, parts: SkinPartId[]) => void
 }
 
 export function SkinCatalog({
   selectedPresetId,
-  selectedCosmeticId,
   selectedOnlineKey,
   basePreviewSrc,
-  baseVariant,
-  baseName,
   baseIsLegacy,
   disabled,
   resetKey,
   onSelectPreset,
-  onSelectCosmetic,
   onSelectOnlineSkin,
   onAddSkinParts
 }: SkinCatalogProps) {
@@ -164,8 +151,6 @@ export function SkinCatalog({
     }
   }, [tab, onlineQuery, onlineArms])
 
-  const activeCosmetic = findSkinCosmetic(selectedCosmeticId)
-
   const presets = useMemo(
     () =>
       SKIN_PRESETS.filter((preset) => category === 'all' || preset.category === category).filter(
@@ -179,26 +164,6 @@ export function SkinCatalog({
           ])
       ),
     [category, query, t]
-  )
-
-  const cosmeticItems = useMemo(
-    () =>
-      SKIN_COSMETICS.filter((cosmetic) =>
-        matchesQuery(query, [
-          t(`skins.catalog.cosmetics.${cosmetic.id}.name`),
-          ...cosmetic.keywords
-        ])
-      ),
-    [query, t]
-  )
-
-  const cosmeticGroups = useMemo(
-    () =>
-      COSMETIC_SECTIONS.map((section) => ({
-        section,
-        items: cosmeticItems.filter((cosmetic) => cosmetic.section === section)
-      })).filter((group) => group.items.length > 0),
-    [cosmeticItems]
   )
 
   const changeTab = (next: CatalogTab) => {
@@ -230,9 +195,7 @@ export function SkinCatalog({
       ? t('skins.catalog.searchParts')
       : tab === 'online'
         ? t('skins.catalog.searchOnline')
-        : tab === 'cosmetics'
-          ? t('skins.catalog.searchCosmetics')
-          : t('skins.catalog.searchSkins')
+        : t('skins.catalog.searchSkins')
 
   const loadMoreOnline = async () => {
     if (onlineLoading || onlineLoadingMore || disabled || onlinePage >= onlinePages) return
@@ -334,14 +297,6 @@ export function SkinCatalog({
           </button>
           <button
             type="button"
-            className={`segment ${tab === 'cosmetics' ? 'active' : ''}`}
-            aria-pressed={tab === 'cosmetics'}
-            onClick={() => changeTab('cosmetics')}
-          >
-            {t('skins.catalog.tabCosmetics')}
-          </button>
-          <button
-            type="button"
             className={`segment ${tab === 'online' ? 'active' : ''}`}
             aria-pressed={tab === 'online'}
             onClick={() => changeTab('online')}
@@ -409,7 +364,7 @@ export function SkinCatalog({
           body={t(basePreviewSrc ? 'skins.catalog.partsLegacyBody' : 'skins.catalog.partsEmptyBody')}
           action={
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => changeTab('skins')}>
-              {t('skins.catalog.cosmeticsEmptyAction')}
+              {t('skins.catalog.partsPickSkin')}
             </button>
           }
         />
@@ -562,170 +517,59 @@ export function SkinCatalog({
             </a>
           </p>
         </div>
-      ) : tab === 'skins' ? (
-        presets.length === 0 ? (
-          <EmptyState
-            title={t('skins.catalog.noResultsTitle')}
-            body={t('skins.catalog.noResultsBody')}
-            action={
-              <button type="button" className="btn btn-secondary btn-sm" onClick={clearFilters}>
-                {t('skins.catalog.clearSearch')}
-              </button>
-            }
-          />
-        ) : (
-          <div className="skin-preset-rows">
-            {presets.map((preset) => {
-              const name = t(`skins.catalog.presets.${preset.id}.name`)
-              const description = t(`skins.catalog.presets.${preset.id}.desc`)
-              const selected = selectedPresetId === preset.id
-              return (
-                <article
-                  key={preset.id}
-                  className={`skin-preset-row ${selected ? 'selected' : ''}`}
-                  onClick={(event) => {
-                    if (disabled || selected) return
-                    if ((event.target as HTMLElement).closest('button')) return
-                    onSelectPreset(preset)
-                  }}
-                >
-                  <div className="skin-preset-preview">
-                    <SkinHead
-                      src={preset.asset}
-                      overlaySrc={activeCosmetic?.asset ?? null}
-                      name={name}
-                      size={56}
-                    />
-                  </div>
-                  <div className="skin-preset-copy">
-                    <h3>{name}</h3>
-                    <p title={description}>{description}</p>
-                    <div className="skin-preset-facts">
-                      <span>{categoryLabel(t, preset.category)}</span>
-                      <span>{variantLabel(t, preset.variant)}</span>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm skin-preset-action"
-                    aria-label={`${selected ? t('skins.catalog.chosen') : t('skins.catalog.choose')} ${name}`}
-                    aria-pressed={selected}
-                    disabled={disabled}
-                    onClick={() => {
-                      if (!selected) onSelectPreset(preset)
-                    }}
-                  >
-                    {selected ? t('skins.catalog.chosen') : t('skins.catalog.choose')}
-                  </button>
-                </article>
-              )
-            })}
-          </div>
-        )
-      ) : !basePreviewSrc ? (
+      ) : presets.length === 0 ? (
         <EmptyState
-          title={t('skins.catalog.cosmeticsEmptyTitle')}
-          body={t('skins.catalog.cosmeticsEmptyBody')}
+          title={t('skins.catalog.noResultsTitle')}
+          body={t('skins.catalog.noResultsBody')}
           action={
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => changeTab('skins')}>
-              {t('skins.catalog.cosmeticsEmptyAction')}
-            </button>
-          }
-        />
-      ) : baseIsLegacy ? (
-        <EmptyState
-          title={t('skins.catalog.cosmeticsLegacyTitle')}
-          body={t('skins.catalog.cosmeticsLegacyBody')}
-          action={
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => changeTab('skins')}>
-              {t('skins.catalog.cosmeticsEmptyAction')}
+            <button type="button" className="btn btn-secondary btn-sm" onClick={clearFilters}>
+              {t('skins.catalog.clearSearch')}
             </button>
           }
         />
       ) : (
-        <>
-          <p className="skin-catalog-context">
-            {t('skins.catalog.cosmeticsOn', { name: baseName })}
-          </p>
-          {cosmeticItems.length === 0 ? (
-            <EmptyState
-              title={t('skins.catalog.noResultsTitle')}
-              body={t('skins.catalog.noResultsBody')}
-              action={
-                <button type="button" className="btn btn-secondary btn-sm" onClick={clearFilters}>
-                  {t('skins.catalog.clearSearch')}
-                </button>
-              }
-            />
-          ) : (
-            <div className="skin-cosmetic-sections">
-              <div className="skin-cosmetic-section">
-                <h3 className="skin-cosmetic-section-title">
-                  {t('skins.catalog.cosmeticSections.base')}
-                </h3>
-                <div className="skin-cosmetic-grid">
-                  <button
-                    type="button"
-                    className={`skin-cosmetic-tile ${selectedCosmeticId === null ? 'selected' : ''}`}
-                    aria-pressed={selectedCosmeticId === null}
-                    disabled={disabled}
-                    onClick={() => onSelectCosmetic(null)}
-                  >
-                    <span className="skin-cosmetic-preview">
-                      <SkinHead src={basePreviewSrc} name={baseName} size={56} />
-                    </span>
-                    <span className="skin-cosmetic-name">{t('skins.catalog.cosmeticsNone')}</span>
-                  </button>
+        <div className="skin-preset-rows">
+          {presets.map((preset) => {
+            const name = t(`skins.catalog.presets.${preset.id}.name`)
+            const description = t(`skins.catalog.presets.${preset.id}.desc`)
+            const selected = selectedPresetId === preset.id
+            return (
+              <article
+                key={preset.id}
+                className={`skin-preset-row ${selected ? 'selected' : ''}`}
+                onClick={(event) => {
+                  if (disabled || selected) return
+                  if ((event.target as HTMLElement).closest('button')) return
+                  onSelectPreset(preset)
+                }}
+              >
+                <div className="skin-preset-preview">
+                  <SkinHead src={preset.asset} name={name} size={56} />
                 </div>
-              </div>
-              {cosmeticGroups.map((group) => (
-                <div key={group.section} className="skin-cosmetic-section">
-                  <h3 className="skin-cosmetic-section-title">
-                    {t(`skins.catalog.cosmeticSections.${group.section}`)}
-                  </h3>
-                  <div className="skin-cosmetic-grid">
-                    {group.items.map((cosmetic) => {
-                      const name = t(`skins.catalog.cosmetics.${cosmetic.id}.name`)
-                      const selected = selectedCosmeticId === cosmetic.id
-                      return (
-                        <button
-                          key={cosmetic.id}
-                          type="button"
-                          className={`skin-cosmetic-tile ${selected ? 'selected' : ''}`}
-                          aria-pressed={selected}
-                          disabled={disabled}
-                          onClick={() => onSelectCosmetic(selected ? null : cosmetic.id)}
-                        >
-                          <span className="skin-cosmetic-preview">
-                            {cosmetic.section === 'headwear' ? (
-                              <SkinHead
-                                src={basePreviewSrc}
-                                overlaySrc={cosmetic.asset}
-                                name={baseName}
-                                size={56}
-                              />
-                            ) : (
-                              <SkinThumb3D
-                                src={basePreviewSrc}
-                                overlaySrc={cosmetic.asset}
-                                view={cosmetic.previewView ?? 'front'}
-                                variant={baseVariant}
-                                name={baseName}
-                                width={88}
-                                height={108}
-                              />
-                            )}
-                          </span>
-                          <span className="skin-cosmetic-name">{name}</span>
-                        </button>
-                      )
-                    })}
+                <div className="skin-preset-copy">
+                  <h3>{name}</h3>
+                  <p title={description}>{description}</p>
+                  <div className="skin-preset-facts">
+                    <span>{categoryLabel(t, preset.category)}</span>
+                    <span>{variantLabel(t, preset.variant)}</span>
                   </div>
                 </div>
-              ))}
-            </div>
-          )}
-        </>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm skin-preset-action"
+                  aria-label={`${selected ? t('skins.catalog.chosen') : t('skins.catalog.choose')} ${name}`}
+                  aria-pressed={selected}
+                  disabled={disabled}
+                  onClick={() => {
+                    if (!selected) onSelectPreset(preset)
+                  }}
+                >
+                  {selected ? t('skins.catalog.chosen') : t('skins.catalog.choose')}
+                </button>
+              </article>
+            )
+          })}
+        </div>
       )}
     </section>
   )

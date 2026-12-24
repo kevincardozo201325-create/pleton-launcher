@@ -252,7 +252,11 @@ export function AccountsPanel() {
           onClick={() => void signIn()}
         >
           {authBusy ? <span className="spinner sm" /> : <LogIn size={15} />}
-          {authBusy ? t('account.loginWaiting') : t('account.addMicrosoft')}
+          {authBusy
+            ? t('account.loginWaiting')
+            : microsoftAccounts.length > 0
+              ? t('account.signInAgain')
+              : t('account.addMicrosoft')}
         </button>
         <button
           type="button"
