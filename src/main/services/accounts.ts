@@ -194,14 +194,13 @@ class AccountService {
       throw new AppError('AUTH_PENDING', 'A Microsoft sign-in is already in progress.')
     }
     this.cancelRequested = false
-    const hasMicrosoftAccount = this.hasMicrosoftAccount()
     const login = (async () => {
-      if (!hasMicrosoftAccount) {
-        // Cached Microsoft/Xbox tokens from a removed session can make the
-        // next sign-in fail with a raw 403 before a device code is issued.
-        log.info('Starting Microsoft sign-in with a clean token cache')
-        await clearAuthCache()
-      }
+      // Always clear the token cache before an interactive sign-in. Stale
+      // Microsoft/Xbox/Minecraft tokens from an expired or removed session
+      // make prismarine-auth reuse old tokens or fail with a raw 403
+      // instead of issuing a device code.
+      log.info('Starting Microsoft sign-in with a clean token cache')
+      await clearAuthCache()
       return this.performMicrosoftLogin()
     })()
     this.pendingLogin = login
@@ -348,6 +347,9 @@ class AccountService {
     })
     let flowRef: Authflow | null = null
     const flow = this.makeFlow(undefined, () => {
+      // The cached refresh token is no longer valid. Drop the stale cache so
+      // the next sign-in starts clean and does not reuse expired tokens.
+      void clearAuthCache()
       rejectNeedsLogin?.(
         new AppError('MSA_SESSION_EXPIRED', 'The Microsoft session has expired. Sign in again to continue.')
       )
