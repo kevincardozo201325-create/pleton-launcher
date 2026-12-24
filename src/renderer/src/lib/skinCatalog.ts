@@ -18,13 +18,40 @@ import nekoEarsAsset from '../assets/skins/cosmetics/neko-ears.png'
 import shadesAsset from '../assets/skins/cosmetics/shades.png'
 import faceMaskAsset from '../assets/skins/cosmetics/face-mask.png'
 import strawHatAsset from '../assets/skins/cosmetics/straw-hat.png'
+import pirateHatAsset from '../assets/skins/cosmetics/pirate-hat.png'
+import topHatAsset from '../assets/skins/cosmetics/top-hat.png'
+import wizardHatAsset from '../assets/skins/cosmetics/wizard-hat.png'
+import flowerCrownAsset from '../assets/skins/cosmetics/flower-crown.png'
+import headphonesAsset from '../assets/skins/cosmetics/headphones.png'
+import haloAsset from '../assets/skins/cosmetics/halo.png'
+import bunnyEarsAsset from '../assets/skins/cosmetics/bunny-ears.png'
+import vikingHelmetAsset from '../assets/skins/cosmetics/viking-helmet.png'
+import eyepatchAsset from '../assets/skins/cosmetics/eyepatch.png'
+import beanieAsset from '../assets/skins/cosmetics/beanie.png'
+import cowboyHatAsset from '../assets/skins/cosmetics/cowboy-hat.png'
+import devilHornsAsset from '../assets/skins/cosmetics/devil-horns.png'
+import pumpkinHeadAsset from '../assets/skins/cosmetics/pumpkin-head.png'
+import gasMaskAsset from '../assets/skins/cosmetics/gas-mask.png'
 import hoodieAsset from '../assets/skins/cosmetics/hoodie.png'
 import scarfAsset from '../assets/skins/cosmetics/scarf.png'
 import necktieAsset from '../assets/skins/cosmetics/necktie.png'
 import backpackAsset from '../assets/skins/cosmetics/backpack.png'
 import armorAsset from '../assets/skins/cosmetics/armor.png'
+import suitAsset from '../assets/skins/cosmetics/suit.png'
+import labCoatAsset from '../assets/skins/cosmetics/lab-coat.png'
+import leatherJacketAsset from '../assets/skins/cosmetics/leather-jacket.png'
+import stripedShirtAsset from '../assets/skins/cosmetics/striped-shirt.png'
+import sweaterAsset from '../assets/skins/cosmetics/sweater.png'
+import capeAsset from '../assets/skins/cosmetics/cape.png'
+import wingsAsset from '../assets/skins/cosmetics/wings.png'
+import overallsAsset from '../assets/skins/cosmetics/overalls.png'
+import jerseyAsset from '../assets/skins/cosmetics/jersey.png'
 import glovesAsset from '../assets/skins/cosmetics/gloves.png'
+import gauntletsAsset from '../assets/skins/cosmetics/gauntlets.png'
+import wristbandsAsset from '../assets/skins/cosmetics/wristbands.png'
 import bootsAsset from '../assets/skins/cosmetics/boots.png'
+import sneakersAsset from '../assets/skins/cosmetics/sneakers.png'
+import pantsAsset from '../assets/skins/cosmetics/pants.png'
 
 export type SkinPresetCategory = 'default' | 'themed'
 
@@ -168,7 +195,91 @@ export const SKIN_COSMETICS: SkinCosmetic[] = [
     id: 'straw-hat',
     asset: strawHatAsset,
     category: 'head',
-    keywords: ['sombrero', 'pirata', 'paja', 'hat', 'pirate', 'straw', 'laby']
+    keywords: ['sombrero', 'paja', 'straw', 'hat', 'granjero', 'verano', 'laby']
+  },
+  {
+    id: 'pirate-hat',
+    asset: pirateHatAsset,
+    category: 'head',
+    keywords: ['sombrero', 'pirata', 'hat', 'pirate', 'tricornio', 'calavera', 'laby']
+  },
+  {
+    id: 'top-hat',
+    asset: topHatAsset,
+    category: 'head',
+    keywords: ['sombrero', 'copa', 'top hat', 'magia', 'elegante', 'laby']
+  },
+  {
+    id: 'wizard-hat',
+    asset: wizardHatAsset,
+    category: 'head',
+    keywords: ['sombrero', 'mago', 'wizard', 'brujo', 'magia', 'laby']
+  },
+  {
+    id: 'flower-crown',
+    asset: flowerCrownAsset,
+    category: 'head',
+    keywords: ['corona', 'flores', 'flower crown', 'primavera', 'laby']
+  },
+  {
+    id: 'headphones',
+    asset: headphonesAsset,
+    category: 'head',
+    keywords: ['auriculares', 'cascos', 'headphones', 'musica', 'laby']
+  },
+  {
+    id: 'halo',
+    asset: haloAsset,
+    category: 'head',
+    keywords: ['aureola', 'halo', 'angel', 'laby']
+  },
+  {
+    id: 'bunny-ears',
+    asset: bunnyEarsAsset,
+    category: 'head',
+    keywords: ['orejas', 'conejo', 'bunny', 'ears', 'laby']
+  },
+  {
+    id: 'viking-helmet',
+    asset: vikingHelmetAsset,
+    category: 'head',
+    keywords: ['casco', 'vikingo', 'helmet', 'viking', 'guerrero', 'laby']
+  },
+  {
+    id: 'eyepatch',
+    asset: eyepatchAsset,
+    category: 'head',
+    keywords: ['parche', 'ojo', 'eyepatch', 'pirata', 'laby']
+  },
+  {
+    id: 'beanie',
+    asset: beanieAsset,
+    category: 'head',
+    keywords: ['gorro', 'invierno', 'beanie', 'lana', 'laby']
+  },
+  {
+    id: 'cowboy-hat',
+    asset: cowboyHatAsset,
+    category: 'head',
+    keywords: ['sombrero', 'vaquero', 'cowboy', 'oeste', 'hat', 'laby']
+  },
+  {
+    id: 'devil-horns',
+    asset: devilHornsAsset,
+    category: 'head',
+    keywords: ['cuernos', 'diablo', 'horns', 'devil', 'laby']
+  },
+  {
+    id: 'pumpkin-head',
+    asset: pumpkinHeadAsset,
+    category: 'head',
+    keywords: ['calabaza', 'halloween', 'pumpkin', 'laby']
+  },
+  {
+    id: 'gas-mask',
+    asset: gasMaskAsset,
+    category: 'head',
+    keywords: ['mascara', 'gas', 'gas mask', 'filtro', 'laby']
   },
   {
     id: 'hoodie',
@@ -202,16 +313,96 @@ export const SKIN_COSMETICS: SkinCosmetic[] = [
     keywords: ['armadura', 'pechera', 'armor', 'chestplate', 'cuerpo', 'body', 'laby']
   },
   {
+    id: 'suit',
+    asset: suitAsset,
+    category: 'body',
+    keywords: ['traje', 'pajarita', 'suit', 'tuxedo', 'formal', 'cuerpo', 'body', 'laby']
+  },
+  {
+    id: 'lab-coat',
+    asset: labCoatAsset,
+    category: 'body',
+    keywords: ['bata', 'laboratorio', 'lab coat', 'cientifico', 'cuerpo', 'body', 'laby']
+  },
+  {
+    id: 'leather-jacket',
+    asset: leatherJacketAsset,
+    category: 'body',
+    keywords: ['chaqueta', 'cuero', 'leather', 'jacket', 'cuerpo', 'body', 'laby']
+  },
+  {
+    id: 'striped-shirt',
+    asset: stripedShirtAsset,
+    category: 'body',
+    keywords: ['camiseta', 'rayas', 'striped', 'shirt', 'marinero', 'cuerpo', 'body', 'laby']
+  },
+  {
+    id: 'sweater',
+    asset: sweaterAsset,
+    category: 'body',
+    keywords: ['jersey', 'navidad', 'sweater', 'invierno', 'cuerpo', 'body', 'laby']
+  },
+  {
+    id: 'cape',
+    asset: capeAsset,
+    category: 'body',
+    previewView: 'back',
+    keywords: ['capa', 'heroe', 'cape', 'vampiro', 'cuerpo', 'body', 'laby']
+  },
+  {
+    id: 'wings',
+    asset: wingsAsset,
+    category: 'body',
+    previewView: 'back',
+    keywords: ['alas', 'angel', 'wings', 'cuerpo', 'body', 'laby']
+  },
+  {
+    id: 'overalls',
+    asset: overallsAsset,
+    category: 'body',
+    keywords: ['peto', 'vaquero', 'overalls', 'granjero', 'cuerpo', 'body', 'laby']
+  },
+  {
+    id: 'jersey',
+    asset: jerseyAsset,
+    category: 'body',
+    keywords: ['camiseta', 'deportiva', 'jersey', 'baloncesto', 'cuerpo', 'body', 'laby']
+  },
+  {
     id: 'gloves',
     asset: glovesAsset,
     category: 'hands',
     keywords: ['guantes', 'manos', 'brazos', 'gloves', 'hands', 'arms', 'laby']
   },
   {
+    id: 'gauntlets',
+    asset: gauntletsAsset,
+    category: 'hands',
+    keywords: ['guanteletes', 'armadura', 'gauntlets', 'caballero', 'manos', 'laby']
+  },
+  {
+    id: 'wristbands',
+    asset: wristbandsAsset,
+    category: 'hands',
+    keywords: ['munequeras', 'deporte', 'wristbands', 'brazos', 'laby']
+  },
+  {
     id: 'boots',
     asset: bootsAsset,
     category: 'legs',
     keywords: ['botas', 'pies', 'piernas', 'boots', 'feet', 'legs', 'laby']
+  },
+  {
+    id: 'sneakers',
+    asset: sneakersAsset,
+    category: 'legs',
+    keywords: ['zapatillas', 'deportivas', 'sneakers', 'pies', 'laby']
+  },
+  {
+    id: 'pants',
+    asset: pantsAsset,
+    category: 'legs',
+    keywords: ['pantalon', 'vaquero', 'jeans', 'pants', 'piernas', 'laby']
   }
 ]
 
