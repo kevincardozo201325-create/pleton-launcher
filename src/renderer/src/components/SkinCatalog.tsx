@@ -61,6 +61,7 @@ interface SkinCatalogProps {
   resetKey: number
   onSelectPreset: (preset: SkinPreset) => void
   onSelectOnlineSkin: (skin: OnlineSkinSelection) => void
+  onPartsPreview: (selection: { sourceUrl: string; parts: SkinPartId[] } | null) => void
   onAddSkinParts: (sourceUrl: string, parts: SkinPartId[]) => void
 }
 
@@ -73,6 +74,7 @@ export function SkinCatalog({
   resetKey,
   onSelectPreset,
   onSelectOnlineSkin,
+  onPartsPreview,
   onAddSkinParts
 }: SkinCatalogProps) {
   const t = useT()
@@ -105,6 +107,14 @@ export function SkinCatalog({
     if (partScrollKey === 0) return
     partsEditorRef.current?.scrollIntoView({ block: 'start' })
   }, [partScrollKey])
+
+  useEffect(() => {
+    onPartsPreview(
+      tab === 'parts' && partSkin && partChoice.length > 0
+        ? { sourceUrl: partSkin.dataUrl, parts: partChoice }
+        : null
+    )
+  }, [tab, partSkin, partChoice, onPartsPreview])
 
   useEffect(() => {
     setTab('skins')
@@ -282,8 +292,6 @@ export function SkinCatalog({
   const addParts = () => {
     if (!partSkin || partChoice.length === 0 || disabled) return
     onAddSkinParts(partSkin.dataUrl, partChoice)
-    setPartSkin(null)
-    setPartChoice([])
   }
 
   return (

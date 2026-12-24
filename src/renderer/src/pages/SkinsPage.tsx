@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, DragEvent } from 'react'
 import { AlertTriangle, ImageUp } from 'lucide-react'
 import type { SkinProfile, SkinVariant } from '@shared/types'
@@ -219,6 +219,12 @@ export function SkinsPage() {
   const [dragging, setDragging] = useState(false)
   const [currentSkinDataUrl, setCurrentSkinDataUrl] = useState<string | null>(null)
   const [catalogResetKey, setCatalogResetKey] = useState(0)
+  const [partsPreviewRequest, setPartsPreviewRequest] = useState<{
+    sourceUrl: string
+    parts: SkinPartId[]
+  } | null>(null)
+  const [partsPreview, setPartsPreview] = useState<string | null>(null)
+  const partsPreviewRequestRef = useRef(0)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const classicRef = useRef<HTMLButtonElement | null>(null)
   const slimRef = useRef<HTMLButtonElement | null>(null)
@@ -244,6 +250,8 @@ export function SkinsPage() {
     setApplying(false)
     setDragging(false)
     setCurrentSkinDataUrl(null)
+    setPartsPreviewRequest(null)
+    setPartsPreview(null)
     setCatalogResetKey((value) => value + 1)
     setVariant(activeAccount?.skinVariant ?? 'classic')
     variantEditedRef.current = false
@@ -334,6 +342,41 @@ export function SkinsPage() {
 
   const activePreset = base?.kind === 'preset' ? findSkinPreset(base.presetId) : null
   const baseIsLegacy = base?.kind === 'upload' && base.height < 64
+
+  useEffect(() => {
+    const requestId = ++partsPreviewRequestRef.current
+    if (!partsPreviewRequest) {
+      setPartsPreview(null)
+      return
+    }
+    const baseSrc = base
+      ? base.kind === 'upload'
+        ? base.dataUrl
+        : activePreset?.asset ?? null
+      : currentSkinDataUrl
+    if (!baseSrc || baseIsLegacy) {
+      setPartsPreview(null)
+      return
+    }
+    let cancelled = false
+    void bakePartsSkin(baseSrc, partsPreviewRequest.sourceUrl, partsPreviewRequest.parts, 'preview.png')
+      .then((skin) => {
+        if (!cancelled && requestId === partsPreviewRequestRef.current) setPartsPreview(skin.dataUrl)
+      })
+      .catch(() => {
+        if (!cancelled && requestId === partsPreviewRequestRef.current) setPartsPreview(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [partsPreviewRequest, base, activePreset, baseIsLegacy, currentSkinDataUrl])
+
+  const handlePartsPreview = useCallback(
+    (selection: { sourceUrl: string; parts: SkinPartId[] } | null) => {
+      setPartsPreviewRequest(selection)
+    },
+    []
+  )
   const selectedOnlineKey =
     base?.kind === 'upload' && base.key.startsWith('online:') ? base.key.slice('online:'.length) : null
   const selected: SelectedSkin | null = base
@@ -519,7 +562,7 @@ export function SkinsPage() {
       : base?.kind === 'preset'
         ? activePreset?.asset ?? null
         : currentSkinSource
-  const previewSource = selected?.dataUrl ?? previewBaseSrc
+  const previewSource = partsPreview ?? selected?.dataUrl ?? previewBaseSrc
   const previewName = base ? baseName : activeAccount.name
   const previewHeadAlt = t('skins.skinHeadAlt', { name: previewName })
   const currentVariant = profile ? profile.variant : (activeAccount.skinVariant ?? null)
@@ -531,6 +574,8 @@ export function SkinsPage() {
 
   const handleAddSkinParts = async (sourceUrl: string, parts: SkinPartId[]) => {
     if (applying || baseIsLegacy || parts.length === 0) return
+    const accountId = activeAccount?.id
+    setApplying(true)
     setApplyError(null)
     try {
       const baseSrc = base
@@ -545,26 +590,38 @@ export function SkinsPage() {
           : `${base?.kind === 'preset' ? activePreset?.id ?? 'skin' : activeAccount.name}.png`
       const stem = sourceName.replace(/\.png$/i, '') || 'skin'
       const baked = await bakePartsSkin(baseSrc, sourceUrl, parts, `${stem}-parts.png`)
-      fileRequestRef.current += 1
-      setFileError(null)
-      setPresetError(null)
-      setBase({
-        kind: 'upload',
-        key: `parts:${Date.now()}`,
+      if (useApp.getState().activeAccount?.id !== accountId) return
+      const result = await window.pleton.skins.update({
         fileName: baked.fileName,
-        dataUrl: baked.dataUrl,
         dataBase64: baked.dataBase64,
-        width: baked.width,
-        height: baked.height,
-        sizeBytes: baked.sizeBytes
+        variant
       })
+      if (useApp.getState().activeAccount?.id !== accountId) return
+      profileRequestRef.current += 1
+      fileRequestRef.current += 1
+      setLoadingProfile(false)
+      setProfile(result)
+      setProfileError(null)
+      setBase(null)
+      setPresetSelected(null)
+      setPresetError(null)
+      setFileError(null)
+      setPartsPreviewRequest(null)
+      setPartsPreview(null)
+      setCatalogResetKey((value) => value + 1)
+      setVariant(result.variant ?? variant)
+      variantEditedRef.current = false
       pushToast({
         kind: 'success',
         title: t('skins.catalog.partsAddedTitle'),
         message: t('skins.catalog.partsAddedBody')
       })
     } catch (error) {
-      setApplyError(toUiError(error, 'SKIN_COMPOSE_FAILED'))
+      if (useApp.getState().activeAccount?.id === accountId) {
+        setApplyError(toUiError(error, 'SKIN_COMPOSE_FAILED'))
+      }
+    } finally {
+      if (useApp.getState().activeAccount?.id === accountId) setApplying(false)
     }
   }
 
@@ -802,6 +859,7 @@ export function SkinsPage() {
             resetKey={catalogResetKey}
             onSelectPreset={handlePickPreset}
             onSelectOnlineSkin={handlePickOnlineSkin}
+            onPartsPreview={handlePartsPreview}
             onAddSkinParts={(sourceUrl, parts) => {
               void handleAddSkinParts(sourceUrl, parts)
             }}
