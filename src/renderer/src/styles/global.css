@@ -3802,6 +3802,7 @@ kbd {
   padding: var(--space-4);
   border-radius: var(--radius-card);
   background: var(--surface-3);
+  scroll-margin-top: var(--space-4);
 }
 .skin-parts-head {
   display: flex;

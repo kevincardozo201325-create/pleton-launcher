@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Search } from 'lucide-react'
 import type { SkinCatalogArms, SkinCatalogItem, SkinVariant } from '@shared/types'
 import { EmptyState } from './EmptyState'
@@ -98,6 +98,13 @@ export function SkinCatalog({
   const [partChoice, setPartChoice] = useState<SkinPartId[]>([])
   const [partDownloadingId, setPartDownloadingId] = useState<string | null>(null)
   const [partError, setPartError] = useState<unknown>(null)
+  const [partScrollKey, setPartScrollKey] = useState(0)
+  const partsEditorRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    if (partScrollKey === 0) return
+    partsEditorRef.current?.scrollIntoView({ block: 'start' })
+  }, [partScrollKey])
 
   useEffect(() => {
     setTab('skins')
@@ -258,6 +265,7 @@ export function SkinCatalog({
         dataUrl: `data:image/png;base64,${file.dataBase64}`
       })
       setPartChoice(SKIN_PARTS.map((part) => part.id))
+      setPartScrollKey((value) => value + 1)
     } catch (error) {
       setPartError(error)
     } finally {
@@ -386,7 +394,7 @@ export function SkinCatalog({
             </p>
           ) : null}
           {tab === 'parts' && partSkin ? (
-            <div className="skin-parts-editor">
+            <div className="skin-parts-editor" ref={partsEditorRef}>
               <div className="skin-parts-head">
                 <div>
                   <strong>{partSkin.name}</strong>
