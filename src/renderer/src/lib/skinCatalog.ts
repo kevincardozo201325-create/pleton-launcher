@@ -12,24 +12,10 @@ import elfAsset from '../assets/skins/presets/elf.png'
 import penguinAsset from '../assets/skins/presets/penguin.png'
 import foxAsset from '../assets/skins/presets/fox.png'
 
-import festiveHatAsset from '../assets/skins/cosmetics/festive-hat.png'
-import royalCrownAsset from '../assets/skins/cosmetics/royal-crown.png'
 import nekoEarsAsset from '../assets/skins/cosmetics/neko-ears.png'
 import shadesAsset from '../assets/skins/cosmetics/shades.png'
 import faceMaskAsset from '../assets/skins/cosmetics/face-mask.png'
-import strawHatAsset from '../assets/skins/cosmetics/straw-hat.png'
-import pirateHatAsset from '../assets/skins/cosmetics/pirate-hat.png'
-import topHatAsset from '../assets/skins/cosmetics/top-hat.png'
-import wizardHatAsset from '../assets/skins/cosmetics/wizard-hat.png'
-import flowerCrownAsset from '../assets/skins/cosmetics/flower-crown.png'
-import headphonesAsset from '../assets/skins/cosmetics/headphones.png'
-import haloAsset from '../assets/skins/cosmetics/halo.png'
-import bunnyEarsAsset from '../assets/skins/cosmetics/bunny-ears.png'
-import vikingHelmetAsset from '../assets/skins/cosmetics/viking-helmet.png'
 import eyepatchAsset from '../assets/skins/cosmetics/eyepatch.png'
-import beanieAsset from '../assets/skins/cosmetics/beanie.png'
-import cowboyHatAsset from '../assets/skins/cosmetics/cowboy-hat.png'
-import devilHornsAsset from '../assets/skins/cosmetics/devil-horns.png'
 import pumpkinHeadAsset from '../assets/skins/cosmetics/pumpkin-head.png'
 import gasMaskAsset from '../assets/skins/cosmetics/gas-mask.png'
 import hoodieAsset from '../assets/skins/cosmetics/hoodie.png'
@@ -162,18 +148,6 @@ export const SKIN_PRESETS: SkinPreset[] = [
 
 export const SKIN_COSMETICS: SkinCosmetic[] = [
   {
-    id: 'festive-hat',
-    asset: festiveHatAsset,
-    category: 'head',
-    keywords: ['navidad', 'navideno', 'santa', 'papa noel', 'christmas', 'invierno', 'winter', 'gorro', 'hat', 'laby']
-  },
-  {
-    id: 'royal-crown',
-    asset: royalCrownAsset,
-    category: 'head',
-    keywords: ['corona', 'rey', 'reina', 'crown', 'king', 'queen', 'laby']
-  },
-  {
     id: 'neko-ears',
     asset: nekoEarsAsset,
     category: 'head',
@@ -192,82 +166,10 @@ export const SKIN_COSMETICS: SkinCosmetic[] = [
     keywords: ['mascarilla', 'mascara', 'mask', 'face mask', 'laby']
   },
   {
-    id: 'straw-hat',
-    asset: strawHatAsset,
-    category: 'head',
-    keywords: ['sombrero', 'paja', 'straw', 'hat', 'granjero', 'verano', 'laby']
-  },
-  {
-    id: 'pirate-hat',
-    asset: pirateHatAsset,
-    category: 'head',
-    keywords: ['sombrero', 'pirata', 'hat', 'pirate', 'tricornio', 'calavera', 'laby']
-  },
-  {
-    id: 'top-hat',
-    asset: topHatAsset,
-    category: 'head',
-    keywords: ['sombrero', 'copa', 'top hat', 'magia', 'elegante', 'laby']
-  },
-  {
-    id: 'wizard-hat',
-    asset: wizardHatAsset,
-    category: 'head',
-    keywords: ['sombrero', 'mago', 'wizard', 'brujo', 'magia', 'laby']
-  },
-  {
-    id: 'flower-crown',
-    asset: flowerCrownAsset,
-    category: 'head',
-    keywords: ['corona', 'flores', 'flower crown', 'primavera', 'laby']
-  },
-  {
-    id: 'headphones',
-    asset: headphonesAsset,
-    category: 'head',
-    keywords: ['auriculares', 'cascos', 'headphones', 'musica', 'laby']
-  },
-  {
-    id: 'halo',
-    asset: haloAsset,
-    category: 'head',
-    keywords: ['aureola', 'halo', 'angel', 'laby']
-  },
-  {
-    id: 'bunny-ears',
-    asset: bunnyEarsAsset,
-    category: 'head',
-    keywords: ['orejas', 'conejo', 'bunny', 'ears', 'laby']
-  },
-  {
-    id: 'viking-helmet',
-    asset: vikingHelmetAsset,
-    category: 'head',
-    keywords: ['casco', 'vikingo', 'helmet', 'viking', 'guerrero', 'laby']
-  },
-  {
     id: 'eyepatch',
     asset: eyepatchAsset,
     category: 'head',
     keywords: ['parche', 'ojo', 'eyepatch', 'pirata', 'laby']
-  },
-  {
-    id: 'beanie',
-    asset: beanieAsset,
-    category: 'head',
-    keywords: ['gorro', 'invierno', 'beanie', 'lana', 'laby']
-  },
-  {
-    id: 'cowboy-hat',
-    asset: cowboyHatAsset,
-    category: 'head',
-    keywords: ['sombrero', 'vaquero', 'cowboy', 'oeste', 'hat', 'laby']
-  },
-  {
-    id: 'devil-horns',
-    asset: devilHornsAsset,
-    category: 'head',
-    keywords: ['cuernos', 'diablo', 'horns', 'devil', 'laby']
   },
   {
     id: 'pumpkin-head',
