@@ -920,7 +920,7 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
                   </button>
                   <div className="content-title" title={shot.name}>{shot.name}</div>
                   <div className="content-meta">
-                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => void window.pleton.shell.showItem(shot.path)}>
+                    <button type="button" className="btn btn-ghost" onClick={() => void window.pleton.shell.showItem(shot.path)}>
                       {t('library.showScreenshot')}
                     </button>
                   </div>
