@@ -95,7 +95,7 @@ El acento claro es más oscuro a propósito: el verde de marca sobre blanco no l
          └─ .main-scroll → .page
 ```
 
-- **Barra de título:** marca (`PletonMark` + PLETON) a la izquierda, ruta (migas de pan) al lado, estado del juego en el centro solo si el juego está abierto, botón de GitHub, cambio de tema claro/oscuro, cuenta y controles de ventana. No repite el título de la página.
+- **Barra de título:** marca (`PletonMark` + PLETON) a la izquierda, ruta (migas de pan) al lado, estado del juego en el centro solo si el juego está abierto, botón de GitHub, botón de apoyo (abre PayPal con `SUPPORT_URL` en `src/shared/catalog.ts`), cambio de tema claro/oscuro, cuenta y controles de ventana. No repite el título de la página.
 - **Barra lateral:** iconos en reposo; se abre sobre el contenido al pasar el ratón o al recibir foco, sin mover la página. Se puede dejar fija con el botón inferior (se recuerda en `localStorage['pleton.sidebarPinned']`). Secciones: Inicio, Descubrir, Encantamientos, Instancias, Skins, Descargas; luego instancias rápidas (si hay dos o más), Ajustes y el botón de fijar. Iconos dibujados a mano (`LauncherIcon`), en duotono; el activo usa `--text` y su icono toma `--accent`.
 - **Página (`.page`):** ancho máximo 2520 px, padding `26px clamp(26px, 2vw, 48px) 110px`. El espacio inferior deja libre el `GameDock` y el último contenido.
 - **Fondo animado (`AppBackground`):** shader de trama (`ui/dithering-bugs.tsx`, Paper Shaders, Apache 2.0) en colores del tema: de `--bg` a un tono oscuro de `--accent`, a 20 cuadros por segundo. Es la única animación continua permitida. Se detiene con «Animaciones» apagado, con movimiento reducido o con el juego abierto.

@@ -5,6 +5,8 @@ const es = {
   app: {
     tagline: 'Launcher de Minecraft Java y Bedrock',
     openRepository: 'Abrir el repositorio en GitHub',
+    support: 'Apoyar',
+    openSupport: 'Donar por PayPal',
     loading: 'Iniciando PLETON…',
     bootErrorTitle: 'No se pudo iniciar PLETON',
     bootErrorBody: 'Comprueba los permisos de la carpeta de datos y vuelve a intentarlo.',
@@ -1140,6 +1142,8 @@ const en: typeof es = {
   app: {
     tagline: 'The Minecraft Java & Bedrock launcher',
     openRepository: 'Open the repository on GitHub',
+    support: 'Support',
+    openSupport: 'Donate with PayPal',
     loading: 'Starting PLETON…',
     bootErrorTitle: 'PLETON could not start',
     bootErrorBody: 'Check the data folder permissions and try again.',

@@ -4,6 +4,7 @@ import { useApp } from '../store/app'
 import { useT } from '../lib/useT'
 import { Avatar } from './Avatar'
 import { GithubButton } from './GithubButton'
+import { SupportButton } from './SupportButton'
 import { PletonMark } from './PletonMark'
 import { ThemeToggle } from './ui/theme-toggle'
 
@@ -56,6 +57,7 @@ export function TitleBar() {
         ) : null}
       </div>
       <GithubButton />
+      <SupportButton />
       <ThemeToggle className="titlebar-theme-toggle" size="md" />
       {ready && settings?.onboarded ? (
         <button type="button" className="titlebar-account" title={t('account.title')} onClick={() => openModal({ type: 'account' })}>
