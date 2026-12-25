@@ -105,3 +105,11 @@ MIT. Consulta [LICENSE](LICENSE).
 NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 
 PLETON is an unofficial Windows launcher for Minecraft Java and Bedrock built with Electron, React and TypeScript. Windows installers are available under **Releases**. The project does not include user accounts, API keys, local data, logs or personal screenshots. Mods, modpacks, packs and worlds shown in Discover are third-party content from Modrinth and CurseForge; PLETON does not create or review them. See the [Privacy Policy](PRIVACY.md) (in Spanish) for details about data handling, local storage and third-party services. See the sections above for build instructions, data locations and license details.
+
+## Apoyar el proyecto
+
+PLETON es gratis y sin anuncios. Si te sirve, puedes dejar una donación por PayPal:
+
+https://paypal.me/PletonLauncher
+
+Las personas que donan y dan permiso para figurar aparecen en la lista de "Quienes más donaron" dentro del launcher.
