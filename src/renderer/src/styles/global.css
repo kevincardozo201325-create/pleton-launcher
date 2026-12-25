@@ -1283,6 +1283,11 @@ kbd {
   flex-wrap: wrap;
 }
 
+.content-meta .btn {
+  padding-left: 0;
+  justify-content: flex-start;
+}
+
 .favorite-btn {
   position: absolute;
   right: var(--space-2);
