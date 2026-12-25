@@ -7,6 +7,7 @@ import { AccountsPanel } from './AccountsPanel'
 import { InstallModal } from './InstallModal'
 import { LogsModal } from './LogsModal'
 import { ProfileEditor } from './ProfileEditor'
+import { SupportModal } from './SupportModal'
 import { HoldButton } from './HoldButton'
 import { DialogLayer } from './DialogLayer'
 
@@ -68,6 +69,12 @@ function ModalLayer({ modal, depth, active }: { modal: ModalState; depth: number
       title = t('settings.logTitle')
       wide = true
       content = <LogsModal />
+      break
+    case 'support':
+      title = t('app.supportTitle')
+      subtitle = t('app.supportSubtitle')
+      narrow = true
+      content = <SupportModal />
       break
     default:
       return null

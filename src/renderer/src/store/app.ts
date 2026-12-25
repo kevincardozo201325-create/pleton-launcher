@@ -55,6 +55,7 @@ export type ModalState =
       onConfirm: () => Promise<void> | void
     }
   | { type: 'logs' }
+  | { type: 'support' }
 
 export interface ToastItem {
   id: string
