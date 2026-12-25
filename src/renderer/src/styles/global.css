@@ -2091,34 +2091,71 @@ kbd {
   display: flex;
   flex-direction: column;
   align-items: center;
+  width: min(520px, 100%);
+}
+
+.boot-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
 }
 
 .boot-emblem {
-  width: 72px;
-  height: 72px;
-}
-
-.boot-heading {
-  margin-top: var(--space-4);
+  width: 92px;
+  height: 92px;
 }
 
 .boot-logo {
   font-size: var(--font-size-xl);
   font-weight: 700;
+  letter-spacing: 0.16em;
   line-height: 1;
   color: var(--text);
 }
 
-.boot-progress {
-  position: relative;
-  width: 288px;
+.boot-title {
   margin-top: var(--space-6);
+  font-family: 'Press Start 2P', var(--font-mono);
+  font-size: 22px;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  color: var(--text);
+  text-align: center;
+  text-transform: uppercase;
 }
 
-.boot-sub {
-  margin-top: var(--space-3);
-  color: var(--muted);
-  font-size: var(--font-size-sm);
+.boot-meter {
+  width: 100%;
+  margin-top: var(--space-5);
+}
+
+.boot-percent {
+  margin-bottom: var(--space-2);
+  font-family: 'Press Start 2P', var(--font-mono);
+  font-size: 13px;
+  line-height: 1;
+  color: var(--text);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.boot-cells {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 4px;
+  padding: 6px;
+  border: 3px solid color-mix(in srgb, var(--text) 34%, transparent);
+  background: var(--bg-soft);
+}
+
+.boot-cell {
+  height: 20px;
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+}
+
+.boot-cell.filled {
+  background: var(--accent);
 }
 
 .spinner {
