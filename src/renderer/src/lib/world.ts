@@ -70,6 +70,19 @@ const BASE: Record<number, Rgb> = {
   [BAND_A]: [180, 108, 74], [BAND_B]: [226, 186, 140], [TORCH]: [255, 214, 130]
 }
 
+const toHex = (color: Rgb): string =>
+  `#${color.map((part) => part.toString(16).padStart(2, '0')).join('')}`
+
+/** Base block colours, shared with the boot scene. */
+export const WORLD_PALETTE = {
+  grass: toHex(BASE[GRASS]),
+  dirt: toHex(BASE[DIRT]),
+  stone: toHex(BASE[STONE]),
+  water: toHex(BASE[WATER]),
+  log: toHex(BASE[LOG]),
+  leaves: toHex(BASE[LEAVES])
+} as const
+
 const BIOMES: Biome[] = [
   { // Plains, clear morning
     zenith: [58, 124, 214], horizon: [186, 218, 244], sun: [1.3, 1.16, 0.92], ambient: [0.44, 0.52, 0.66], sunDirection: [-0.62, 0.62, -0.3],

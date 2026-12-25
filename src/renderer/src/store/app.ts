@@ -1,7 +1,6 @@
 import { create } from 'zustand'
 import type {
   BedrockStatus,
-  Bootstrap,
   ContentKind,
   DeviceCodeInfo,
   DownloadItem,
@@ -65,9 +64,51 @@ export interface ToastItem {
   durationMs?: number
 }
 
+export const BOOT_STAGE_IDS = ['settings', 'profiles', 'java', 'bedrock', 'providers'] as const
+export type BootStageId = (typeof BOOT_STAGE_IDS)[number]
+export type BootStageStatus = 'pending' | 'running' | 'done' | 'failed' | 'skipped'
+
+export interface BootFailure {
+  stage: BootStageId
+  timedOut: boolean
+  detail?: string
+}
+
+const REQUIRED_STAGES: BootStageId[] = ['settings', 'profiles']
+// Local checks get more time than the network check, which the user can skip.
+const STAGE_TIMEOUT_MS: Record<BootStageId, number> = {
+  settings: 15000,
+  profiles: 15000,
+  java: 8000,
+  bedrock: 8000,
+  providers: 5000
+}
+
+function initialBootStages(): Record<BootStageId, BootStageStatus> {
+  return { settings: 'pending', profiles: 'pending', java: 'pending', bedrock: 'pending', providers: 'pending' }
+}
+
+class BootTimeoutError extends Error {}
+
+async function runWithTimeout<T>(task: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([
+      task,
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => reject(new BootTimeoutError()), ms)
+      })
+    ])
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
+}
+
 interface AppStore {
   ready: boolean
   fatalError: string | null
+  bootStages: Record<BootStageId, BootStageStatus>
+  bootFailures: BootFailure[]
   settings: Settings | null
   accounts: ShellAccount[]
   activeAccount: ShellAccount | null
@@ -93,6 +134,8 @@ interface AppStore {
   deviceCode: DeviceCodeInfo | null
   authBusy: boolean
   init: () => Promise<void>
+  retryBoot: () => Promise<void>
+  continueOffline: () => void
   refreshAccounts: () => Promise<void>
   refreshProfiles: () => Promise<void>
   refreshSettings: () => Promise<void>
@@ -132,9 +175,64 @@ function newId(): string {
   }
 }
 
-export const useApp = create<AppStore>((set, get) => ({
+export const useApp = create<AppStore>((set, get) => {
+  const setStage = (stage: BootStageId, status: BootStageStatus): void => {
+    set((state) => ({ bootStages: { ...state.bootStages, [stage]: status } }))
+  }
+
+  const runStage = async (stage: BootStageId, task: () => Promise<void>): Promise<BootFailure | null> => {
+    setStage(stage, 'running')
+    try {
+      await runWithTimeout(task(), STAGE_TIMEOUT_MS[stage])
+      setStage(stage, 'done')
+      return null
+    } catch (error) {
+      setStage(stage, 'failed')
+      return {
+        stage,
+        timedOut: error instanceof BootTimeoutError,
+        detail: error instanceof Error ? error.message : String(error)
+      }
+    }
+  }
+
+  const optionalTasks: Record<'java' | 'bedrock' | 'providers', () => Promise<void>> = {
+    java: async () => {
+      const javaEnvironment = await window.pleton.versions.javaEnvironment()
+      set({ javaEnvironment })
+    },
+    bedrock: async () => {
+      const bedrock = await window.pleton.bedrock.status()
+      set({ bedrock })
+    },
+    providers: async () => {
+      const status = await window.pleton.content.curseforgeStatus()
+      if (status.configured && status.valid === false) {
+        throw new Error(status.message ?? 'CurseForge validation failed.')
+      }
+    }
+  }
+
+  const runOptionalStages = async (stages: BootStageId[]): Promise<BootFailure[]> => {
+    const failures = await Promise.all(
+      stages
+        .filter((stage): stage is 'java' | 'bedrock' | 'providers' => stage in optionalTasks)
+        .map((stage) => runStage(stage, optionalTasks[stage]))
+    )
+    return failures.filter((failure): failure is BootFailure => failure !== null)
+  }
+
+  const finishBoot = (): void => {
+    set({ ready: true, fatalError: null, bootFailures: [] })
+    void get().refreshNews()
+    void get().refreshFavorites()
+  }
+
+  return {
   ready: false,
   fatalError: null,
+  bootStages: initialBootStages(),
+  bootFailures: [],
   settings: null,
   accounts: [],
   activeAccount: null,
@@ -161,32 +259,79 @@ export const useApp = create<AppStore>((set, get) => ({
   authBusy: false,
 
   init: async () => {
-    set({ fatalError: null })
-    try {
-      const boot: Bootstrap = await window.pleton.bootstrap()
+    set({ fatalError: null, bootFailures: [], bootStages: initialBootStages(), ready: false })
+    const coreFailure = await runStage('settings', async () => {
+      const core = await window.pleton.boot.core()
       set({
-        ready: true,
-        settings: boot.settings,
-        accounts: boot.accounts,
-        activeAccount: boot.activeAccount,
-        profiles: boot.profiles,
-        javaEnvironment: boot.javaEnvironment,
-        bedrock: boot.bedrock,
-        downloads: boot.downloads,
-        game: boot.game,
-        updateStatus: boot.updateStatus,
-        appVersion: boot.appVersion,
-        platform: boot.platform,
-        microsoft: boot.microsoft,
+        settings: core.settings,
+        accounts: core.accounts,
+        activeAccount: core.activeAccount,
+        downloads: core.downloads,
+        game: core.game,
+        updateStatus: core.updateStatus,
+        appVersion: core.appVersion,
+        platform: core.platform,
+        microsoft: core.microsoft
       })
-      void get().refreshNews()
-      void get().refreshFavorites()
-    } catch (error) {
+    })
+    if (coreFailure) {
       set({
-        ready: true,
-        fatalError: error instanceof Error ? error.message : String(error)
+        fatalError: coreFailure.timedOut ? 'timeout' : coreFailure.detail ?? 'boot',
+        bootFailures: [coreFailure]
       })
+      return
     }
+    const profilesFailure = await runStage('profiles', async () => {
+      set({ profiles: await window.pleton.profiles.list() })
+    })
+    if (profilesFailure) {
+      set({
+        fatalError: profilesFailure.timedOut ? 'timeout' : profilesFailure.detail ?? 'boot',
+        bootFailures: [profilesFailure]
+      })
+      return
+    }
+    const failures = await runOptionalStages(['java', 'bedrock', 'providers'])
+    if (failures.length > 0) {
+      set({ bootFailures: failures })
+      return
+    }
+    finishBoot()
+  },
+
+  retryBoot: async () => {
+    if (get().fatalError) {
+      await get().init()
+      return
+    }
+    const failed = get().bootFailures
+      .map((failure) => failure.stage)
+      .filter((stage) => !REQUIRED_STAGES.includes(stage))
+    if (failed.length === 0) return
+    set({ bootFailures: [] })
+    set((state) => {
+      const bootStages = { ...state.bootStages }
+      for (const stage of failed) bootStages[stage] = 'pending'
+      return { bootStages }
+    })
+    const failures = await runOptionalStages(failed)
+    if (failures.length > 0) {
+      set({ bootFailures: failures })
+      return
+    }
+    finishBoot()
+  },
+
+  continueOffline: () => {
+    const failures = get().bootFailures
+    if (failures.length === 0) return
+    if (failures.some((failure) => REQUIRED_STAGES.includes(failure.stage))) return
+    set((state) => {
+      const bootStages = { ...state.bootStages }
+      for (const failure of failures) bootStages[failure.stage] = 'skipped'
+      return { bootStages, bootFailures: [] }
+    })
+    finishBoot()
   },
 
   refreshAccounts: async () => {
@@ -205,8 +350,8 @@ export const useApp = create<AppStore>((set, get) => ({
   },
   refreshSettings: async () => {
     try {
-      const boot = await window.pleton.bootstrap()
-      set({ settings: boot.settings, activeAccount: boot.activeAccount, accounts: boot.accounts })
+      const core = await window.pleton.boot.core()
+      set({ settings: core.settings, activeAccount: core.activeAccount, accounts: core.accounts })
     } catch {
       /* non critical */
     }
@@ -317,4 +462,5 @@ export const useApp = create<AppStore>((set, get) => ({
       route: { page: 'profiles' }
     })
   }
-}))
+  }
+})

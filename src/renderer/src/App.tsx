@@ -1,7 +1,7 @@
-import { Component, useEffect, useRef, useState } from 'react'
+import { Component, useEffect, useRef } from 'react'
 import type { ErrorInfo, ReactNode } from 'react'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
-import { useApp } from './store/app'
+import { BOOT_STAGE_IDS, useApp } from './store/app'
 import { createT } from './lib/i18n'
 import { loadCustomFont } from './lib/customFonts'
 import { useT } from './lib/useT'
@@ -23,50 +23,85 @@ import { SettingsPage } from './pages/SettingsPage'
 import { EnchantmentPlannerPage } from './pages/EnchantmentPlannerPage'
 import { OnboardingPage } from './pages/OnboardingPage'
 import { PletonMark } from './components/PletonMark'
+import { BootScene } from './components/BootScene'
 
-function BootScreen({
-  error,
-  retrying,
-  onRetry
-}: {
-  error: string | null
-  retrying: boolean
-  onRetry: () => void
-}) {
+function BootScreen() {
   const t = useT()
+  const stages = useApp((state) => state.bootStages)
+  const failures = useApp((state) => state.bootFailures)
+  const retryBoot = useApp((state) => state.retryBoot)
+  const continueOffline = useApp((state) => state.continueOffline)
+
+  const total = BOOT_STAGE_IDS.length
+  const done = BOOT_STAGE_IDS.filter((id) => stages[id] === 'done' || stages[id] === 'skipped').length
+  const current =
+    BOOT_STAGE_IDS.find((id) => stages[id] === 'running') ??
+    BOOT_STAGE_IDS.find((id) => stages[id] === 'pending') ??
+    BOOT_STAGE_IDS[0]
+  const failed = failures.length > 0
+  const fatal = failures.some((failure) => failure.stage === 'settings' || failure.stage === 'profiles')
 
   return (
     <div className="app">
       <TitleBar />
       <div className="boot-screen app-boot">
         <div className="boot-stage">
-          {error ? (
-            <div className="boot-error">
-              <div className="boot-error-title">{t('app.bootErrorTitle')}</div>
-              <p className="boot-error-body">{t('app.bootErrorBody')}</p>
-              <div className="notice danger mono small" style={{ maxWidth: 640 }}>
-                {error}
+          <BootScene live={!failed} />
+          <div className="boot-heading">
+            <PletonMark className="boot-emblem" />
+            <span className="boot-logo">PLETON</span>
+          </div>
+          {failed ? (
+            <div className="boot-error" role="alert">
+              {fatal ? (
+                <>
+                  <div className="boot-error-title">{t('app.bootErrorTitle')}</div>
+                  <p className="boot-error-body">{t('app.bootErrorBody')}</p>
+                  <code className="boot-error-detail">
+                    {failures[0]?.timedOut
+                      ? t('app.bootTimeout')
+                      : failures[0]?.detail || t(`app.bootFailed.${failures[0]?.stage ?? 'settings'}`)}
+                  </code>
+                </>
+              ) : (
+                <ul className="boot-error-list">
+                  {failures.map((failure) => (
+                    <li key={failure.stage}>
+                      <div className="boot-error-title">{t(`app.bootFailed.${failure.stage}`)}</div>
+                      {failure.timedOut ? (
+                        <p className="boot-error-body">{t('app.bootTimeout')}</p>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="boot-error-actions">
+                <button type="button" className="btn btn-primary" autoFocus onClick={() => void retryBoot()}>
+                  <RefreshCw size={14} />
+                  {t('common.retry')}
+                </button>
+                {!fatal ? (
+                  <button type="button" className="btn btn-secondary" onClick={() => continueOffline()}>
+                    {t('app.bootOffline')}
+                  </button>
+                ) : null}
               </div>
-              <button
-                type="button"
-                className="btn btn-primary"
-                disabled={retrying}
-                onClick={onRetry}
-              >
-                <RefreshCw size={14} className={retrying ? 'spin' : undefined} />
-                {t('common.retry')}
-              </button>
             </div>
           ) : (
             <>
-              <PletonMark className="boot-emblem" />
-              <div className="boot-heading">
-                <div className="boot-logo">PLETON</div>
+              <div className="boot-status" aria-live="polite">
+                {t(`app.bootStages.${current}`)}
               </div>
-              <div className="progress boot-progress" role="progressbar" aria-label={t('app.loading')}>
-                <span className="progress-bar indeterminate" />
+              <div
+                className="progress boot-progress"
+                role="progressbar"
+                aria-label={t('app.bootProgress')}
+                aria-valuemin={0}
+                aria-valuemax={total}
+                aria-valuenow={done}
+              >
+                <div className="progress-bar" style={{ width: `${(done / total) * 100}%` }} />
               </div>
-              <div className="boot-sub">{t('app.loading')}</div>
             </>
           )}
         </div>
@@ -112,11 +147,9 @@ class PageErrorBoundary extends Component<
 
 export function App() {
   const ready = useApp((state) => state.ready)
-  const fatalError = useApp((state) => state.fatalError)
   const settings = useApp((state) => state.settings)
   const route = useApp((state) => state.route)
   const init = useApp((state) => state.init)
-  const [retrying, setRetrying] = useState(false)
   const booted = useRef(false)
   const scrollRef = useRef<HTMLElement | null>(null)
 
@@ -241,30 +274,13 @@ export function App() {
     scrollRef.current?.scrollTo({ top: 0, left: 0 })
   }, [routeKey])
 
-  const retry = async () => {
-    setRetrying(true)
-    try {
-      await init()
-    } finally {
-      setRetrying(false)
-    }
-  }
-
-  if (!ready || retrying) {
-    return <BootScreen error={null} retrying={retrying} onRetry={() => void retry()} />
-  }
-
-  if (fatalError) {
-    return <BootScreen error={fatalError} retrying={retrying} onRetry={() => void retry()} />
-  }
-
-  if (!settings) {
-    return <BootScreen error={null} retrying={retrying} onRetry={() => void retry()} />
+  if (!ready || !settings) {
+    return <BootScreen />
   }
 
   if (!settings.onboarded) {
     return (
-      <div className="app">
+      <div className="app app-ready">
         <AppBackground />
         <TitleBar />
         <OnboardingPage />
@@ -304,7 +320,7 @@ export function App() {
   }
 
   return (
-    <div className="app">
+    <div className="app app-ready">
       <TitleBar />
       <div className="app-body">
         <Sidebar />

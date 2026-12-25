@@ -4,6 +4,7 @@ import type {
   Bootstrap,
   BedrockPack,
   BedrockStatus,
+  BootCore,
   ContentHit,
   ContentKind,
   ContentProject,
@@ -81,6 +82,9 @@ function on<T>(channel: string, callback: (payload: T) => void): () => void {
 
 const api: PletonApi = {
   bootstrap: () => invoke<Bootstrap>(IPC.bootstrap),
+  boot: {
+    core: () => invoke<BootCore>(IPC.bootCore)
+  },
   window: {
     minimize: () => invoke<void>(IPC.windowMinimize),
     maximize: () => invoke<void>(IPC.windowMaximize),

@@ -29,6 +29,7 @@ function Breadcrumb() {
 export function TitleBar() {
   const t = useT()
   const game = useApp((state) => state.game)
+  const ready = useApp((state) => state.ready)
   const settings = useApp((state) => state.settings)
   const activeAccount = useApp((state) => state.activeAccount)
   const openModal = useApp((state) => state.openModal)
@@ -45,7 +46,7 @@ export function TitleBar() {
         <PletonMark className="brand-mark" />
         <span>PLETON</span>
       </div>
-      {settings?.onboarded ? <Breadcrumb /> : null}
+      {ready && settings?.onboarded ? <Breadcrumb /> : null}
       <div className="titlebar-center">
         {game.running ? (
           <span className="titlebar-status">
@@ -56,7 +57,7 @@ export function TitleBar() {
       </div>
       <GithubButton />
       <ThemeToggle className="titlebar-theme-toggle" size="md" />
-      {settings?.onboarded ? (
+      {ready && settings?.onboarded ? (
         <button type="button" className="titlebar-account" title={t('account.title')} onClick={() => openModal({ type: 'account' })}>
           {activeAccount ? <Avatar name={activeAccount.name} skinUrl={activeAccount.skinUrl} size={24} /> : null}
           <span>{activeAccount?.name ?? t('home.addAccount')}</span>

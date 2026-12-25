@@ -1,6 +1,7 @@
 import type {
   BedrockPack,
   BedrockStatus,
+  BootCore,
   Bootstrap,
   ContentHit,
   ContentKind,
@@ -57,6 +58,7 @@ import type {
 
 export const IPC = {
   bootstrap: 'pleton:app:bootstrap',
+  bootCore: 'pleton:app:boot-core',
   windowMinimize: 'pleton:window:minimize',
   windowMaximize: 'pleton:window:maximize',
   windowClose: 'pleton:window:close',
@@ -184,6 +186,9 @@ export interface FileDialogFilter {
 
 export interface PletonApi {
   bootstrap(): Promise<Bootstrap>
+  boot: {
+    core(): Promise<BootCore>
+  }
   window: {
     minimize(): Promise<void>
     maximize(): Promise<void>

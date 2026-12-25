@@ -161,12 +161,15 @@ El acento claro es más oscuro a propósito: el verde de marca sobre blanco no l
 
 ### Pantalla de arranque
 
-Lo que se ve mientras PLETON inicia (`BootScreen` en `App.tsx`):
+Lo que se ve mientras PLETON inicia (`BootScreen` y `components/BootScene.tsx`):
 
 - Fondo `--bg` y la barra de título arriba.
-- En el centro: el logo (`PletonMark`, 72 px), el nombre **PLETON**, una barra de progreso indeterminada y el texto "Iniciando PLETON…" / "Starting PLETON…" (`app.loading`).
-- Si el inicio falla: título del error, explicación, el mensaje técnico en un bloque mono y el botón "Reintentar" con spinner mientras reintenta.
-- Se mantiene simple a propósito: logo, nombre y progreso. El tema (`pleton.theme` en `localStorage`) se aplica antes del primer pintado con `public/theme-boot.js`, que es un archivo externo porque la CSP empaquetada no permite scripts en línea. El fondo de la ventana también sigue el tema (`#08080d` oscuro, `#f3f5f4` claro).
+- En el centro: un trozo pequeño de terreno de bloques (`BootScene`) con la misma paleta que el mundo de Inicio (`WORLD_PALETTE` en `lib/world.ts`), la marca (`PletonMark` de 28 px + **PLETON**), la etapa real en curso (`app.bootStages.*`) y una barra que avanza cuando termina cada etapa. No hay porcentajes ni barra indeterminada.
+- Etapas reales, en `store/app.ts`: ajustes y cuentas (`boot.core`), instancias (`profiles.list`), y en paralelo Java, Bedrock y proveedores. Cada etapa opcional tiene tiempo límite (8 s Java y Bedrock, 5 s proveedores).
+- Si una etapa opcional falla o se cuelga: la escena queda quieta, un mensaje breve dice qué falló y aparecen "Reintentar" (relleno de acento) y "Continuar sin conexión". Si falla una etapa necesaria (ajustes o instancias), solo se ofrece "Reintentar".
+- La pantalla se cierra apenas el arranque termina. Inicio entra con un fundido de 0,22 s (`app-ready`).
+- Movimiento: los bloques se colocan una vez, escalonados (55 ms entre bloques, 0,34 s cada uno). Con «Animaciones» apagado o movimiento reducido, la escena se muestra completa y el fundido no se ejecuta.
+- El tema (`pleton.theme` y `pleton.animations` en `localStorage`) se aplica antes del primer pintado con `public/theme-boot.js`, que es un archivo externo porque la CSP empaquetada no permite scripts en línea. El fondo de la ventana también sigue el tema (`#0d0e11` oscuro, `#f2f4f2` claro), igual que `--bg`.
 
 ## 7. Temas
 
@@ -179,7 +182,7 @@ Lo que se ve mientras PLETON inicia (`BootScreen` en `App.tsx`):
 
 - Se apaga con «Animaciones» en Ajustes (`<html data-animations="off">`) y con `prefers-reduced-motion: reduce`. Ambos casos ya tienen reglas globales en `global.css`; cualquier animación nueva debe respetarlas.
 - Duración y curva: 0,15 s para color/fondo, 0,22-0,28 s con `--ease-out` para deslizamientos y aperturas, 0,35-0,65 s solo en los gestos propios (onda de GitHub, botón de descarga).
-- Se permite: acercamiento leve al pasar el ratón, llenado real de progreso, pastillas que se deslizan al cambiar de pestaña, esqueletos mientras carga, el fondo animado.
+- Se permite: acercamiento leve al pasar el ratón, llenado real de progreso, pastillas que se deslizan al cambiar de pestaña, esqueletos mientras carga, el fondo animado y la colocación única de los bloques en la pantalla de arranque.
 - No se permite: animación de entrada en cada pantalla, tarjetas que se levantan con sombra, puntos que laten, órbitas, botones magnéticos, halos, brillos decorativos, desplazamientos al hacer scroll.
 - Texto que cambia de estado (HoldButton, DownloadButton): las palabras se apilan en la misma celda y hacen fundido con desenfoque corto; nunca saltan de ancho ni mueven a los vecinos.
 
@@ -215,7 +218,7 @@ Lo que se ve mientras PLETON inicia (`BootScreen` en `App.tsx`):
 | Botones especiales | `components/HoldButton.tsx`, `DownloadButton.tsx`, `GithubButton.tsx` |
 | Textos | `lib/i18n.ts` |
 | Pantallas | `pages/*.tsx` |
-| Arranque y estructura de la app | `src/renderer/src/App.tsx` |
+| Arranque y estructura de la app | `src/renderer/src/App.tsx`, `components/BootScene.tsx`, `store/app.ts` |
 | Tema antes del primer pintado | `src/renderer/public/theme-boot.js` |
 
 Los componentes de `components/ui/` (`dithering-bugs.tsx`, `theme-toggle.tsx`, `alert-version-update.tsx`, `button.tsx`) vienen de shadcn/21st.dev con licencia propia y adaptados a PLETON; anota la fuente y la licencia si los modificas.

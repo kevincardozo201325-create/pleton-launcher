@@ -7,7 +7,24 @@ const es = {
     openRepository: 'Abrir el repositorio en GitHub',
     loading: 'Iniciando PLETON…',
     bootErrorTitle: 'No se pudo iniciar PLETON',
-    bootErrorBody: 'Comprueba los permisos de la carpeta de datos y vuelve a intentarlo.'
+    bootErrorBody: 'Comprueba los permisos de la carpeta de datos y vuelve a intentarlo.',
+    bootProgress: 'Progreso del arranque',
+    bootOffline: 'Continuar sin conexión',
+    bootTimeout: 'La comprobación tardó demasiado.',
+    bootStages: {
+      settings: 'Leyendo ajustes…',
+      profiles: 'Leyendo instancias…',
+      java: 'Buscando Java…',
+      bedrock: 'Comprobando Bedrock…',
+      providers: 'Comprobando proveedores…'
+    },
+    bootFailed: {
+      settings: 'No se pudieron leer los ajustes.',
+      profiles: 'No se pudieron leer las instancias.',
+      java: 'No se pudo detectar Java.',
+      bedrock: 'No se pudo comprobar Bedrock.',
+      providers: 'No se pudo conectar con los proveedores.'
+    }
   },
   nav: {
     location: 'Ubicación',
@@ -1125,7 +1142,24 @@ const en: typeof es = {
     openRepository: 'Open the repository on GitHub',
     loading: 'Starting PLETON…',
     bootErrorTitle: 'PLETON could not start',
-    bootErrorBody: 'Check the data folder permissions and try again.'
+    bootErrorBody: 'Check the data folder permissions and try again.',
+    bootProgress: 'Startup progress',
+    bootOffline: 'Continue offline',
+    bootTimeout: 'The check took too long.',
+    bootStages: {
+      settings: 'Reading settings…',
+      profiles: 'Reading instances…',
+      java: 'Looking for Java…',
+      bedrock: 'Checking Bedrock…',
+      providers: 'Checking providers…'
+    },
+    bootFailed: {
+      settings: 'Settings could not be read.',
+      profiles: 'Instances could not be read.',
+      java: 'Java could not be detected.',
+      bedrock: 'Bedrock could not be checked.',
+      providers: 'Could not reach the content providers.'
+    }
   },
   nav: {
     location: 'Location',

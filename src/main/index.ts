@@ -3,6 +3,7 @@ import { app, BrowserWindow, dialog, ipcMain, session, shell } from 'electron'
 import { cp, readFile } from 'fs/promises'
 import { join, resolve, sep } from 'path'
 import type {
+  BootCore,
   Bootstrap,
   DirectoryChoice,
   Edition,
@@ -121,7 +122,7 @@ function createWindow(): void {
     minHeight: 700,
     show: false,
     frame: false,
-    backgroundColor: lightTheme ? '#f3f5f4' : '#08080d',
+    backgroundColor: lightTheme ? '#f2f4f2' : '#0d0e11',
     title: 'PLETON',
     webPreferences: {
       preload: resolvePreload(),
@@ -253,9 +254,30 @@ async function migrateDataRoot(newRootInput: string): Promise<void> {
   log.info('Data folder migrated', { root: newRoot })
 }
 
+function readBootCore(): BootCore {
+  const settings = settingsService.get()
+  return {
+    settings,
+    accounts: accountService.list(),
+    activeAccount: accountService.getActive(),
+    appVersion: app.getVersion(),
+    platform: process.platform,
+    dataRoot: settings.dataRoot,
+    microsoft: {
+      available: true,
+      encryptionAvailable: accountService.isEncryptionAvailable(),
+      clientId: MICROSOFT_CLIENT_ID,
+      pending: accountService.isLoginPending()
+    },
+    downloads: downloadManager.list(),
+    game: currentGameState(),
+    updateStatus: updateService.status()
+  }
+}
+
 function registerIpc(): void {
   handle(IPC.bootstrap, async (): Promise<Bootstrap> => {
-    const settings = settingsService.get()
+    const core = readBootCore()
     const [profiles, javaEnvironment, bedrock, curseforge] = await Promise.all([
       profileService.list(),
       getJavaEnvironment(),
@@ -263,27 +285,17 @@ function registerIpc(): void {
       getContentProviderStatus()
     ])
     return {
-      settings,
-      accounts: accountService.list(),
-      activeAccount: accountService.getActive(),
+      ...core,
       profiles,
-      appVersion: app.getVersion(),
-      platform: process.platform,
-      dataRoot: settings.dataRoot,
-      microsoft: {
-        available: true,
-        encryptionAvailable: accountService.isEncryptionAvailable(),
-        clientId: MICROSOFT_CLIENT_ID,
-        pending: accountService.isLoginPending()
-      },
       curseforge: { configured: curseforge.curseforge.configured },
       javaEnvironment,
-      bedrock,
-      downloads: downloadManager.list(),
-      game: currentGameState(),
-      updateStatus: updateService.status()
+      bedrock
     }
   })
+
+  // The boot screen reads each stage on its own so a slow check cannot hold
+  // settings, accounts or instances back.
+  handle(IPC.bootCore, async (): Promise<BootCore> => readBootCore())
 
   handle(IPC.windowMinimize, () => {
     mainWindow?.minimize()

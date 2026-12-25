@@ -552,6 +552,20 @@ export interface Bootstrap {
   updateStatus: UpdateStatus
 }
 
+/** Local data already loaded in the main process when the boot window opens. */
+export interface BootCore {
+  settings: Settings
+  accounts: ShellAccount[]
+  activeAccount: ShellAccount | null
+  appVersion: string
+  platform: string
+  dataRoot: string
+  microsoft: MicrosoftStatus
+  downloads: DownloadItem[]
+  game: GameState
+  updateStatus: UpdateStatus
+}
+
 export interface GameState {
   running: boolean
   edition: Edition | null

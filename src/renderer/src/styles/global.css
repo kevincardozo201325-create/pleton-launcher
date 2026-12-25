@@ -2082,43 +2082,91 @@ kbd {
   justify-content: center;
   overflow: hidden;
   padding: 32px;
-  /* Transparent layers keep the app's dotted canvas visible underneath. */
-  background:
-    var(--bg);
+  background: var(--bg);
 }
 
 .boot-stage {
   display: flex;
   flex-direction: column;
   align-items: center;
+  min-width: 0;
 }
 
-.boot-emblem {
-  width: 72px;
-  height: 72px;
+/* The block chunk uses the same palette as the home world scene (lib/world.ts). */
+.boot-scene {
+  width: 176px;
+  height: auto;
+  overflow: visible;
+}
+
+.boot-scene .boot-block {
+  transform: translateY(0);
+}
+
+.boot-scene[data-live='true'] .boot-block {
+  animation: boot-block-in 0.34s var(--ease-out) both;
+  animation-delay: calc(var(--boot-index, 0) * 55ms);
+}
+
+@keyframes boot-block-in {
+  from {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+[data-animations='off'] .boot-scene[data-live='true'] .boot-block {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boot-scene[data-live='true'] .boot-block {
+    animation: none;
+  }
 }
 
 .boot-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin-top: var(--space-4);
 }
 
+.boot-emblem {
+  width: 28px;
+  height: 28px;
+}
+
 .boot-logo {
-  font-size: var(--font-size-xl);
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
   font-weight: 700;
   line-height: 1;
   color: var(--text);
 }
 
-.boot-progress {
-  position: relative;
-  width: 288px;
-  margin-top: var(--space-6);
-}
-
-.boot-sub {
-  margin-top: var(--space-3);
+.boot-status {
+  min-height: 20px;
+  margin-top: var(--space-5);
   color: var(--muted);
   font-size: var(--font-size-sm);
+  line-height: 1.4;
+  text-align: center;
+}
+
+.boot-progress {
+  position: relative;
+  width: 220px;
+  max-width: 100%;
+  margin-top: var(--space-3);
+}
+
+.boot-progress .progress-bar {
+  transition: width 0.28s var(--ease-out);
 }
 
 .spinner {
@@ -2137,40 +2185,53 @@ kbd {
 }
 
 .boot-error {
-  width: min(680px, calc(100vw - 64px));
+  width: min(460px, calc(100vw - 64px));
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
   text-align: center;
-  padding: 34px 32px 30px;
-  border-radius: var(--radius-panel);
-  border: 1px solid var(--border-strong);
-  color: var(--muted);
-  font-size: var(--font-size-sm);
-  line-height: 1.6;
-  background:
-    var(--panel);
+}
+
+.boot-error-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .boot-error-title {
   font-family: var(--font-display);
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-md);
   font-weight: 600;
+  line-height: 1.35;
   color: var(--text);
 }
 
 .boot-error-body {
   color: var(--muted);
   font-size: var(--font-size-sm);
-  line-height: 1.55;
-  margin: 0;
+  line-height: 1.5;
+  margin: var(--space-1) 0 0;
 }
 
-.boot-error .notice {
-  text-align: left;
+.boot-error-detail {
   max-width: 100%;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
   overflow-wrap: anywhere;
+}
+
+.boot-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
 /* ---------- Update notification ---------- */
@@ -4054,6 +4115,27 @@ kbd {
   height: auto;
   flex: 1;
   min-height: 0;
+}
+
+/* Brief handoff from the boot screen to the launcher. */
+.app-ready {
+  animation: app-in 0.22s var(--ease-out);
+}
+
+@keyframes app-in {
+  from {
+    opacity: 0;
+  }
+}
+
+[data-animations='off'] .app-ready {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-ready {
+    animation: none;
+  }
 }
 
 /* ---------- Device authorization ---------- */
