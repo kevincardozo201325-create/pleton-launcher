@@ -108,8 +108,8 @@ PLETON is an unofficial Windows launcher for Minecraft Java and Bedrock built wi
 
 ## Apoyar el proyecto
 
-PLETON es gratis y sin anuncios. Si te sirve, puedes dejar una donación por PayPal:
+PLETON es gratis y sin anuncios. Si te sirve, puedes dejar una donación por Ko-fi:
 
-https://paypal.me/PletonLauncher
+https://ko-fi.com/pletonlauncher/goal?g=0
 
 Las personas que donan y dan permiso para figurar aparecen en la lista de "Quienes más donaron" dentro del launcher.

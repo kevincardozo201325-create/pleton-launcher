@@ -1,8 +1,8 @@
 # Lista de apoyo
 
-El botón **Apoyar** de PLETON abre un panel con el enlace de PayPal y la lista de personas que más donaron. La app lee esa lista desde `docs/supporters.json` en la rama `main` de GitHub. No hace falta publicar una versión nueva para actualizarla.
+El botón **Apoyar** de PLETON abre un panel con el enlace de Ko-fi y la lista de personas que más donaron. La app lee esa lista desde `docs/supporters.json` en la rama `main` de GitHub. No hace falta publicar una versión nueva para actualizarla.
 
-PayPal.Me no entrega la lista de donantes de forma pública. Por eso la lista se edita a mano cuando llega una donación.
+Ko-fi no entrega la lista de donantes de forma pública. Por eso la lista se edita a mano cuando llega una donación.
 
 ## Formato
 

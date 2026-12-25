@@ -7,8 +7,8 @@ export const GITHUB_OWNER = 'kevincardozo201325-create'
 export const GITHUB_REPO = 'pleton-launcher'
 export const GITHUB_REPOSITORY_URL = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}`
 export const GITHUB_RELEASES_URL = `${GITHUB_REPOSITORY_URL}/releases`
-/** PayPal.Me link for the Support button. */
-export const SUPPORT_URL = 'https://paypal.me/PletonLauncher'
+/** Ko-fi page for the Support button. */
+export const SUPPORT_URL = 'https://ko-fi.com/pletonlauncher/goal?g=0'
 export const MODRINTH_API = 'https://api.modrinth.com/v2'
 export const CURSEFORGE_API = 'https://api.curseforge.com/v1'
 export const CURSEFORGE_KEY_URL = 'https://console.curseforge.com/'
