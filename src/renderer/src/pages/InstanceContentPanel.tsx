@@ -13,6 +13,7 @@ import {
   RefreshCw,
   Search,
   Store,
+  X,
   Upload
 } from 'lucide-react'
 import type {
@@ -20,6 +21,7 @@ import type {
   ContentKind,
   Edition,
   InstalledMod,
+  ScreenshotEntry,
   ModsOverview,
   InstanceContentOverview,
   WorldEntry
@@ -104,6 +106,7 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
   const [worldsLoading, setWorldsLoading] = useState(false)
   const [screenshots, setScreenshots] = useState<Array<{ name: string; path: string; modifiedAt: number; size: number; dataUrl: string }>>([])
   const [screenshotsLoading, setScreenshotsLoading] = useState(false)
+  const [preview, setPreview] = useState<ScreenshotEntry | null>(null)
   const [importingWorld, setImportingWorld] = useState(false)
   const [packs, setPacks] = useState<BedrockPack[]>([])
   const [packsLoading, setPacksLoading] = useState(false)
@@ -257,6 +260,15 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
       cancelled = true
     }
   }, [selected, tab, reloadKey])
+
+  useEffect(() => {
+    if (!preview) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPreview(null)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [preview])
 
   const tabs = useMemo<TabDef[]>(() => {
     if (!selected) return [{ id: 'screenshots', label: t('library.screenshotsTab') }]
@@ -897,17 +909,15 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
             <div className="content-grid">
               {screenshots.map((shot) => (
                 <article key={shot.path} className="content-card">
-                  <img
-                    src={shot.dataUrl}
-                    alt={shot.name}
-                    loading="lazy"
-                    style={{ width: '100%', height: 150, objectFit: 'cover', borderRadius: 'var(--radius-small)' }}
-                  />
+                  <button type="button" className="screenshot-thumb" onClick={() => setPreview(shot)} aria-label={shot.name}>
+                    <img
+                      src={shot.dataUrl}
+                      alt={shot.name}
+                      loading="lazy"
+                    />
+                  </button>
                   <div className="content-title" title={shot.name}>{shot.name}</div>
                   <div className="content-meta">
-                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => void window.pleton.shell.openPath(shot.path)}>
-                      {t('library.openScreenshot')}
-                    </button>
                     <button type="button" className="btn btn-ghost btn-sm" onClick={() => void window.pleton.shell.showItem(shot.path)}>
                       {t('library.showScreenshot')}
                     </button>
@@ -916,6 +926,15 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
               ))}
             </div>
           )}
+        </div>
+      ) : null}
+
+      {preview ? (
+        <div className="screenshot-lightbox" onClick={() => setPreview(null)} role="dialog" aria-modal="true" aria-label={preview.name}>
+          <button type="button" className="screenshot-lightbox-close" aria-label={t('common.close')} onClick={() => setPreview(null)}>
+            <X size={18} />
+          </button>
+          <img src={preview.dataUrl} alt={preview.name} onClick={(event) => event.stopPropagation()} />
         </div>
       ) : null}
     </div>

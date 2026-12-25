@@ -4342,3 +4342,10 @@ kbd {
 .support-note { margin: 0; color: var(--faint); font-size: var(--font-size-xs); line-height: 1.5; }
 .support-error { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .support-foot { margin-top: var(--space-1); }
+
+/* ---------- Screenshots lightbox ---------- */
+.screenshot-thumb { padding: 0; border: 0; background: var(--field); border-radius: var(--radius-small); overflow: hidden; cursor: zoom-in; }
+.screenshot-thumb img { width: 100%; height: 150px; object-fit: cover; display: block; }
+.screenshot-lightbox { position: fixed; inset: 0; z-index: 1000; background: rgba(0, 0, 0, 0.88); display: flex; align-items: center; justify-content: center; padding: var(--space-4); }
+.screenshot-lightbox img { max-width: 92vw; max-height: 92vh; object-fit: contain; border-radius: var(--radius-small); box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5); }
+.screenshot-lightbox-close { position: absolute; top: var(--space-4); right: var(--space-4); }
