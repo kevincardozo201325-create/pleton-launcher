@@ -23,4 +23,4 @@ version. Do not ask the user to reinstall manually.
 
 ## Interface changes
 
-Read `docs/IA-SLOP.md` before changing the interface, and run its checklist before you finish.
+Read `docs/IA-SLOP.md` and `DESIGN.md` before changing the interface, and run the checklist in `DESIGN.md` before you finish.
