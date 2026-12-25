@@ -2092,39 +2092,46 @@ kbd {
   min-width: 0;
 }
 
-/* The block chunk uses the same palette as the home world scene (lib/world.ts). */
+/* The boot picture is the home world view (lib/world.ts), shown wider. */
 .boot-scene {
-  width: 176px;
-  height: auto;
-  overflow: visible;
+  width: clamp(240px, 32vw, 360px);
+  aspect-ratio: 1280 / 470;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+  background: var(--panel-2);
 }
 
-.boot-scene .boot-block {
-  transform: translateY(0);
+.boot-scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
 }
 
-.boot-scene[data-live='true'] .boot-block {
-  animation: boot-block-in 0.34s var(--ease-out) both;
-  animation-delay: calc(var(--boot-index, 0) * 55ms);
+.boot-scene[data-ready='true'] canvas {
+  opacity: 1;
 }
 
-@keyframes boot-block-in {
+.boot-scene[data-live='true'][data-ready='true'] canvas {
+  animation: boot-picture-in 0.45s var(--ease-out) both;
+}
+
+@keyframes boot-picture-in {
   from {
     opacity: 0;
-    transform: translateY(-16px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
-[data-animations='off'] .boot-scene[data-live='true'] .boot-block {
+[data-animations='off'] .boot-scene[data-live='true'][data-ready='true'] canvas {
   animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .boot-scene[data-live='true'] .boot-block {
+  .boot-scene[data-live='true'][data-ready='true'] canvas {
     animation: none;
   }
 }
