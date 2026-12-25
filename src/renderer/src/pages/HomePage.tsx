@@ -37,11 +37,6 @@ export function HomePage() {
   const [featured, setFeatured] = useState<ContentHit[]>([])
   const [featuredLoading, setFeaturedLoading] = useState(false)
   const [worldTime, setWorldTime] = useState(() => worldTimeForHour(new Date().getHours()))
-  const [maximized, setMaximized] = useState(false)
-  useEffect(() => {
-    void window.pleton.window.isMaximized().then(setMaximized)
-    return window.pleton.events.onWindowMaximized(setMaximized)
-  }, [])
 
   useEffect(() => {
     const update = () => setWorldTime(worldTimeForHour(new Date().getHours()))
@@ -151,7 +146,7 @@ export function HomePage() {
   return (
     <div className="page home-page">
       {selected ? (
-        <section className={`home-hero${maximized ? ' home-hero--maximized' : ''}`} aria-labelledby="home-instance-title" data-maximized={maximized}>
+        <section className="home-hero" aria-labelledby="home-instance-title">
           <InstanceWorld id={selected.id} view="wide" time={worldTime} />
           <button type="button" className="home-play" disabled={launching || game.running || (selected.edition === 'bedrock' && !bedrock?.installed)} onClick={() => void launch()}>
             {launching ? <span className="spinner" /> : <Play size={26} fill="currentColor" />}
