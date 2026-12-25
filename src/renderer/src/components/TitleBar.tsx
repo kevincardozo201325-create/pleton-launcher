@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ChevronRight, Minus, Square, X } from 'lucide-react'
+import { ChevronRight, Copy, Minus, Square, X } from 'lucide-react'
 import { useApp } from '../store/app'
 import { useT } from '../lib/useT'
 import { Avatar } from './Avatar'
@@ -78,7 +78,9 @@ export function TitleBar() {
           aria-label={maximized ? 'Restore' : 'Maximize'}
           onClick={() => void window.pleton.window.maximize()}
         >
-          <Square size={13} />
+          {maximized
+            ? <Copy size={14} aria-hidden="true" style={{ transform: 'scaleX(-1)' }} />
+            : <Square size={13} aria-hidden="true" />}
         </button>
         <button
           type="button"
