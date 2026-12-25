@@ -1164,27 +1164,58 @@ kbd {
 /* ---------- Content cards ---------- */
 .content-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(252px, 1fr));
-  gap: var(--space-4);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-5);
 }
 
 .content-card {
-  position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-panel);
-  background: var(--surface-3);
-  padding: var(--space-4);
-  min-height: 182px;
-  cursor: pointer;
-  transition: border-color 0.18s;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 .content-card:hover {
   transform: none;
-  border-color: var(--border-strong);
+}
+
+.screenshot-thumb {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  padding: 0;
+  border-radius: var(--radius-small);
+  background: var(--surface-2);
+  box-shadow: 0 0 0 1px var(--border);
+  overflow: hidden;
+  cursor: zoom-in;
+}
+
+.screenshot-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  transition: transform 0.22s var(--ease-out);
+}
+
+.content-card:hover .screenshot-thumb img {
+  transform: scale(1.05);
+}
+
+.screenshot-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.42), transparent 60%);
+  opacity: 0;
+  transition: opacity 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: none;
+}
+
+.screenshot-thumb:hover .screenshot-overlay,
+.screenshot-thumb:focus-visible .screenshot-overlay {
+  opacity: 1;
 }
 
 .content-card-top {
@@ -4349,3 +4380,6 @@ kbd {
 .screenshot-lightbox { position: fixed; inset: 0; z-index: 1000; background: rgba(0, 0, 0, 0.88); display: flex; align-items: center; justify-content: center; padding: var(--space-4); }
 .screenshot-lightbox img { max-width: 80vw; max-height: 80vh; object-fit: contain; border-radius: var(--radius-small); box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5); }
 .screenshot-lightbox-close { position: absolute; top: var(--space-4); right: var(--space-4); }
+
+@media (max-width: 1023px) { .content-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 767px) { .content-grid { grid-template-columns: 1fr; } }

@@ -916,6 +916,7 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
                       alt={shot.name}
                       loading="lazy"
                     />
+                    <span className="screenshot-overlay" aria-hidden="true" />
                   </button>
                   <div className="content-title" title={shot.name}>{shot.name}</div>
                   <div className="content-meta">
