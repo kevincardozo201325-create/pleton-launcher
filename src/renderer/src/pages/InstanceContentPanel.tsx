@@ -32,6 +32,7 @@ import { friendlyError } from '../lib/errors'
 import { formatDate, timeAgo } from '../lib/format'
 import { EmptyState } from '../components/EmptyState'
 import { ListSkeleton } from '../components/ContentSkeleton'
+import { createPortal } from 'react-dom'
 import { SlidingTabs } from '../components/SlidingTabs'
 import { DownloadButton } from '../components/DownloadButton'
 import { HoldButton } from '../components/HoldButton'
@@ -929,14 +930,17 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
         </div>
       ) : null}
 
-      {preview ? (
-        <div className="screenshot-lightbox" onClick={() => setPreview(null)} role="dialog" aria-modal="true" aria-label={preview.name}>
-          <button type="button" className="screenshot-lightbox-close" aria-label={t('common.close')} onClick={() => setPreview(null)}>
-            <X size={18} />
-          </button>
-          <img src={preview.dataUrl} alt={preview.name} onClick={(event) => event.stopPropagation()} />
-        </div>
-      ) : null}
+      {preview
+        ? createPortal(
+            <div className="screenshot-lightbox" onClick={() => setPreview(null)} role="dialog" aria-modal="true" aria-label={preview.name}>
+              <button type="button" className="screenshot-lightbox-close" aria-label={t('common.close')} onClick={() => setPreview(null)}>
+                <X size={18} />
+              </button>
+              <img src={preview.dataUrl} alt={preview.name} onClick={(event) => event.stopPropagation()} />
+            </div>,
+            document.body
+          )
+        : null}
     </div>
   )
 }
