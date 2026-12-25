@@ -45,6 +45,7 @@ import type {
   ProfileUpdateInput,
   ProviderId,
   ResetOptions,
+  ScreenshotEntry,
   SearchSuggestions,
   Settings,
   SettingsPatch,
@@ -156,7 +157,8 @@ const api: PletonApi = {
       invoke<ExternalLauncher['instances']>(IPC.profilesExternalInstances, launcher),
     content: (id: string) => invoke<InstanceContentOverview>(IPC.profilesContent, id),
     removeContent: (id: string, relativePath: string) =>
-      invoke<InstanceContentOverview>(IPC.profilesContentRemove, id, relativePath)
+      invoke<InstanceContentOverview>(IPC.profilesContentRemove, id, relativePath),
+    screenshots: (id: string) => invoke<ScreenshotEntry[]>(IPC.profilesScreenshots, id)
   },
   versions: {
     java: (force?: boolean) => invoke<JavaListResult>(IPC.versionsJava, force),

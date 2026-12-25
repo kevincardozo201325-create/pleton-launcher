@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   AlertTriangle,
   Boxes,
+  Camera,
   Download,
   Eye,
   EyeOff,
@@ -11,7 +12,6 @@ import {
   Package,
   RefreshCw,
   Search,
-  Star,
   Store,
   Upload
 } from 'lucide-react'
@@ -19,7 +19,6 @@ import type {
   BedrockPack,
   ContentKind,
   Edition,
-  FavoriteEntry,
   InstalledMod,
   ModsOverview,
   InstanceContentOverview,
@@ -36,7 +35,7 @@ import { DownloadButton } from '../components/DownloadButton'
 import { HoldButton } from '../components/HoldButton'
 import { kindLabel } from '../lib/content'
 
-type LibraryTab = 'mods' | 'datapacks' | 'resourcepacks' | 'shaders' | 'worlds' | 'packs' | 'favorites'
+type LibraryTab = 'mods' | 'datapacks' | 'resourcepacks' | 'shaders' | 'worlds' | 'packs' | 'screenshots'
 
 interface TabDef {
   id: LibraryTab
@@ -90,8 +89,6 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
   const t = useT()
   const locale = useLocale()
   const profiles = useApp((state) => state.profiles)
-  const favorites = useApp((state) => state.favorites)
-  const refreshFavorites = useApp((state) => state.refreshFavorites)
   const bedrock = useApp((state) => state.bedrock)
   const refreshBedrock = useApp((state) => state.refreshBedrock)
   const navigate = useApp((state) => state.navigate)
@@ -105,6 +102,8 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
   const [modQuery, setModQuery] = useState('')
   const [worlds, setWorlds] = useState<WorldEntry[]>([])
   const [worldsLoading, setWorldsLoading] = useState(false)
+  const [screenshots, setScreenshots] = useState<Array<{ name: string; path: string; modifiedAt: number; size: number; dataUrl: string }>>([])
+  const [screenshotsLoading, setScreenshotsLoading] = useState(false)
   const [importingWorld, setImportingWorld] = useState(false)
   const [packs, setPacks] = useState<BedrockPack[]>([])
   const [packsLoading, setPacksLoading] = useState(false)
@@ -149,13 +148,13 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
 
   useEffect(() => {
     if (!selected) {
-      setTab('favorites')
+      setTab('screenshots')
       return
     }
     const available =
       selected.edition === 'java'
-        ? (['mods', 'datapacks', 'resourcepacks', 'shaders', 'worlds', 'favorites'] as LibraryTab[])
-        : (['packs', 'worlds', 'favorites'] as LibraryTab[])
+        ? (['mods', 'datapacks', 'resourcepacks', 'shaders', 'worlds', 'screenshots'] as LibraryTab[])
+        : (['packs', 'worlds', 'screenshots'] as LibraryTab[])
     if (!available.includes(tab)) setTab(available[0])
   }, [selected, tab])
 
@@ -240,17 +239,32 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
   }, [selected, tab, reloadKey, bedrock?.checkedAt])
 
   useEffect(() => {
-    if (tab !== 'favorites') return
-    void refreshFavorites()
-  }, [tab, refreshFavorites])
+    if (!selected || tab !== 'screenshots') return
+    let cancelled = false
+    setScreenshotsLoading(true)
+    window.pleton.profiles
+      .screenshots(selected.id)
+      .then((result) => {
+        if (!cancelled) setScreenshots(result)
+      })
+      .catch(() => {
+        if (!cancelled) setScreenshots([])
+      })
+      .finally(() => {
+        if (!cancelled) setScreenshotsLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [selected, tab, reloadKey])
 
   const tabs = useMemo<TabDef[]>(() => {
-    if (!selected) return [{ id: 'favorites', label: t('library.favoritesTab') }]
+    if (!selected) return [{ id: 'screenshots', label: t('library.screenshotsTab') }]
     if (selected.edition === 'bedrock') {
       return [
         { id: 'packs', label: t('library.packsTab') },
         { id: 'worlds', label: t('library.worldsTab') },
-        { id: 'favorites', label: t('library.favoritesTab') }
+        { id: 'screenshots', label: t('library.screenshotsTab') }
       ]
     }
     return [
@@ -259,22 +273,16 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
       { id: 'resourcepacks', label: t('library.resourcepacksTab') },
       { id: 'shaders', label: t('library.shadersTab') },
       { id: 'worlds', label: t('library.worldsTab') },
-      { id: 'favorites', label: t('library.favoritesTab') }
+      { id: 'screenshots', label: t('library.screenshotsTab') }
     ]
   }, [selected, t])
 
-  const visibleFavorites = useMemo(
-    () =>
-      selected
-        ? favorites.filter((favorite) => favorite.edition === selected.edition)
-        : favorites,
-    [favorites, selected]
-  )
+  const visibleScreenshots = screenshots
 
   const refresh = () => {
     setReloadKey((key) => key + 1)
     if (selected?.edition === 'bedrock') void refreshBedrock(true)
-    if (tab === 'favorites') void refreshFavorites()
+    if (tab === 'screenshots') setReloadKey((key) => key + 1)
   }
 
   const openProfileFolder = async () => {
@@ -417,25 +425,6 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
     }
   }
 
-  const removeFavorite = async (favorite: FavoriteEntry) => {
-    try {
-      await window.pleton.content.toggleFavorite(favorite, false)
-      await refreshFavorites()
-      pushToast({ kind: 'success', title: t('library.favoriteRemoved'), message: favorite.title })
-    } catch (error) {
-      pushToast({ kind: 'error', title: friendlyError(error, t) })
-    }
-  }
-
-  const openFavorite = (favorite: FavoriteEntry) => {
-    navigate({
-      page: 'project',
-      project: { provider: favorite.provider, id: favorite.id, edition: favorite.edition },
-      origin: 'instance',
-      instanceId: selected?.id
-    })
-  }
-
   const bedrockContentWarning =
     selected?.edition === 'bedrock' && (!bedrock?.installed || !bedrock.contentReady)
 
@@ -456,7 +445,7 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
               {['datapacks', 'resourcepacks', 'shaders'].includes(entry.id) ? <Boxes size={14} /> : null}
               {entry.id === 'worlds' ? <Globe2 size={14} /> : null}
               {entry.id === 'packs' ? <Boxes size={14} /> : null}
-              {entry.id === 'favorites' ? <Star size={14} /> : null}
+              {entry.id === 'screenshots' ? <Camera size={14} /> : null}
               {entry.label}
               {entry.id === 'mods' && overview ? (
                 <span className="tab-count">{overview.mods.length}</span>
@@ -470,8 +459,8 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
               {entry.id === 'packs' && packs.length > 0 ? (
                 <span className="tab-count">{packs.length}</span>
               ) : null}
-              {entry.id === 'favorites' && visibleFavorites.length > 0 ? (
-                <span className="tab-count">{visibleFavorites.length}</span>
+              {entry.id === 'screenshots' && screenshots.length > 0 ? (
+                <span className="tab-count">{screenshots.length}</span>
               ) : null}
             </button>
           ))}
@@ -883,81 +872,46 @@ export function InstanceContentPanel({ profileId, initialTab }: InstanceContentP
         </div>
       ) : null}
 
-      {tab === 'favorites' ? (
+      {tab === 'screenshots' ? (
         <div className="stack">
           <div className="row wrap">
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => void refreshFavorites()}>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setReloadKey((key) => key + 1)}>
               <RefreshCw size={13} />
               {t('library.refresh')}
             </button>
-            <span className="hint right">
-              {selected ? editionLabel(t, selected.edition) : t('library.allEditions')}
-            </span>
+            {selected ? (
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => void window.pleton.profiles.openFolder(selected.id, 'screenshots')}>
+                <FolderOpen size={13} />
+                {t('library.openScreenshotsFolder')}
+              </button>
+            ) : null}
           </div>
-          {visibleFavorites.length === 0 ? (
+          {screenshotsLoading && screenshots.length === 0 ? (
+            <ListSkeleton label={t('library.loadingContent')} />
+          ) : screenshots.length === 0 ? (
             <EmptyState
-              title={t('library.favoritesEmpty')}
-              body={t('library.favoritesEmptyBody')}
-              action={
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => navigate({ page: 'discover' })}
-                >
-                  {t('nav.discover')}
-                </button>
-              }
+              title={t('library.screenshotsEmpty')}
+              body={t('library.screenshotsEmptyBody')}
             />
           ) : (
             <div className="content-grid">
-              {visibleFavorites.map((favorite) => (
-                <article
-                  key={`${favorite.provider}-${favorite.id}`}
-                  className="content-card"
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => openFavorite(favorite)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault()
-                      openFavorite(favorite)
-                    }
-                  }}
-                >
-                  <div className="content-card-top">
-                    {favorite.iconUrl ? (
-                      <img className="content-icon" src={favorite.iconUrl} alt="" loading="lazy" />
-                    ) : (
-                      <div className="content-icon fallback">
-                        {favorite.title.slice(0, 1).toUpperCase()}
-                      </div>
-                    )}
-                    <div style={{ minWidth: 0 }}>
-                      <div className="content-title">{favorite.title}</div>
-                      <div className="content-author">
-                        {favorite.provider === 'modrinth' ? 'Modrinth' : 'CurseForge'}
-                      </div>
-                    </div>
-                  </div>
-                  <p className="content-desc">{favorite.description || '—'}</p>
+              {screenshots.map((shot) => (
+                <article key={shot.path} className="content-card">
+                  <img
+                    src={shot.dataUrl}
+                    alt={shot.name}
+                    loading="lazy"
+                    style={{ width: '100%', height: 150, objectFit: 'cover', borderRadius: 'var(--radius-small)' }}
+                  />
+                  <div className="content-title" title={shot.name}>{shot.name}</div>
                   <div className="content-meta">
-                    <span className="tag">
-                      {kindLabel(t, favorite.kind as ContentKind)}
-                    </span>
-                    <span className="badge">{editionLabel(t, favorite.edition)}</span>
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => void window.pleton.shell.openPath(shot.path)}>
+                      {t('library.openScreenshot')}
+                    </button>
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => void window.pleton.shell.showItem(shot.path)}>
+                      {t('library.showScreenshot')}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    className="favorite-btn active"
-                    title={t('library.removeFavorite')}
-                    aria-label={t('library.removeFavorite')}
-                    onClick={(event) => {
-                      event.stopPropagation()
-                      void removeFavorite(favorite)
-                    }}
-                  >
-                    <Star size={14} fill="currentColor" />
-                  </button>
                 </article>
               ))}
             </div>

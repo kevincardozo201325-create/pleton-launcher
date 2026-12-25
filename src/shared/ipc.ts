@@ -42,6 +42,7 @@ import type {
   ProfileUpdateInput,
   ProviderId,
   ResetOptions,
+  ScreenshotEntry,
   SearchSuggestions,
   Settings,
   SettingsPatch,
@@ -111,6 +112,7 @@ export const IPC = {
   profilesExternalInstances: 'pleton:profiles:external-instances',
   profilesContent: 'pleton:profiles:content',
   profilesContentRemove: 'pleton:profiles:content-remove',
+  profilesScreenshots: 'pleton:profiles:screenshots',
   profilesReadLog: 'pleton:profiles:read-log',
 
   versionsJava: 'pleton:versions:java',
@@ -255,6 +257,7 @@ export interface PletonApi {
     externalInstances(launcher: ExternalLauncherId): Promise<ExternalLauncher['instances']>
     content(id: string): Promise<InstanceContentOverview>
     removeContent(id: string, relativePath: string): Promise<InstanceContentOverview>
+    screenshots(id: string): Promise<ScreenshotEntry[]>
   }
   versions: {
     java(force?: boolean): Promise<JavaListResult>

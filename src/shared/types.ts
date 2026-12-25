@@ -653,6 +653,14 @@ export interface WorldEntry {
   lastModified: number
 }
 
+export interface ScreenshotEntry {
+  name: string
+  path: string
+  modifiedAt: number
+  size: number
+  dataUrl: string
+}
+
 export interface ContentProviderStatus {
   modrinth: { available: true }
   curseforge: { configured: boolean; valid: boolean | null; message?: string }

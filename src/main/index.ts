@@ -1,7 +1,8 @@
 /* PLETON main process: application lifecycle, window, IPC bridge and game coordination. */
 import { app, BrowserWindow, dialog, ipcMain, session, shell } from 'electron'
-import { cp, readFile } from 'fs/promises'
-import { join, resolve, sep } from 'path'
+import { cp, readFile, readdir, stat } from 'fs/promises'
+import { extname, join, resolve, sep } from 'path'
+import { ensureDir } from './util/fs'
 import type {
   BootCore,
   Bootstrap,
@@ -16,6 +17,7 @@ import type {
   ProfileUpdateInput,
   ProviderId,
   SettingsPatch,
+  ScreenshotEntry,
   SkinCatalogQuery,
   SkinUploadInput
 } from '../shared/types'
@@ -415,6 +417,34 @@ function registerIpc(): void {
   handle(IPC.profilesContentRemove, (id: string, relativePath: string) =>
     profileService.removeContent(id, relativePath)
   )
+  handle(IPC.profilesScreenshots, async (id: string) => {
+    const dir = join(await profileService.gameDir(id), 'screenshots')
+    await ensureDir(dir)
+    const entries = await readdir(dir, { withFileTypes: true })
+    const imageExt = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif'])
+    const mime: Record<string, string> = {
+      '.png': 'image/png',
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.webp': 'image/webp',
+      '.gif': 'image/gif'
+    }
+    const files = entries.filter((entry) => entry.isFile() && imageExt.has(extname(entry.name).toLowerCase()))
+    const result: ScreenshotEntry[] = []
+    for (const file of files) {
+      const path = join(dir, file.name)
+      const info = await stat(path)
+      const data = await readFile(path)
+      result.push({
+        name: file.name,
+        path,
+        modifiedAt: info.mtimeMs,
+        size: info.size,
+        dataUrl: `data:${mime[extname(file.name).toLowerCase()]};base64,${data.toString('base64')}`
+      })
+    }
+    return result.sort((a, b) => b.modifiedAt - a.modifiedAt).slice(0, 60)
+  })
   handle(IPC.profilesStatus, (id: string) => profileService.status(id))
   handle(IPC.profilesPrepare, async (id: string) => {
     const profile = await profileService.get(id)
@@ -448,7 +478,7 @@ function registerIpc(): void {
   handle(IPC.profilesOpenFolder, async (id: string, subfolder?: string) => {
     let dir = await profileService.gameDir(id)
     if (subfolder) {
-      const allowed = new Set(['mods', 'config', 'defaultconfigs', 'saves', 'datapacks', 'resourcepacks', 'shaderpacks', 'logs'])
+      const allowed = new Set(['mods', 'config', 'defaultconfigs', 'saves', 'datapacks', 'resourcepacks', 'shaderpacks', 'logs', 'screenshots'])
       if (!allowed.has(subfolder)) throw new AppError('INVALID_PROFILE_FOLDER', 'Carpeta de instancia no válida.')
       dir = join(dir, subfolder)
     }
