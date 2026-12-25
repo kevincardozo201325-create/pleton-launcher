@@ -1,11 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { Profile } from '@shared/types'
-import { loadWorld, readyWorld, type WorldView } from '../lib/world'
+import { loadWorld, readyWorld, type WorldTime, type WorldView } from '../lib/world'
 
 /** A block world rendered from the instance id. It fades in when the picture is ready. */
-export function InstanceWorld({ id, view, className }: { id: string; view: WorldView; className?: string }) {
+export function InstanceWorld({ id, view, time, className }: { id: string; view: WorldView; time?: WorldTime; className?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null)
-  const [ready, setReady] = useState(() => Boolean(readyWorld(id, view)))
+  const [ready, setReady] = useState(() => Boolean(readyWorld(id, view, time)))
 
   useLayoutEffect(() => {
     let current = true
@@ -17,14 +17,14 @@ export function InstanceWorld({ id, view, className }: { id: string; view: World
       target.getContext('2d')?.drawImage(picture, 0, 0)
       setReady(true)
     }
-    const cached = readyWorld(id, view)
+    const cached = readyWorld(id, view, time)
     if (cached) show(cached)
     else {
       setReady(false)
-      void loadWorld(id, view).then(show, () => undefined)
+      void loadWorld(id, view, time).then(show, () => undefined)
     }
     return () => { current = false }
-  }, [id, view])
+  }, [id, view, time])
 
   return <canvas ref={canvas} className={`instance-world ${className ?? ''}`} data-ready={ready || undefined} aria-hidden="true" />
 }

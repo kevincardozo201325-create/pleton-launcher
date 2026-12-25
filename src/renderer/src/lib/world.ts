@@ -102,6 +102,44 @@ const BIOMES: Biome[] = [
   }
 ]
 
+export type WorldTime = 'morning' | 'afternoon' | 'dusk' | 'night'
+
+/** Sky and light for each part of the day. */
+const TIMES: Record<WorldTime, { zenith: Rgb; horizon: Rgb; sun: Rgb; ambient: Rgb; stars: number; exposure: number }> = {
+  morning: { zenith: [64, 136, 222], horizon: [204, 228, 246], sun: [1.3, 1.16, 0.94], ambient: [0.46, 0.54, 0.68], stars: 0, exposure: 0.68 },
+  afternoon: { zenith: [48, 108, 206], horizon: [255, 214, 168], sun: [1.44, 1.08, 0.76], ambient: [0.5, 0.46, 0.58], stars: 0, exposure: 0.72 },
+  dusk: { zenith: [44, 46, 112], horizon: [255, 138, 92], sun: [1.36, 0.74, 0.48], ambient: [0.42, 0.36, 0.52], stars: 0.4, exposure: 0.78 },
+  night: { zenith: [7, 11, 34], horizon: [32, 46, 92], sun: [0.46, 0.56, 0.94], ambient: [0.24, 0.3, 0.48], stars: 0.9, exposure: 1.05 }
+}
+
+/** Morning 6-12, afternoon 12-18, dusk 18-21, night 21-6. */
+export function worldTimeForHour(hour: number): WorldTime {
+  if (hour >= 6 && hour < 12) return 'morning'
+  if (hour >= 12 && hour < 18) return 'afternoon'
+  if (hour >= 18 && hour < 21) return 'dusk'
+  return 'night'
+}
+
+function withTime(biome: Biome, time?: WorldTime): Biome {
+  if (!time) return biome
+  const preset = TIMES[time]
+  // The End and the crimson forest keep their own sky; only light shifts.
+  if (biome.clouds === 0) {
+    const factor = time === 'night' ? 0.72 : time === 'dusk' ? 0.88 : time === 'afternoon' ? 1.04 : 1
+    return { ...biome, exposure: biome.exposure * factor }
+  }
+  return {
+    ...biome,
+    zenith: preset.zenith,
+    horizon: preset.horizon,
+    sun: preset.sun,
+    ambient: preset.ambient,
+    stars: preset.stars,
+    exposure: preset.exposure,
+    clouds: Math.max(biome.clouds, 0.35)
+  }
+}
+
 function hashSeed(seed: string): number {
   let hash = 2166136261
   for (let index = 0; index < seed.length; index += 1) hash = Math.imul(hash ^ seed.charCodeAt(index), 16777619)
@@ -217,9 +255,9 @@ const isOpen = (block: number) => block === AIR || isSprite(block)
 const blocksLight = (block: number) => !isOpen(block) && block !== WATER && block !== LEAVES
 const glows = (block: number) => block === LAVA || block === GLOW || block === WINDOW || block === TORCH
 
-function buildWorld(id: string): World {
+function buildWorld(id: string, time?: WorldTime): World {
   const seed = hashSeed(id)
-  const biome = BIOMES[seed % BIOMES.length]
+  const biome = withTime(BIOMES[seed % BIOMES.length], time)
   const blocks = new Uint8Array(SIZE_X * SIZE_Y * SIZE_Z)
   const heights = new Uint8Array(SIZE_X * SIZE_Z)
   const set = (x: number, y: number, z: number, block: number, replace = true) => {
@@ -499,8 +537,8 @@ function trace(world: World, ox: number, oy: number, oz: number, dx: number, dy:
 
 const linear = (color: Rgb): Rgb => [Math.pow(color[0] / 255, 2.2), Math.pow(color[1] / 255, 2.2), Math.pow(color[2] / 255, 2.2)]
 
-function* render(id: string, width: number, height: number, view: number, target: ImageData): Generator<void> {
-  const world = buildWorld(id)
+function* render(id: string, width: number, height: number, view: number, target: ImageData, time?: WorldTime): Generator<void> {
+  const world = buildWorld(id, time)
   yield
   const { biome, blocks, light, textures, camera, seed } = world
   const zenith = linear(biome.zenith)
@@ -660,14 +698,14 @@ let resume: (() => void) | undefined
 channel.port1.onmessage = () => resume?.()
 const pause = () => new Promise<void>((resolve) => { resume = resolve; channel.port2.postMessage(null) })
 
-async function renderInSlices(id: string, width: number, height: number, view: number): Promise<HTMLCanvasElement> {
+async function renderInSlices(id: string, width: number, height: number, view: number, time?: WorldTime): Promise<HTMLCanvasElement> {
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
   const context = canvas.getContext('2d')
   if (!context) return canvas
   const image = context.createImageData(width, height)
-  const work = render(id, width, height, view, image)
+  const work = render(id, width, height, view, image, time)
   let started = performance.now()
   while (!work.next().done) {
     if (performance.now() - started < 10) continue
@@ -681,13 +719,15 @@ async function renderInSlices(id: string, width: number, height: number, view: n
 export type WorldView = 'wide' | 'cover'
 const VIEWS: Record<WorldView, [number, number, number]> = { wide: [1280, 470, 74], cover: [264, 340, 46] }
 
-export function readyWorld(id: string, view: WorldView): HTMLCanvasElement | undefined {
-  return finished.get(`${view}:${id}`)
+const keyFor = (id: string, view: WorldView, time?: WorldTime) => `${view}:${time ?? 'auto'}:${id}`
+
+export function readyWorld(id: string, view: WorldView, time?: WorldTime): HTMLCanvasElement | undefined {
+  return finished.get(keyFor(id, view, time))
 }
 
 // Finished pictures are kept on disk, so an instance is rendered once and not on every start.
 // Raise the version when the renderer changes.
-const STORE = 'worlds-v1'
+const STORE = 'worlds-v2'
 let database: Promise<IDBDatabase | null> | undefined
 
 function openStore(): Promise<IDBDatabase | null> {
@@ -739,16 +779,16 @@ async function work(): Promise<void> {
   working = false
 }
 
-/** Renders a view once per id. Later calls reuse the picture. */
-export function loadWorld(id: string, view: WorldView): Promise<HTMLCanvasElement> {
-  const key = `${view}:${id}`
+/** Renders a view once per id and time. Later calls reuse the picture. */
+export function loadWorld(id: string, view: WorldView, time?: WorldTime): Promise<HTMLCanvasElement> {
+  const key = keyFor(id, view, time)
   const existing = pending.get(key)
   if (existing) return existing
   const [width, height, angle] = VIEWS[view]
   const job = readStored(key).catch(() => null).then((stored) => stored ?? new Promise<HTMLCanvasElement>((resolve, reject) => {
     waiting.push({
       view,
-      run: () => renderInSlices(id, width, height, angle).then((canvas) => {
+      run: () => renderInSlices(id, width, height, angle, time).then((canvas) => {
         resolve(canvas)
         void store(key, canvas).catch(() => undefined)
       }, reject)
@@ -763,8 +803,8 @@ export function loadWorld(id: string, view: WorldView): Promise<HTMLCanvasElemen
 }
 
 /** For tools and tests: renders without a DOM. */
-export function renderPixels(id: string, width: number, height: number, view: number): Uint8ClampedArray {
+export function renderPixels(id: string, width: number, height: number, view: number, time?: WorldTime): Uint8ClampedArray {
   const image = { data: new Uint8ClampedArray(width * height * 4) } as unknown as ImageData
-  for (const _ of render(id, width, height, view, image)) void _
+  for (const _ of render(id, width, height, view, image, time)) void _
   return image.data
 }

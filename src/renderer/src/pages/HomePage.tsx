@@ -12,6 +12,7 @@ import { MinecraftNewsSection } from '../components/MinecraftNewsSection'
 import { InstanceMenu } from '../components/InstanceMenu'
 import { InstanceWorld } from '../components/InstanceArt'
 import { ContentSkeleton } from '../components/ContentSkeleton'
+import { worldTimeForHour } from '../lib/world'
 
 export function HomePage() {
   const t = useT()
@@ -35,6 +36,13 @@ export function HomePage() {
   const [launching, setLaunching] = useState(false)
   const [featured, setFeatured] = useState<ContentHit[]>([])
   const [featuredLoading, setFeaturedLoading] = useState(false)
+  const [worldTime, setWorldTime] = useState(() => worldTimeForHour(new Date().getHours()))
+
+  useEffect(() => {
+    const update = () => setWorldTime(worldTimeForHour(new Date().getHours()))
+    const timer = window.setInterval(update, 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
 
   const selected = profiles.find((profile) => profile.id === selectedId) ??
     profiles.find((profile) => profile.id === settings.defaultProfileId) ?? profiles[0] ?? null
@@ -139,7 +147,7 @@ export function HomePage() {
     <div className="page home-page">
       {selected ? (
         <section className="home-hero" aria-labelledby="home-instance-title">
-          <InstanceWorld id={selected.id} view="wide" />
+          <InstanceWorld id={selected.id} view="wide" time={worldTime} />
           <button type="button" className="home-play" disabled={launching || game.running || (selected.edition === 'bedrock' && !bedrock?.installed)} onClick={() => void launch()}>
             {launching ? <span className="spinner" /> : <Play size={26} fill="currentColor" />}
             <span>
