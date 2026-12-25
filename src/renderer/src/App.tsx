@@ -24,8 +24,6 @@ import { EnchantmentPlannerPage } from './pages/EnchantmentPlannerPage'
 import { OnboardingPage } from './pages/OnboardingPage'
 import { PletonMark } from './components/PletonMark'
 
-const BOOT_CELLS = 12
-
 function BootScreen({
   error,
   retrying,
@@ -36,21 +34,6 @@ function BootScreen({
   onRetry: () => void
 }) {
   const t = useT()
-  const loading = !error
-  const [progress, setProgress] = useState(0)
-
-  // The bar advances while the launcher starts and stops before the end
-  // until the app is ready, so it never shows 100% too early.
-  useEffect(() => {
-    if (!loading) return
-    setProgress(4)
-    const timer = window.setInterval(() => {
-      setProgress((value) => (value >= 92 ? value : Math.min(92, value + (value < 60 ? 3 : 1))))
-    }, 140)
-    return () => window.clearInterval(timer)
-  }, [loading, retrying])
-
-  const filled = Math.round((progress / 100) * BOOT_CELLS)
 
   return (
     <div className="app">
@@ -76,29 +59,14 @@ function BootScreen({
             </div>
           ) : (
             <>
-              <div className="boot-brand">
-                <PletonMark className="boot-emblem" />
+              <PletonMark className="boot-emblem" />
+              <div className="boot-heading">
                 <div className="boot-logo">PLETON</div>
               </div>
-              <div className="boot-title">{t('app.loading')}</div>
-              <div className="boot-meter">
-                <div className="boot-percent">{progress}%</div>
-                <div
-                  className="boot-cells"
-                  role="progressbar"
-                  aria-label={t('app.loading')}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={progress}
-                >
-                  {Array.from({ length: BOOT_CELLS }, (_, index) => (
-                    <span
-                      key={index}
-                      className={index < filled ? 'boot-cell filled' : 'boot-cell'}
-                    />
-                  ))}
-                </div>
+              <div className="progress boot-progress" role="progressbar" aria-label={t('app.loading')}>
+                <span className="progress-bar indeterminate" />
               </div>
+              <div className="boot-sub">{t('app.loading')}</div>
             </>
           )}
         </div>

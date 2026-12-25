@@ -1,6 +1,6 @@
 {
   "name": "pleton",
-  "version": "0.17.28",
+  "version": "0.17.27",
   "description": "PLETON — Minecraft Java & Bedrock launcher",
   "main": "./out/main/index.js",
   "author": "PLETON",
@@ -74,7 +74,6 @@
     "@fontsource-variable/manrope": "^5.3.2",
     "@fontsource-variable/outfit": "^5.3.1",
     "@fontsource-variable/roboto-slab": "^5.3.1",
-    "@fontsource/press-start-2p": "^5.3.1",
     "@xmcl/core": "^2.13.0",
     "@xmcl/unzip": "2.1.2",
     "class-variance-authority": "^0.7.1",

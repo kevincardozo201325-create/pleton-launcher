@@ -99,6 +99,7 @@
 /* Facts are text. Pills are kept for states that need a reaction. */
 .content-meta .tag, .version-item-meta .tag { height: auto; padding: 0; background: transparent; }
 .home-install-warning { margin-top: var(--space-2); color: var(--warning); font-size: var(--font-size-sm); line-height: 1.4; }
+.boot-emblem { width: 72px; height: 72px; }
 
 /* On a project page only the version picker is a panel; the description is the page itself. */
 .project-layout > .stack:first-child > .panel { padding: 0; border: 0; border-radius: 0; background: transparent; }
