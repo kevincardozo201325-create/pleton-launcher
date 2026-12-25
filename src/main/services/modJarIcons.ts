@@ -1,5 +1,6 @@
 import { open, readAllEntries, readEntry } from '@xmcl/unzip'
 import { inflateRawSync } from 'zlib'
+import { strFromU8, unzipSync } from 'fflate'
 
 type ZipFile = Awaited<ReturnType<typeof open>>
 type Entry = Awaited<ReturnType<typeof readAllEntries>>[number]
@@ -10,6 +11,7 @@ const METADATA_FILES = new Set([
 ])
 const MAX_METADATA_BYTES = 512 * 1024
 const MAX_ICON_BYTES = 2 * 1024 * 1024
+const MAX_NESTED_JAR_BYTES = 16 * 1024 * 1024
 
 async function readSmallEntry(zip: ZipFile, entry: Entry, limit: number): Promise<Buffer> {
   if (entry.uncompressedSize > limit || entry.compressedSize > limit + 65536) {
@@ -45,11 +47,47 @@ function iconPriority(path: string, modId: string | null): number {
   return 0
 }
 
+function collectNestedIds(bytes: Buffer): string[] {
+  const ids: string[] = []
+  try {
+    const files = unzipSync(bytes, {
+      filter: (file) => file.name === 'fabric.mod.json' || file.name === 'quilt.mod.json'
+    })
+    for (const name of ['fabric.mod.json', 'quilt.mod.json']) {
+      const data = files[name]
+      if (!data) continue
+      try {
+        const parsed = JSON.parse(strFromU8(data)) as {
+          id?: unknown
+          provides?: unknown
+          quilt_loader?: { id?: unknown; provides?: unknown }
+        }
+        const loader = name === 'quilt.mod.json' ? parsed.quilt_loader : parsed
+        if (typeof loader?.id === 'string' && loader.id) ids.push(loader.id)
+        const provides = loader?.provides
+        if (Array.isArray(provides)) {
+          for (const entry of provides) {
+            if (typeof entry === 'string' && entry) ids.push(entry)
+            else if (entry && typeof entry === 'object' && typeof (entry as { id?: unknown }).id === 'string') {
+              ids.push((entry as { id: string }).id)
+            }
+          }
+        }
+      } catch {
+        /* ignore unreadable nested metadata */
+      }
+    }
+  } catch {
+    /* ignore unreadable nested jar */
+  }
+  return ids
+}
+
 /** Reads only the metadata and icon entries, even for large mod archives. */
 export async function readModJarContents<T extends { modId: string | null; iconPath?: string | null }>(
   path: string,
   parse: (files: Record<string, Uint8Array>) => T
-): Promise<{ metadata: T; iconDataUrl: string | null }> {
+): Promise<{ metadata: T; iconDataUrl: string | null; nestedIds: string[] }> {
   const zip = await open(path)
   try {
     const entries = await readAllEntries(zip)
@@ -60,6 +98,14 @@ export async function readModJarContents<T extends { modId: string | null; iconP
       }
     }
     const metadata = parse(files)
+    const nestedIds: string[] = []
+    for (const entry of entries) {
+      if (entry.fileName.endsWith('/') || entry.uncompressedSize <= 0) continue
+      if (entry.uncompressedSize > MAX_NESTED_JAR_BYTES) continue
+      if (!/^meta-inf\/jars\/.+\.jar$/.test(normalizeEntry(entry.fileName))) continue
+      const bytes = await readSmallEntry(zip, entry, MAX_NESTED_JAR_BYTES).catch(() => null)
+      if (bytes) nestedIds.push(...collectNestedIds(bytes))
+    }
     const declared = metadata.iconPath ? normalizeEntry(metadata.iconPath) : null
     const candidates = entries
       .filter((entry) => !entry.fileName.endsWith('/') && entry.uncompressedSize > 0 && entry.uncompressedSize <= MAX_ICON_BYTES)
@@ -72,9 +118,9 @@ export async function readModJarContents<T extends { modId: string | null; iconP
     for (const candidate of candidates.slice(0, 5)) {
       const bytes = await readSmallEntry(zip, candidate.entry, MAX_ICON_BYTES).catch(() => null)
       const iconDataUrl = bytes && imageDataUrl(bytes)
-      if (iconDataUrl) return { metadata, iconDataUrl }
+      if (iconDataUrl) return { metadata, iconDataUrl, nestedIds }
     }
-    return { metadata, iconDataUrl: null }
+    return { metadata, iconDataUrl: null, nestedIds }
   } finally {
     zip.close()
   }

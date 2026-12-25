@@ -51,6 +51,8 @@ export interface ParsedJarMetadata {
   dependencies: ParsedDependency[]
   breaks: string[]
   iconPath?: string | null
+  provides?: string[]
+  nestedModIds?: string[]
 }
 
 interface SidecarEntry extends InstalledModMeta {
@@ -60,7 +62,7 @@ interface SidecarEntry extends InstalledModMeta {
 
 type SidecarFile = Record<string, SidecarEntry>
 
-type JarDetails = { metadata: ParsedJarMetadata; iconDataUrl: string | null }
+type JarDetails = { metadata: ParsedJarMetadata; iconDataUrl: string | null; nestedIds?: string[] }
 const jarDetailsCache = new Map<string, { signature: string; details: JarDetails; bytes: number }>()
 const MAX_JAR_CACHE_BYTES = 48 * 1024 * 1024
 let jarCacheBytes = 0
@@ -76,7 +78,8 @@ async function cachedJarDetails(path: string, fileName: string, signature: strin
       return cached.details
     }
   }
-  const details = await readModJarContents(path, (files) => parseMetadataFiles(fileName, files))
+  const details: JarDetails = await readModJarContents(path, (files) => parseMetadataFiles(fileName, files))
+  if (details.nestedIds?.length) details.metadata.nestedModIds = details.nestedIds
   const bytes = (details.iconDataUrl?.length ?? 0) * 2 + 2048
   const previous = jarDetailsCache.get(path)
   if (previous) jarCacheBytes -= previous.bytes
@@ -182,6 +185,7 @@ function listAuthors(value: unknown): string[] {
 
 interface FabricModJson {
   id?: string
+  provides?: unknown
   name?: string
   version?: string
   description?: string
@@ -233,7 +237,8 @@ function parseFabric(entry: FabricModJson): ParsedJarMetadata {
     dependencies: Object.keys(depends)
       .filter((id) => id && !BUILTIN_DEPENDENCIES.has(id.toLowerCase()))
       .map((id) => ({ id, mandatory: true })),
-    breaks: Object.keys(entry.breaks ?? {}).filter(Boolean)
+    breaks: Object.keys(entry.breaks ?? {}).filter(Boolean),
+    provides: Array.isArray(entry.provides) ? entry.provides.map(String).filter(Boolean) : []
   }
 }
 
@@ -524,6 +529,8 @@ export class ModsService {
           installedIds.add(parsed.modId)
           parsedById.set(parsed.modId, { name: mod.name, minecraftId: parsed.modId })
         }
+        for (const provided of parsed.provides ?? []) installedIds.add(provided)
+        for (const nested of parsed.nestedModIds ?? []) installedIds.add(nested)
         if (entry?.projectId) installedProjectIds.add(entry.projectId)
         installedTitleSlugs.add(slugify(mod.name))
       }
@@ -705,7 +712,10 @@ export class ModsService {
       for (const requirement of entry.requiredDependencies ?? []) {
         if (
           (requirement.title && requirement.title.toLowerCase() === dependencyId.toLowerCase()) ||
-          (requirement.projectId && `curseforge:${requirement.projectId}` === dependencyId)
+          (requirement.projectId &&
+            [`curseforge:${requirement.projectId}`, `${requirement.provider}:${requirement.projectId}`].includes(
+              dependencyId
+            ))
         ) {
           return {
             provider: requirement.provider,
@@ -717,6 +727,15 @@ export class ModsService {
       }
     }
     return null
+  }
+
+  async installedProjectIds(profileId: string): Promise<Set<string>> {
+    const overview = await this.overview(profileId)
+    const ids = new Set<string>()
+    for (const mod of overview.mods) {
+      if (mod.enabled && mod.meta?.projectId) ids.add(`${mod.meta.provider}:${mod.meta.projectId}`)
+    }
+    return ids
   }
 
   async findInstalledModName(profileId: string, dependencyId: string): Promise<string | null> {

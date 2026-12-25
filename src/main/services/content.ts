@@ -562,10 +562,12 @@ async function recordInstalledContent(profileId: string, entry: PlannedJavaFile)
   await writeJsonAtomic(filePath, current)
 }
 
-async function recordInstalledMod(profileId: string, entry: PlannedJavaFile): Promise<void> {
+async function recordInstalledMod(
+  profileId: string,
+  entry: PlannedJavaFile,
+  titleByProject: Map<string, string>
+): Promise<void> {
   if (entry.kind !== 'mod') return
-  const titleByProject = new Map<string, string>()
-  titleByProject.set(`${entry.provider}:${entry.project.id}`, entry.project.title)
   const requiredDependencies = entry.version.dependencies
     .filter((dependency) => dependency.type === 'required')
     .map((dependency) => ({
@@ -609,6 +611,8 @@ async function enqueueJavaPlan(
   const installed: InstallContentResult['installed'] = []
   const skipped = [...initialSkipped]
   const primaryEntry = plan.find((entry) => entry.primary)
+  const titleByProject = new Map<string, string>()
+  for (const entry of plan) titleByProject.set(`${entry.provider}:${entry.project.id}`, entry.project.title)
   const results = await Promise.all(
     plan.map(async (entry) => {
       try {
@@ -652,7 +656,7 @@ async function enqueueJavaPlan(
       skipped.push({ title: result.entry.project.title, reason: message })
       continue
     }
-    await recordInstalledMod(profileId, result.entry).catch((error) => {
+    await recordInstalledMod(profileId, result.entry, titleByProject).catch((error) => {
       log.warn('Could not record installed mod metadata', error)
     })
     await recordInstalledContent(profileId, result.entry).catch((error) => {
@@ -1083,12 +1087,18 @@ export async function installMissingMods(profileId: string): Promise<import('../
     throw new AppError('NOT_JAVA_PROFILE', 'Los mods solo están disponibles para perfiles de Java Edition.')
   }
   const overview = await modsService.overview(profileId)
+  const installedProjects = await modsService.installedProjectIds(profileId)
   const attempts: string[] = []
+  const seen = new Set<string>()
   for (const missing of overview.missingDependencies) {
     if (!missing.mandatory) continue
+    const key = missing.dependencyId.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
     try {
       const source = await modsService.dependencySource(profileId, missing.dependencyId)
-      if (source?.projectId) {
+      if (source?.projectId && source.provider) {
+        if (installedProjects.has(`${source.provider}:${source.projectId}`)) continue
         await installContent({
           provider: source.provider,
           projectId: source.projectId,
@@ -1097,6 +1107,7 @@ export async function installMissingMods(profileId: string): Promise<import('../
           kind: 'mod',
           installDependencies: true
         })
+        installedProjects.add(`${source.provider}:${source.projectId}`)
         attempts.push(missing.dependencyId)
         continue
       }
@@ -1115,7 +1126,7 @@ export async function installMissingMods(profileId: string): Promise<import('../
         const slugs = [slugify(hit.slug), slugify(hit.title)]
         return slugs.includes(slugify(missing.dependencyId))
       })
-      if (!target) continue
+      if (!target || installedProjects.has(`modrinth:${target.id}`)) continue
       await installContent({
         provider: 'modrinth',
         projectId: target.id,
@@ -1123,6 +1134,7 @@ export async function installMissingMods(profileId: string): Promise<import('../
         kind: 'mod',
         installDependencies: true
       })
+      installedProjects.add(`modrinth:${target.id}`)
       attempts.push(missing.dependencyId)
     } catch (error) {
       log.warn('Could not install missing dependency', {
@@ -1134,6 +1146,11 @@ export async function installMissingMods(profileId: string): Promise<import('../
   }
   if (attempts.length > 0) {
     log.info('Missing mod dependencies installed', { profile: profileId, installed: attempts })
+  } else if (overview.missingDependencies.some((missing) => missing.mandatory)) {
+    throw new AppError(
+      'DEPENDENCIES_UNAVAILABLE',
+      'No se encontró una versión compatible de las dependencias que faltan.'
+    )
   }
   return modsService.overview(profileId)
 }
