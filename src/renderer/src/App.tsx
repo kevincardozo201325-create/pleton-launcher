@@ -23,7 +23,6 @@ import { SettingsPage } from './pages/SettingsPage'
 import { EnchantmentPlannerPage } from './pages/EnchantmentPlannerPage'
 import { OnboardingPage } from './pages/OnboardingPage'
 import { PletonMark } from './components/PletonMark'
-import { BootScene } from './components/BootScene'
 
 function BootScreen() {
   const t = useT()
@@ -46,11 +45,7 @@ function BootScreen() {
       <TitleBar />
       <div className="boot-screen app-boot">
         <div className="boot-stage">
-          <BootScene live={!failed} />
-          <div className="boot-heading">
-            <PletonMark className="boot-emblem" />
-            <span className="boot-logo">PLETON</span>
-          </div>
+          <PletonMark className="boot-emblem" />
           {failed ? (
             <div className="boot-error" role="alert">
               {fatal ? (
