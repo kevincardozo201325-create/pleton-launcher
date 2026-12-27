@@ -43,3 +43,13 @@ pub fn toast_key(kind: &str, title_key: &str, message_key: Option<&str>, params:
         }),
     );
 }
+
+/// Closes the launcher shortly, leaving time to answer the current call.
+pub fn quit() {
+    if let Some(app) = APP.get().cloned() {
+        tauri::async_runtime::spawn(async move {
+            tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+            app.exit(0);
+        });
+    }
+}

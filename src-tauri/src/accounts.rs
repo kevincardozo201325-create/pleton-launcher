@@ -29,12 +29,26 @@ fn cache_file() -> PathBuf {
     paths::auth_cache_dir().join("minecraft-rust.bin")
 }
 
+/// Token caches written by the Electron build (same OAuth client and scope).
+const LEGACY_CACHES: [&str; 2] = ["sisu.bin", "live.bin"];
+
+fn read_encrypted(path: &std::path::Path) -> Option<Value> {
+    let bytes = std::fs::read(path).ok()?;
+    serde_json::from_str(&secure::decrypt(&bytes).ok()?).ok()
+}
+
 fn read_cache() -> Value {
-    std::fs::read(cache_file())
-        .ok()
-        .and_then(|b| secure::decrypt(&b).ok())
-        .and_then(|t| serde_json::from_str(&t).ok())
-        .unwrap_or(Value::Null)
+    if let Some(value) = read_encrypted(&cache_file()) {
+        return value;
+    }
+    // First run after updating from Electron: keep the user signed in with its refresh token.
+    for name in LEGACY_CACHES {
+        let old = read_encrypted(&paths::auth_cache_dir().join(name));
+        if let Some(token) = old.as_ref().and_then(|v| v["token"]["refresh_token"].as_str()) {
+            return json!({ "refreshToken": token });
+        }
+    }
+    Value::Null
 }
 
 fn write_cache(value: &Value) {
@@ -46,6 +60,9 @@ fn write_cache(value: &Value) {
 
 fn clear_cache() {
     let _ = std::fs::remove_file(cache_file());
+    for name in LEGACY_CACHES {
+        let _ = std::fs::remove_file(paths::auth_cache_dir().join(name));
+    }
 }
 
 pub fn offline_uuid(name: &str) -> String {
@@ -444,4 +461,22 @@ pub async fn launch_session() -> Result<Session> {
         return err("MSA_NO_JAVA", "This account no longer has access to Minecraft: Java Edition.");
     };
     Ok(Session { name: name.to_string(), uuid: uuid.to_string(), access_token: token, user_type: "msa", xuid })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keeps_the_electron_session() {
+        let dir = std::env::temp_dir().join(format!("pleton-test-{}", util::uuid()));
+        std::env::set_var("PLETON_CONFIG_DIR", &dir);
+        let old = paths::auth_cache_dir().join("sisu.bin");
+        let data = secure::encrypt(r#"{"token":{"refresh_token":"abc"}}"#).unwrap();
+        util::write_atomic(&old, &data).unwrap();
+        assert_eq!(read_cache()["refreshToken"], "abc");
+        clear_cache();
+        assert!(!old.exists() && read_cache().is_null());
+        let _ = std::fs::remove_dir_all(dir);
+    }
 }

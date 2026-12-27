@@ -1,7 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "PLETON",
-  "version": "0.17.50",
+  "mainBinaryName": "PLETON",
+  "version": "1.1.0",
   "identifier": "com.pleton.launcher",
   "build": {
     "frontendDist": "../out/tauri",
@@ -20,6 +21,13 @@
     "active": true,
     "targets": ["nsis"],
     "icon": ["icons/icon.ico"],
-    "windows": { "nsis": { "installMode": "currentUser" } }
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "languages": ["Spanish", "English"],
+        "installerHooks": "installer-hooks.nsh"
+      }
+    }
   }
 }
