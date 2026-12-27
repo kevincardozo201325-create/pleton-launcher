@@ -39,3 +39,7 @@ Thumbs.db
 desktop.ini
 .vscode/
 .idea/
+
+# Rust build output
+src-tauri/target/
+src-tauri/gen/

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "PLETON",
+  "version": "0.17.50",
+  "identifier": "com.pleton.launcher",
+  "build": {
+    "frontendDist": "../out/tauri",
+    "devUrl": "http://localhost:5183",
+    "beforeBuildCommand": "npm run tauri:ui",
+    "beforeDevCommand": "npm run tauri:ui:dev"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: ipc: http://ipc.localhost data:; media-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'none'",
+      "dangerousDisableAssetCspModification": ["style-src"]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/icon.ico"],
+    "windows": { "nsis": { "installMode": "currentUser" } }
+  }
+}
