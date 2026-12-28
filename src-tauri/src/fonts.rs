@@ -46,15 +46,15 @@ fn matches_format(bytes: &[u8], format: &str) -> bool {
 pub fn import(path: &Path) -> Result<Value> {
     let format = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
     if !FORMATS.contains(&format.as_str()) {
-        return err("FONT_INVALID", "Unsupported font format.");
+        return err("FONT_INVALID", tr!("Formato de fuente no admitido.", "Unsupported font format."));
     }
     let info = std::fs::metadata(path)?;
     if !info.is_file() || info.len() > MAX_FONT_BYTES {
-        return err("FONT_INVALID", "Font files must be 10 MB or smaller.");
+        return err("FONT_INVALID", tr!("Las fuentes deben pesar 10 MB o menos.", "Font files must be 10 MB or smaller."));
     }
     let bytes = std::fs::read(path)?;
     if !matches_format(&bytes, &format) {
-        return err("FONT_INVALID", "Invalid font file.");
+        return err("FONT_INVALID", tr!("Archivo de fuente no válido.", "Invalid font file."));
     }
     let name: String = path.file_stem().map(|s| s.to_string_lossy().trim().chars().take(80).collect()).unwrap_or_default();
     let name = if name.is_empty() { "Custom font".to_string() } else { name };
@@ -68,7 +68,7 @@ pub fn import(path: &Path) -> Result<Value> {
 }
 
 fn find(id: &str) -> Result<Value> {
-    list().into_iter().find(|f| f["id"] == id).ok_or_else(|| AppError::new("FONT_NOT_FOUND", "Font not found."))
+    list().into_iter().find(|f| f["id"] == id).ok_or_else(|| AppError::new("FONT_NOT_FOUND", tr!("No se encontró la fuente.", "Font not found.")))
 }
 
 pub fn read(id: &str) -> Result<String> {

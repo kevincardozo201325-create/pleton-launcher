@@ -118,7 +118,7 @@ fn set_active_id(id: Value) {
 pub fn add_offline(name: &str) -> Result<Value> {
     let name = name.trim();
     if !(3..=16).contains(&name.len()) || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
-        return err("INVALID_USERNAME", "Username must be 3-16 characters using letters, numbers or underscores.");
+        return err("INVALID_USERNAME", tr!("El nombre debe tener de 3 a 16 caracteres: letras, números o guiones bajos.", "Username must be 3-16 characters using letters, numbers or underscores."));
     }
     let existing = list().into_iter().find(|a| {
         a["type"] == "offline" && a["name"].as_str().is_some_and(|n| n.eq_ignore_ascii_case(name))
@@ -145,7 +145,7 @@ pub fn set_active(id: &str) -> Result<Value> {
     let account = {
         let mut accounts = ACCOUNTS.lock().unwrap();
         let Some(entry) = accounts.iter_mut().find(|a| a["id"] == id) else {
-            return err("ACCOUNT_NOT_FOUND", "Account not found.");
+            return err("ACCOUNT_NOT_FOUND", tr!("No se encontró la cuenta.", "Account not found."));
         };
         entry["lastUsedAt"] = json!(util::now_iso());
         let account = entry.clone();
@@ -203,10 +203,10 @@ async fn post(url: &str, body: Value) -> Result<(u16, Value)> {
 
 fn xbox_error(body: &Value) -> AppError {
     match body["XErr"].as_i64() {
-        Some(2148916233) => AppError::new("MSA_NO_XBOX", "This Microsoft account has no Xbox profile. Create one at xbox.com and try again."),
-        Some(2148916235) => AppError::new("MSA_REGION", "Xbox Live is not available in this account region."),
-        Some(2148916238) => AppError::new("MSA_CHILD", "This is a child account. An adult must add it to a Microsoft Family group first."),
-        _ => AppError::new("MSA_LOGIN_FAILED", "Xbox Live rejected the sign-in."),
+        Some(2148916233) => AppError::new("MSA_NO_XBOX", tr!("Esta cuenta de Microsoft no tiene perfil de Xbox. Créalo en xbox.com y vuelve a intentarlo.", "This Microsoft account has no Xbox profile. Create one at xbox.com and try again.")),
+        Some(2148916235) => AppError::new("MSA_REGION", tr!("Xbox Live no está disponible en la región de esta cuenta.", "Xbox Live is not available in this account region.")),
+        Some(2148916238) => AppError::new("MSA_CHILD", tr!("Es una cuenta infantil. Primero un adulto debe añadirla a un grupo familiar de Microsoft.", "This is a child account. An adult must add it to a Microsoft Family group first.")),
+        _ => AppError::new("MSA_LOGIN_FAILED", tr!("Xbox Live rechazó el inicio de sesión.", "Xbox Live rejected the sign-in.")),
     }
 }
 
@@ -239,7 +239,7 @@ async fn minecraft_token(msa_token: &str) -> Result<(String, i64, Option<String>
             break;
         }
     }
-    let user_token = user_token.ok_or_else(|| AppError::new("MSA_LOGIN_FAILED", "Xbox Live rejected the sign-in."))?;
+    let user_token = user_token.ok_or_else(|| AppError::new("MSA_LOGIN_FAILED", tr!("Xbox Live rechazó el inicio de sesión.", "Xbox Live rejected the sign-in.")))?;
     let (token, claims) = xsts(&user_token, "rp://api.minecraftservices.com/").await?;
     let hash = claims["uhs"].as_str().unwrap_or_default();
     let (status, body) = post(
@@ -248,7 +248,7 @@ async fn minecraft_token(msa_token: &str) -> Result<(String, i64, Option<String>
     )
     .await?;
     let Some(access) = body["access_token"].as_str() else {
-        return err("MSA_LOGIN_FAILED", format!("Minecraft services rejected the sign-in (HTTP {status})."));
+        return err("MSA_LOGIN_FAILED", tr!("Los servicios de Minecraft rechazaron el inicio de sesión (HTTP {status}).", "Minecraft services rejected the sign-in (HTTP {status})."));
     };
     let xuid = xsts(&user_token, "http://xboxlive.com").await.ok().and_then(|(_, c)| c["xid"].as_str().map(str::to_string));
     Ok((access.to_string(), body["expires_in"].as_i64().unwrap_or(3600), xuid))
@@ -257,7 +257,7 @@ async fn minecraft_token(msa_token: &str) -> Result<(String, i64, Option<String>
 async fn minecraft_profile(token: &str) -> Result<Value> {
     let response = http::CLIENT.get("https://api.minecraftservices.com/minecraft/profile").bearer_auth(token).send().await?;
     if response.status().as_u16() == 404 {
-        return err("MSA_NO_JAVA", "This Microsoft account does not own Minecraft: Java Edition. A valid Java Edition licence is required.");
+        return err("MSA_NO_JAVA", tr!("Esta cuenta de Microsoft no tiene Minecraft: Java Edition. Hace falta una licencia válida.", "This Microsoft account does not own Minecraft: Java Edition. A valid Java Edition licence is required."));
     }
     Ok(response.error_for_status()?.json().await?)
 }
@@ -273,7 +273,7 @@ fn open_login_page(uri: &str, code: &str) {
 
 async fn device_login(generation: u64) -> Result<Value> {
     let cancelled = || GENERATION.load(Ordering::Relaxed) != generation;
-    let cancel = || err("AUTH_CANCELLED", "Microsoft sign-in was cancelled.");
+    let cancel = || err("AUTH_CANCELLED", tr!("Se canceló el inicio de sesión de Microsoft.", "Microsoft sign-in was cancelled."));
     let (ok, device) = form(
         "https://login.live.com/oauth20_connect.srf",
         &[("client_id", CLIENT_ID), ("scope", SCOPE), ("response_type", "device_code")],
@@ -282,7 +282,7 @@ async fn device_login(generation: u64) -> Result<Value> {
     let (Some(user_code), Some(device_code), Some(uri), true) =
         (device["user_code"].as_str(), device["device_code"].as_str(), device["verification_uri"].as_str(), ok)
     else {
-        return err("MSA_LOGIN_FAILED", "Microsoft did not issue a sign-in code.");
+        return err("MSA_LOGIN_FAILED", tr!("Microsoft no entregó un código de inicio de sesión.", "Microsoft did not issue a sign-in code."));
     };
     if cancelled() {
         return cancel();
@@ -313,11 +313,11 @@ async fn device_login(generation: u64) -> Result<Value> {
         match body["error"].as_str() {
             Some("authorization_pending") => {}
             Some("slow_down") => interval += 5,
-            Some(other) => return err("MSA_LOGIN_FAILED", format!("Microsoft sign-in failed: {other}")),
-            None => return err("MSA_LOGIN_FAILED", "Microsoft sign-in failed."),
+            Some(other) => return err("MSA_LOGIN_FAILED", tr!("Falló el inicio de sesión de Microsoft: {other}", "Microsoft sign-in failed: {other}")),
+            None => return err("MSA_LOGIN_FAILED", tr!("Falló el inicio de sesión de Microsoft.", "Microsoft sign-in failed.")),
         }
     }
-    err("MSA_LOGIN_FAILED", "The sign-in code expired. Try again.")
+    err("MSA_LOGIN_FAILED", tr!("El código de inicio de sesión caducó. Vuelve a intentarlo.", "The sign-in code expired. Try again."))
 }
 
 fn store_tokens(msa: &Value, token: &str, lifetime: i64, xuid: &Option<String>) {
@@ -332,10 +332,10 @@ async fn complete_login(generation: u64) -> Result<Value> {
     let (token, lifetime, xuid) = minecraft_token(msa["access_token"].as_str().unwrap_or_default()).await?;
     let profile = minecraft_profile(&token).await?;
     if GENERATION.load(Ordering::Relaxed) != generation {
-        return err("AUTH_CANCELLED", "Microsoft sign-in was cancelled.");
+        return err("AUTH_CANCELLED", tr!("Se canceló el inicio de sesión de Microsoft.", "Microsoft sign-in was cancelled."));
     }
     let (Some(uuid), Some(name)) = (profile["id"].as_str(), profile["name"].as_str()) else {
-        return err("MSA_NO_JAVA", "This Microsoft account does not own Minecraft: Java Edition.");
+        return err("MSA_NO_JAVA", tr!("Esta cuenta de Microsoft no tiene Minecraft: Java Edition.", "This Microsoft account does not own Minecraft: Java Edition."));
     };
     store_tokens(&msa, &token, lifetime, &xuid);
     let skin = skins::read_profile(&profile).unwrap_or_default();
@@ -366,7 +366,7 @@ async fn complete_login(generation: u64) -> Result<Value> {
 
 pub async fn begin_microsoft() -> Result<Value> {
     if PENDING.swap(true, Ordering::SeqCst) {
-        return err("AUTH_PENDING", "A Microsoft sign-in is already in progress.");
+        return err("AUTH_PENDING", tr!("Ya hay un inicio de sesión de Microsoft en curso.", "A Microsoft sign-in is already in progress."));
     }
     clear_cache();
     let result = complete_login(GENERATION.load(Ordering::Relaxed)).await;
@@ -379,7 +379,7 @@ pub fn cancel_microsoft() {
 }
 
 fn expired() -> AppError {
-    AppError::new("MSA_SESSION_EXPIRED", "The Microsoft session has expired. Sign in again to continue.")
+    AppError::new("MSA_SESSION_EXPIRED", tr!("La sesión de Microsoft caducó. Vuelve a iniciar sesión para continuar.", "The Microsoft session has expired. Sign in again to continue."))
 }
 
 /// A valid Minecraft token for the signed-in account, refreshing it when needed.
@@ -410,7 +410,7 @@ async fn access_token() -> Result<(String, Option<String>)> {
 fn skin_account() -> Result<Value> {
     let account = active();
     if account["type"] != "microsoft" {
-        return err("SKIN_ACCOUNT_REQUIRED", "Sign in with a Microsoft account that owns Minecraft: Java Edition to change your skin.");
+        return err("SKIN_ACCOUNT_REQUIRED", tr!("Inicia sesión con una cuenta de Microsoft que tenga Minecraft: Java Edition para cambiar la skin.", "Sign in with a Microsoft account that owns Minecraft: Java Edition to change your skin."));
     }
     Ok(account)
 }
@@ -449,7 +449,7 @@ pub async fn launch_session() -> Result<Session> {
     let account = active();
     let name = account["name"].as_str().map(str::to_string);
     let Some(name) = name else {
-        return err("NO_ACCOUNT", "Select an account before launching Minecraft.");
+        return err("NO_ACCOUNT", tr!("Elige una cuenta antes de abrir Minecraft.", "Select an account before launching Minecraft."));
     };
     if account["type"] == "offline" {
         let uuid = account["uuid"].as_str().map(str::to_string).unwrap_or_else(|| offline_uuid(&name));
@@ -458,7 +458,7 @@ pub async fn launch_session() -> Result<Session> {
     let (token, xuid) = access_token().await?;
     let profile = minecraft_profile(&token).await?;
     let (Some(uuid), Some(name)) = (profile["id"].as_str(), profile["name"].as_str()) else {
-        return err("MSA_NO_JAVA", "This account no longer has access to Minecraft: Java Edition.");
+        return err("MSA_NO_JAVA", tr!("Esta cuenta ya no tiene acceso a Minecraft: Java Edition.", "This account no longer has access to Minecraft: Java Edition."));
     };
     Ok(Session { name: name.to_string(), uuid: uuid.to_string(), access_token: token, user_type: "msa", xuid })
 }

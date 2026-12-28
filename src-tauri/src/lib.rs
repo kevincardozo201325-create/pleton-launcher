@@ -1,3 +1,10 @@
+/// A message for the user in the language chosen in Settings.
+macro_rules! tr {
+    ($es:literal, $en:literal $(, $arg:expr)* $(,)?) => {
+        if crate::settings::english() { format!($en $(, $arg)*) } else { format!($es $(, $arg)*) }
+    };
+}
+
 mod accounts;
 mod archive;
 mod bedrock;
@@ -116,7 +123,7 @@ pub fn run() {
         logger::error(&format!("PLETON failed to start: {e}"));
         rfd::MessageDialog::new()
             .set_title("PLETON")
-            .set_description(format!("No se pudo iniciar la aplicación.\n\n{e}"))
+            .set_description(tr!("No se pudo iniciar la aplicación.\n\n{e}", "The app could not start.\n\n{e}"))
             .show();
     }
 }

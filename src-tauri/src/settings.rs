@@ -126,6 +126,11 @@ pub fn init() {
     logger::info(&format!("Settings loaded, data root {}", data_root().display()));
 }
 
+/// Whether the interface is in English. Spanish is the default.
+pub fn english() -> bool {
+    DATA.lock().unwrap()["locale"] == "en"
+}
+
 pub fn get() -> Value {
     DATA.lock().unwrap().clone()
 }

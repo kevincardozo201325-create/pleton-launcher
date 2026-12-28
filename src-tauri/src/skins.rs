@@ -37,13 +37,13 @@ fn png_size(data: &[u8]) -> Option<(u32, u32)> {
 
 fn file_value(data: &[u8], legacy_ok: bool) -> Result<Value> {
     if data.len() > MAX_SKIN_BYTES {
-        return err("SKIN_FILE_TOO_LARGE", "The skin file is too large.");
+        return err("SKIN_FILE_TOO_LARGE", tr!("El archivo de skin es demasiado grande.", "The skin file is too large."));
     }
     let Some((width, height)) = png_size(data) else {
-        return err("SKIN_FILE_INVALID", "The skin file is not a valid PNG.");
+        return err("SKIN_FILE_INVALID", tr!("El archivo de skin no es un PNG válido.", "The skin file is not a valid PNG."));
     };
     if width != 64 || !(height == 64 || (legacy_ok && height == 32)) {
-        return err("SKIN_DIMENSIONS_INVALID", "Skins must be 64x64 or 64x32 pixels.");
+        return err("SKIN_DIMENSIONS_INVALID", tr!("Las skins deben medir 64x64 o 64x32 píxeles.", "Skins must be 64x64 or 64x32 pixels."));
     }
     Ok(json!({ "dataBase64": B64.encode(data), "width": width, "height": height, "sizeBytes": data.len() }))
 }
@@ -57,28 +57,28 @@ async fn check(response: reqwest::Response, upload: bool) -> Result<reqwest::Res
     let message = body["errorMessage"].as_str().or(body["error"].as_str()).unwrap_or_default().to_string();
     logger::warn(&format!("Minecraft skin request failed with {status}: {message}"));
     Err(match status {
-        401 => AppError::new("MSA_SESSION_EXPIRED", "The Microsoft session has expired. Sign in again to continue."),
-        429 => AppError::new("SKIN_RATE_LIMITED", "Minecraft limited skin changes. Wait a few minutes and try again."),
-        403 | 404 if !upload => AppError::new("MSA_NO_JAVA", "This account no longer has access to Minecraft: Java Edition."),
-        _ if upload => AppError::new("SKIN_UPLOAD_FAILED", "Minecraft rejected or could not save the skin."),
-        _ => AppError::new("SKIN_PROFILE_FAILED", "Could not load the Minecraft profile."),
+        401 => AppError::new("MSA_SESSION_EXPIRED", tr!("La sesión de Microsoft caducó. Vuelve a iniciar sesión para continuar.", "The Microsoft session has expired. Sign in again to continue.")),
+        429 => AppError::new("SKIN_RATE_LIMITED", tr!("Minecraft limitó los cambios de skin. Espera unos minutos y vuelve a intentarlo.", "Minecraft limited skin changes. Wait a few minutes and try again.")),
+        403 | 404 if !upload => AppError::new("MSA_NO_JAVA", tr!("Esta cuenta ya no tiene acceso a Minecraft: Java Edition.", "This account no longer has access to Minecraft: Java Edition.")),
+        _ if upload => AppError::new("SKIN_UPLOAD_FAILED", tr!("Minecraft rechazó la skin o no pudo guardarla.", "Minecraft rejected or could not save the skin.")),
+        _ => AppError::new("SKIN_PROFILE_FAILED", tr!("No se pudo cargar el perfil de Minecraft.", "Could not load the Minecraft profile.")),
     })
 }
 
 pub async fn fetch_profile(token: &str) -> Result<Value> {
     let response = http::CLIENT.get(PROFILE).bearer_auth(token).timeout(std::time::Duration::from_secs(30)).send().await?;
     let body: Value = check(response, false).await?.json().await?;
-    read_profile(&body).ok_or_else(|| AppError::new("SKIN_PROFILE_FAILED", "Minecraft returned an invalid profile response."))
+    read_profile(&body).ok_or_else(|| AppError::new("SKIN_PROFILE_FAILED", tr!("Minecraft devolvió un perfil no válido.", "Minecraft returned an invalid profile response.")))
 }
 
 pub async fn upload(token: &str, input: &Value) -> Result<Value> {
     let variant = input["variant"].as_str().unwrap_or_default().to_string();
     if variant != "classic" && variant != "slim" {
-        return err("SKIN_UPLOAD_FAILED", "The selected skin model is not valid.");
+        return err("SKIN_UPLOAD_FAILED", tr!("El modelo de skin elegido no es válido.", "The selected skin model is not valid."));
     }
     let encoded = input["dataBase64"].as_str().unwrap_or_default().trim_start_matches("data:image/png;base64,");
     let data = B64.decode(encoded.split_whitespace().collect::<String>())
-        .map_err(|_| AppError::new("SKIN_FILE_INVALID", "The skin file is not a valid PNG."))?;
+        .map_err(|_| AppError::new("SKIN_FILE_INVALID", tr!("El archivo de skin no es un PNG válido.", "The skin file is not a valid PNG.")))?;
     file_value(&data, true)?;
     let part = reqwest::multipart::Part::bytes(data).file_name("skin.png").mime_str("image/png")?;
     let form = reqwest::multipart::Form::new().text("variant", variant).part("file", part);
@@ -139,16 +139,16 @@ fn valid_catalog_id(id: &str) -> bool {
 
 pub async fn catalog_download(id: &str) -> Result<Value> {
     if !valid_catalog_id(id) {
-        return err("SKIN_FILE_INVALID", "The skin id is not valid.");
+        return err("SKIN_FILE_INVALID", tr!("El identificador de la skin no es válido.", "The skin id is not valid."));
     }
     let data = http::get_bytes(&format!("{CATALOG}/{id}.png?from=pleton"), MAX_SKIN_BYTES).await?;
     file_value(&data, false)
 }
 
 pub async fn remote_texture(url: &str) -> Result<Value> {
-    let parsed = reqwest::Url::parse(url).map_err(|_| AppError::new("INVALID_URL", "The skin URL is not valid."))?;
+    let parsed = reqwest::Url::parse(url).map_err(|_| AppError::new("INVALID_URL", tr!("La dirección de la skin no es válida.", "The skin URL is not valid.")))?;
     if parsed.scheme() != "https" || parsed.host_str() != Some("textures.minecraft.net") {
-        return err("INVALID_URL", "Only Minecraft skin textures can be read.");
+        return err("INVALID_URL", tr!("Solo se pueden leer texturas de skin de Minecraft.", "Only Minecraft skin textures can be read."));
     }
     file_value(&http::get_bytes(parsed.as_str(), MAX_SKIN_BYTES).await?, true)
 }

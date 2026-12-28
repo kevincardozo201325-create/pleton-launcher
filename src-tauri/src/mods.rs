@@ -339,7 +339,7 @@ fn cached_jar(path: &Path, file_name: &str, signature: String) -> Jar {
 fn java_profile(id: &str) -> Result<Value> {
     let profile = profiles::get(id)?;
     if profile["edition"] != "java" || !profile["java"].is_object() {
-        return err("NOT_JAVA_PROFILE", "Los mods solo están disponibles para perfiles de Java Edition.");
+        return err("NOT_JAVA_PROFILE", tr!("Los mods solo están disponibles para perfiles de Java Edition.", "Mods are only available for Java Edition instances."));
     }
     Ok(profile)
 }
@@ -371,9 +371,9 @@ fn incompatibility(loader: &str, hint: &str) -> Value {
         return Value::Null;
     }
     json!(match (loader, hint) {
-        ("forge", "neoforge") => "Este mod es para NeoForge; este perfil usa Forge.".to_string(),
-        ("neoforge", "forge") => "Este mod es para Forge; este perfil usa NeoForge.".to_string(),
-        _ => format!("Este mod es para {hint}; este perfil usa {loader}."),
+        ("forge", "neoforge") => tr!("Este mod es para NeoForge; este perfil usa Forge.", "This mod is for NeoForge; this instance uses Forge.").to_string(),
+        ("neoforge", "forge") => tr!("Este mod es para Forge; este perfil usa NeoForge.", "This mod is for Forge; this instance uses NeoForge.").to_string(),
+        _ => tr!("Este mod es para {hint}; este perfil usa {loader}.", "This mod is for {hint}; this instance uses {loader}."),
     })
 }
 
@@ -492,7 +492,7 @@ pub fn overview(id: &str) -> Result<Value> {
         let mut key = [a.to_string(), b.to_string()];
         key.sort();
         if a != b && pairs.insert(key.join("|")) {
-            conflicts.push(json!({ "a": a, "b": b, "reason": "Declarado incompatible por el autor del mod." }));
+            conflicts.push(json!({ "a": a, "b": b, "reason": tr!("Declarado incompatible por el autor del mod.", "Declared incompatible by the mod author.") }));
         }
     };
     for (item, jar) in mods.iter().zip(&jars) {
@@ -522,7 +522,7 @@ pub fn overview(id: &str) -> Result<Value> {
 
 fn checked(dir: &Path, file_name: &str) -> Result<PathBuf> {
     if file_name.is_empty() || util::safe_file_name(file_name, "") != file_name {
-        return err("INVALID_MOD", "Nombre de mod inválido.");
+        return err("INVALID_MOD", tr!("Nombre de mod inválido.", "Invalid mod name."));
     }
     Ok(dir.join(file_name))
 }
@@ -531,13 +531,13 @@ pub fn toggle(id: &str, file_name: &str, enabled: bool) -> Result<Value> {
     let dir = directory(id)?;
     let current = checked(&dir, file_name)?;
     if !current.exists() {
-        return err("MOD_NOT_FOUND", "El mod ya no existe en la carpeta mods.");
+        return err("MOD_NOT_FOUND", tr!("El mod ya no existe en la carpeta mods.", "The mod is no longer in the mods folder."));
     }
     let disabled = file_name.to_lowercase().ends_with(".disabled");
     if enabled != !disabled {
         let target = if enabled { file_name[..file_name.len() - ".disabled".len()].to_string() } else { format!("{file_name}.disabled") };
         if dir.join(&target).exists() {
-            return err("MOD_CONFLICT", "Ya existe un archivo con ese nombre.");
+            return err("MOD_CONFLICT", tr!("Ya existe un archivo con ese nombre.", "A file with that name already exists."));
         }
         std::fs::rename(&current, dir.join(&target))?;
         let mut saved = sidecar(&dir);

@@ -25,7 +25,7 @@ fn dpapi(data: &[u8], protect: bool) -> Result<Vec<u8>> {
         }
     };
     if ok == 0 {
-        return err("ENCRYPTION_UNAVAILABLE", "Windows could not protect the data.");
+        return err("ENCRYPTION_UNAVAILABLE", tr!("Windows no pudo proteger los datos.", "Windows could not protect the data."));
     }
     // SAFETY: DPAPI returned a buffer of cbData bytes allocated with LocalAlloc.
     let bytes = unsafe { std::slice::from_raw_parts(output.pbData, output.cbData as usize) }.to_vec();
@@ -60,7 +60,7 @@ fn cipher() -> Result<Aes256Gcm> {
         None => *KEY.get_or_init(|| load_key().unwrap_or([0; 32])),
     };
     if key == [0; 32] {
-        return err("ENCRYPTION_UNAVAILABLE", "Windows could not protect the data.");
+        return err("ENCRYPTION_UNAVAILABLE", tr!("Windows no pudo proteger los datos.", "Windows could not protect the data."));
     }
     Ok(Aes256Gcm::new(&Key::<Aes256Gcm>::from(key)))
 }
@@ -73,7 +73,7 @@ pub fn encrypt(text: &str) -> Result<Vec<u8>> {
     let nonce: [u8; 12] = rand::random();
     let sealed = cipher()?
         .encrypt(&Nonce::from(nonce), text.as_bytes())
-        .map_err(|_| AppError::new("ENCRYPTION_UNAVAILABLE", "Could not encrypt the data."))?;
+        .map_err(|_| AppError::new("ENCRYPTION_UNAVAILABLE", tr!("No se pudieron cifrar los datos.", "Could not encrypt the data.")))?;
     let mut out = b"v10".to_vec();
     out.extend(nonce);
     out.extend(sealed);
@@ -85,11 +85,11 @@ pub fn decrypt(data: &[u8]) -> Result<String> {
         let nonce: [u8; 12] = data[3..15].try_into().unwrap_or_default();
         cipher()?
             .decrypt(&Nonce::from(nonce), &data[15..])
-            .map_err(|_| AppError::new("ENCRYPTION_UNAVAILABLE", "Could not decrypt the data."))?
+            .map_err(|_| AppError::new("ENCRYPTION_UNAVAILABLE", tr!("No se pudieron descifrar los datos.", "Could not decrypt the data.")))?
     } else {
         dpapi(data, false)?
     };
-    String::from_utf8(bytes).map_err(|_| AppError::new("ENCRYPTION_UNAVAILABLE", "Stored data is damaged."))
+    String::from_utf8(bytes).map_err(|_| AppError::new("ENCRYPTION_UNAVAILABLE", tr!("Los datos guardados están dañados.", "Stored data is damaged.")))
 }
 
 static SECRETS: std::sync::Mutex<()> = std::sync::Mutex::new(());

@@ -72,7 +72,7 @@ pub fn hash_file(path: &Path, algorithm: &str) -> Result<String> {
         "sha1" => hash_reader::<sha1::Sha1>(path),
         "sha256" => hash_reader::<sha2::Sha256>(path),
         "sha512" => hash_reader::<sha2::Sha512>(path),
-        _ => Err(AppError::new("UNKNOWN", "Unsupported hash")),
+        _ => Err(AppError::new("UNKNOWN", tr!("Tipo de hash no admitido", "Unsupported hash"))),
     }
 }
 
@@ -98,7 +98,7 @@ pub fn safe_join(parent: &Path, child: &str) -> Result<PathBuf> {
         match component {
             Component::Normal(part) if !part.to_string_lossy().contains(':') => out.push(part),
             Component::CurDir => {}
-            _ => return Err(AppError::new("UNSAFE_PATH", format!("Unsafe path: {child}"))),
+            _ => return Err(AppError::new("UNSAFE_PATH", tr!("Ruta insegura: {child}", "Unsafe path: {child}"))),
         }
     }
     Ok(out)

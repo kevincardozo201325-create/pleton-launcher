@@ -48,7 +48,7 @@ export function CrashModal({ profileId, diagnosis, code }: { profileId: string; 
   const copy = async () => {
     const report = [
       `PLETON · ${profile?.name ?? ''} · Minecraft ${profile?.java?.versionId ?? ''} ${profile?.java?.loader ?? ''}`,
-      `Código de salida: ${code ?? '?'} · ${kind} ${detail}`,
+      `${t('crash.exitCode')}: ${code ?? '?'} · ${kind} ${detail}`,
       '',
       ...(lines ?? []).slice(-80)
     ].join('\n')

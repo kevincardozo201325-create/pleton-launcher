@@ -35,7 +35,7 @@ fn or_now(value: &Value) -> Value {
 
 pub async fn search(query: &Value) -> Result<Value> {
     if query["edition"] != "java" {
-        return err("PROVIDER_EDITION_MISMATCH", "Modrinth does not host Minecraft: Bedrock Edition content.");
+        return err("PROVIDER_EDITION_MISMATCH", tr!("Modrinth no tiene contenido de Minecraft: Bedrock Edition.", "Modrinth does not host Minecraft: Bedrock Edition content."));
     }
     let key = format!("mr:search:{query}");
     if let Some(hit) = cache::get(&key, 60) {
@@ -128,7 +128,7 @@ pub async fn project(id: &str) -> Result<Value> {
     }
     let raw = http::get_json(&format!("{API}/project/{}", segment(id))).await?;
     if !raw["id"].is_string() {
-        return err("PROJECT_NOT_FOUND", "This Modrinth project could not be found.");
+        return err("PROJECT_NOT_FOUND", tr!("No se encontró este proyecto de Modrinth.", "This Modrinth project could not be found."));
     }
     let author = match raw["team"].as_str() {
         Some(team) => team_author(team).await,
@@ -242,7 +242,7 @@ pub async fn versions(query: &Value) -> Result<Value> {
 pub async fn version_by_id(version_id: &str, project_id: Option<&str>) -> Result<Value> {
     let raw = http::get_json(&format!("{API}/version/{}", segment(version_id))).await?;
     if !raw["id"].is_string() {
-        return err("VERSION_NOT_FOUND", "This Modrinth version could not be found.");
+        return err("VERSION_NOT_FOUND", tr!("No se encontró esta versión de Modrinth.", "This Modrinth version could not be found."));
     }
     let info = project(project_id.unwrap_or_else(|| raw["project_id"].as_str().unwrap_or(""))).await?;
     Ok(map_version(&raw, &info))

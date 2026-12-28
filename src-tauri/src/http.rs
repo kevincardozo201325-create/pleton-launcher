@@ -42,14 +42,14 @@ pub async fn json(url: &str, headers: &[(&str, &str)], body: Option<&Value>, tim
                     return Ok(response.json().await?);
                 }
                 if status.as_u16() == 429 {
-                    return err("RATE_LIMITED", "Rate limited by the provider. Try again in a moment.");
+                    return err("RATE_LIMITED", tr!("El proveedor limitó las peticiones. Vuelve a intentarlo en un momento.", "Rate limited by the provider. Try again in a moment."));
                 }
                 if status.is_server_error() && attempt < 2 {
                     tokio::time::sleep(Duration::from_millis(600 * (attempt + 1))).await;
                     continue;
                 }
                 let code = if matches!(status.as_u16(), 401 | 403) { "FORBIDDEN" } else { "HTTP_ERROR" };
-                return err(code, format!("HTTP {} from {}", status.as_u16(), host(url)));
+                return err(code, tr!("HTTP {} desde {}", "HTTP {} from {}", status.as_u16(), host(url)));
             }
             Err(e) => {
                 last = e.without_url().to_string();
@@ -59,7 +59,7 @@ pub async fn json(url: &str, headers: &[(&str, &str)], body: Option<&Value>, tim
             }
         }
     }
-    err("NETWORK", format!("Could not reach {}: {last}", host(url)))
+    err("NETWORK", tr!("No se pudo conectar con {}: {last}", "Could not reach {}: {last}", host(url)))
 }
 
 pub async fn get_json(url: &str) -> Result<Value> {
@@ -73,7 +73,7 @@ pub async fn get_bytes(url: &str, max: usize) -> Result<Vec<u8>> {
     while let Some(chunk) = stream.next().await {
         out.extend_from_slice(&chunk?);
         if out.len() > max {
-            return err("DOWNLOAD_FAILED", "The file is larger than expected.");
+            return err("DOWNLOAD_FAILED", tr!("El archivo es más grande de lo esperado.", "The file is larger than expected."));
         }
     }
     Ok(out)
@@ -118,7 +118,7 @@ pub async fn download(
     let result: Result<()> = async {
         let response = CLIENT.get(url).send().await?;
         if !response.status().is_success() {
-            return err("DOWNLOAD_FAILED", format!("Download failed with HTTP {}", response.status().as_u16()));
+            return err("DOWNLOAD_FAILED", tr!("La descarga falló con HTTP {}", "Download failed with HTTP {}", response.status().as_u16()));
         }
         let total = response.content_length().unwrap_or(0);
         let mut received = 0u64;
@@ -128,10 +128,10 @@ pub async fn download(
             // A stalled connection must not hang the whole install.
             let next = tokio::time::timeout(Duration::from_secs(60), stream.next())
                 .await
-                .map_err(|_| AppError::new("TIMEOUT", "The download stopped responding."))?;
+                .map_err(|_| AppError::new("TIMEOUT", tr!("La descarga dejó de responder.", "The download stopped responding.")))?;
             let Some(chunk) = next else { break };
             if cancel.is_some_and(|c| c.load(Ordering::Relaxed)) {
-                return err("ABORTED", "Download cancelled.");
+                return err("ABORTED", tr!("Descarga cancelada.", "Download cancelled."));
             }
             let chunk = chunk?;
             file.write_all(&chunk)?;
@@ -140,7 +140,7 @@ pub async fn download(
         }
         drop(file);
         if !hashes.matches(&pending) {
-            return err("CHECKSUM_MISMATCH", "The downloaded file failed integrity verification.");
+            return err("CHECKSUM_MISMATCH", tr!("El archivo descargado no pasó la verificación de integridad.", "The downloaded file failed integrity verification."));
         }
         let _ = std::fs::remove_file(destination);
         std::fs::rename(&pending, destination)?;

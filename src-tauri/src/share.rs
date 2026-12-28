@@ -23,7 +23,7 @@ pub fn encode(payload: &Value) -> Result<String> {
 }
 
 fn invalid<T>() -> Result<T> {
-    err("SHARE_CODE_INVALID", "Ese código no es válido o está incompleto. Pide que te lo copien entero.")
+    err("SHARE_CODE_INVALID", tr!("Ese código no es válido o está incompleto. Pide que te lo copien entero.", "That code is not valid or is incomplete. Ask for the whole message to be copied again."))
 }
 
 fn id(value: &Value) -> Option<&str> {
@@ -70,7 +70,7 @@ pub fn decode(text: &str) -> Result<Value> {
 pub async fn export(profile_id: &str) -> Result<Value> {
     let profile = profiles::get(profile_id)?;
     if profile["edition"] != "java" {
-        return err("NOT_JAVA_PROFILE", "Solo las instancias de Java Edition se pueden compartir con un código.");
+        return err("NOT_JAVA_PROFILE", tr!("Solo las instancias de Java Edition se pueden compartir con un código.", "Only Java Edition instances can be shared."));
     }
     let game = profiles::game_dir(profile_id)?;
     let saved = mods::sidecar(&game.join("mods"));
@@ -128,7 +128,7 @@ pub async fn export(profile_id: &str) -> Result<Value> {
     }
     payload["o"] = json!(missing.iter().take(12).collect::<Vec<_>>());
     if included > MAX_FILES {
-        return err("SHARE_TOO_LARGE", "La instancia tiene demasiados archivos para un código.");
+        return err("SHARE_TOO_LARGE", tr!("La instancia tiene demasiados archivos para un código.", "This instance has too many files to be shared."));
     }
     Ok(json!({ "code": encode(&payload)?, "name": profile["name"], "included": included, "missing": missing }))
 }
@@ -207,7 +207,7 @@ async fn resolve(payload: &Value) -> Result<(Vec<Item>, usize)> {
     let pairs: Vec<(i64, i64)> = payload["c"].as_array().into_iter().flatten().filter_map(|p| Some((p[0].as_i64()?, p[1].as_i64()?))).collect();
     if !pairs.is_empty() {
         if !curseforge::configured() {
-            return err("CURSEFORGE_REQUIRED", "Esta instancia usa mods de CurseForge. Añade tu clave de CurseForge en Ajustes y vuelve a pegar el código.");
+            return err("CURSEFORGE_REQUIRED", tr!("Esta instancia usa mods de CurseForge. Añade tu clave de CurseForge en Ajustes y vuelve a pegar el código.", "This instance uses CurseForge mods. Add your CurseForge key in Settings and paste the message again."));
         }
         let files = curseforge::files_by_ids(&pairs.iter().map(|p| p.1).collect::<Vec<_>>()).await?;
         let found = curseforge::mods_by_ids(&pairs.iter().map(|p| p.0).collect::<Vec<_>>()).await?;
@@ -324,7 +324,7 @@ pub async fn install(code: &str) -> Result<Value> {
         "java": { "versionId": payload["g"], "loader": payload["l"], "loaderVersion": payload["lv"], "jvmArgs": settings::str_at("/java/defaultJvmArgs") }
     }))?;
     let id = profile["id"].as_str().unwrap_or_default().to_string();
-    let operation = Operation::new(&format!("Instalando {name}"), "", "modpack");
+    let operation = Operation::new(&tr!("Instalando {name}", "Installing {name}"), "", "modpack");
     let result = fill(&id, &name, &items, &operation).await;
     if result.is_err() {
         let _ = profiles::remove(&id);

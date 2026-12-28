@@ -35,7 +35,7 @@ pub fn segments(name: &str) -> Result<Vec<&str>> {
         // Windows ignores trailing dots and spaces, so ".. " can also mean "..".
         || parts.iter().any(|s| s.chars().all(|c| c == '.' || c == ' '));
     if unsafe_entry {
-        return err("ARCHIVE_UNSAFE", format!("Unsafe archive entry: {name}"));
+        return err("ARCHIVE_UNSAFE", tr!("Entrada insegura en el archivo comprimido: {name}", "Unsafe archive entry: {name}"));
     }
     Ok(parts)
 }
@@ -53,7 +53,7 @@ pub fn extract_prefix(archive: &Path, target: &Path, prefix: &str) -> Result<usi
         }
         let Some(rest) = name.strip_prefix(prefix) else { continue };
         if entry.is_symlink() {
-            return err("ARCHIVE_UNSAFE", format!("Archive contains a symbolic link: {name}"));
+            return err("ARCHIVE_UNSAFE", tr!("El archivo comprimido contiene un enlace simbólico: {name}", "Archive contains a symbolic link: {name}"));
         }
         let parts = segments(rest)?;
         if parts.is_empty() {
@@ -71,7 +71,7 @@ pub fn extract_prefix(archive: &Path, target: &Path, prefix: &str) -> Result<usi
         let mut file = std::fs::File::create(&destination)?;
         let written = std::io::copy(&mut (&mut entry).take(declared + 1), &mut file)?;
         if written != declared {
-            return err("ARCHIVE_INVALID", format!("Archive entry does not match its declared size: {name}"));
+            return err("ARCHIVE_INVALID", tr!("Una entrada del archivo comprimido no coincide con su tamaño: {name}", "Archive entry does not match its declared size: {name}"));
         }
         count += 1;
     }

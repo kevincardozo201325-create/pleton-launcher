@@ -75,7 +75,7 @@ pub async fn check() -> Value {
     }
     let current = env!("CARGO_PKG_VERSION");
     if !settings::flag_at("/updates/enabled") {
-        return set(json!({ "state": "unconfigured", "version": current, "message": "Las actualizaciones están desactivadas." }));
+        return set(json!({ "state": "unconfigured", "version": current, "message": tr!("Las actualizaciones están desactivadas.", "Updates are turned off.") }));
     }
     set(json!({ "state": "checking", "version": current }));
     let headers = [("Accept", "application/vnd.github+json"), ("X-GitHub-Api-Version", "2022-11-28")];
@@ -83,7 +83,7 @@ pub async fn check() -> Value {
         let tag = release["tag_name"].as_str().unwrap_or("").to_string();
         match numbers(&tag) {
             Some(latest) if release["draft"] != true && release["prerelease"] != true => Ok((latest, tag, release)),
-            _ => Err(AppError::new("UNKNOWN", "La última versión publicada no es válida.")),
+            _ => Err(AppError::new("UNKNOWN", tr!("La última versión publicada no es válida.", "The latest published version is not valid."))),
         }
     });
     match found {
@@ -142,7 +142,7 @@ pub fn install() -> Result<Value> {
     match current["state"].as_str() {
         Some("downloaded") => {
             let Some(path) = READY.lock().unwrap().clone() else {
-                return err("UPDATE_FAILED", "The downloaded installer is gone.");
+                return err("UPDATE_FAILED", tr!("El instalador descargado ya no está.", "The downloaded installer is gone."));
             };
             // /P shows only a progress bar, /R reopens PLETON when done.
             std::process::Command::new(path)

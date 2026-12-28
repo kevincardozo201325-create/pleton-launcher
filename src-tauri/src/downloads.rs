@@ -152,7 +152,7 @@ pub struct Request {
 /// Queues a file and returns its id. A file that is already valid completes at once.
 pub fn enqueue(request: Request) -> Result<String> {
     if !request.url.starts_with("https://") {
-        return err("UNSAFE_URL", "Only HTTPS downloads are allowed.");
+        return err("UNSAFE_URL", tr!("Solo se permiten descargas por HTTPS.", "Only HTTPS downloads are allowed."));
     }
     let destination = request.destination.to_string_lossy().into_owned();
     {
@@ -274,10 +274,10 @@ pub async fn wait_for(id: &str) -> Result<()> {
         let changed = CHANGED.notified();
         let current = find(&mut STATE.lock().unwrap(), id).map(|i| (status(i).to_string(), i.view["error"].as_str().map(str::to_string)));
         match current {
-            None => return err("DOWNLOAD_NOT_FOUND", "Download not found."),
+            None => return err("DOWNLOAD_NOT_FOUND", tr!("No se encontró la descarga.", "Download not found.")),
             Some((s, _)) if s == "completed" => return Ok(()),
             Some((s, e)) if s == "failed" || s == "cancelled" => {
-                return err("DOWNLOAD_FAILED", e.unwrap_or_else(|| "Download cancelled.".to_string()))
+                return err("DOWNLOAD_FAILED", e.unwrap_or_else(|| tr!("Descarga cancelada.", "Download cancelled.").to_string()))
             }
             _ => {
                 let _ = tokio::time::timeout(Duration::from_millis(500), changed).await;
@@ -384,7 +384,7 @@ impl Operation {
 impl Drop for Operation {
     fn drop(&mut self) {
         if !self.done {
-            self.finish("failed", "failed", Some(&AppError::new("OPERATION_FAILED", "Interrupted.")));
+            self.finish("failed", "failed", Some(&AppError::new("OPERATION_FAILED", tr!("Interrumpido.", "Interrupted."))));
         }
     }
 }

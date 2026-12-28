@@ -22,7 +22,7 @@ pub fn check_id(id: &str) -> Result<()> {
     if profiles::valid_version_id(id) || (id.len() <= 80 && !id.contains(['/', '\\', ':']) && !id.starts_with('.') && !id.is_empty()) {
         Ok(())
     } else {
-        err("INVALID_VERSION", "Invalid Minecraft version id.")
+        err("INVALID_VERSION", tr!("Versión de Minecraft no válida.", "Invalid Minecraft version id."))
     }
 }
 
@@ -36,7 +36,7 @@ pub async fn manifest(force: bool) -> Result<Value> {
     }
     let fetched = http::json(MANIFEST_URL, &[], None, 30).await.and_then(|raw| {
         let Some(versions) = raw["versions"].as_array().filter(|v| !v.is_empty()) else {
-            return err("MANIFEST_INVALID", "Mojang returned an invalid version manifest.");
+            return err("MANIFEST_INVALID", tr!("Mojang devolvió una lista de versiones no válida.", "Mojang returned an invalid version manifest."));
         };
         let versions: Vec<Value> = versions
             .iter()
@@ -49,7 +49,7 @@ pub async fn manifest(force: bool) -> Result<Value> {
             util::write_json(&cache, &value)?;
             Ok(value)
         }
-        Err(e) => disk.ok_or_else(|| AppError::new("MANIFEST_UNAVAILABLE", format!("Could not load the Minecraft version list: {e}"))),
+        Err(e) => disk.ok_or_else(|| AppError::new("MANIFEST_UNAVAILABLE", tr!("No se pudo cargar la lista de versiones de Minecraft: {e}", "Could not load the Minecraft version list: {e}"))),
     }
 }
 
@@ -59,7 +59,7 @@ pub async fn find(id: &str) -> Result<Value> {
         .as_array()
         .and_then(|a| a.iter().find(|v| v["id"] == id))
         .cloned()
-        .ok_or_else(|| AppError::new("VERSION_NOT_FOUND", format!("Minecraft version {id} is not available from Mojang.")))
+        .ok_or_else(|| AppError::new("VERSION_NOT_FOUND", tr!("Mojang no ofrece la versión {id} de Minecraft.", "Minecraft version {id} is not available from Mojang.")))
 }
 
 pub fn local(id: &str) -> Option<Value> {
@@ -80,7 +80,7 @@ pub async fn version_json(id: &str) -> Result<Value> {
     let meta = find(id).await?;
     let value = http::get_json(meta["url"].as_str().unwrap_or_default()).await?;
     if !value["id"].is_string() {
-        return err("VERSION_INVALID", format!("Mojang returned invalid metadata for Minecraft {id}."));
+        return err("VERSION_INVALID", tr!("Mojang devolvió datos no válidos para Minecraft {id}.", "Mojang returned invalid metadata for Minecraft {id}."));
     }
     util::write_json(&cached, &value)?;
     Ok(value)
@@ -89,7 +89,7 @@ pub async fn version_json(id: &str) -> Result<Value> {
 /// Installed inheritance chain, child first.
 pub fn chain(id: &str) -> Result<Vec<Value>> {
     let Some(mut current) = local(id) else {
-        return err("VERSION_NOT_INSTALLED", format!("Minecraft {id} is not installed yet."));
+        return err("VERSION_NOT_INSTALLED", tr!("Minecraft {id} todavía no está instalado.", "Minecraft {id} is not installed yet."));
     };
     let mut chain = Vec::new();
     loop {
@@ -97,7 +97,7 @@ pub fn chain(id: &str) -> Result<Vec<Value>> {
         chain.push(current);
         match parent {
             Some(p) if chain.len() < 12 => {
-                current = local(&p).ok_or_else(|| AppError::new("VERSION_NOT_INSTALLED", format!("Minecraft {p} is not installed yet.")))?;
+                current = local(&p).ok_or_else(|| AppError::new("VERSION_NOT_INSTALLED", tr!("Minecraft {p} todavía no está instalado.", "Minecraft {p} is not installed yet.")))?;
             }
             _ => return Ok(chain),
         }

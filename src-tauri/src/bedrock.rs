@@ -27,7 +27,7 @@ async fn powershell(script: &str) -> Result<String> {
     match process::capture("powershell.exe", &args, 25).await {
         Some((true, out, _)) => Ok(out.trim_start_matches('\u{feff}').trim().to_string()),
         Some((false, _, error)) => err("BEDROCK_DETECTION_FAILED", error.trim().to_string()),
-        None => err("TIMEOUT", "PowerShell did not answer in time."),
+        None => err("TIMEOUT", tr!("PowerShell no respondió a tiempo.", "PowerShell did not answer in time.")),
     }
 }
 
@@ -190,7 +190,7 @@ pub async fn refresh() {
 async fn data() -> Result<Data> {
     let status = status(true).await;
     let Some(family) = status["packageFamilyName"].as_str() else {
-        return err("BEDROCK_NOT_INSTALLED", "Minecraft: Bedrock Edition is not installed from the Microsoft Store.");
+        return err("BEDROCK_NOT_INSTALLED", tr!("Minecraft: Bedrock Edition no está instalado desde Microsoft Store.", "Minecraft: Bedrock Edition is not installed from the Microsoft Store."));
     };
     let data = locate(family, status["installLocation"].as_str());
     std::fs::create_dir_all(data.content.join("resource_packs"))?;
@@ -292,22 +292,22 @@ async fn application_id() -> Option<String> {
 
 pub async fn launch() -> Result<()> {
     if running() {
-        return err("GAME_RUNNING", "Minecraft is already running.");
+        return err("GAME_RUNNING", tr!("Minecraft ya está abierto.", "Minecraft is already running."));
     }
     let status = status(true).await;
     let Some(family) = status["packageFamilyName"].as_str() else {
-        return err("BEDROCK_NOT_INSTALLED", "Minecraft: Bedrock Edition was not found. Install it from the Microsoft Store first.");
+        return err("BEDROCK_NOT_INSTALLED", tr!("No se encontró Minecraft: Bedrock Edition. Instálalo primero desde Microsoft Store.", "Minecraft: Bedrock Edition was not found. Install it from the Microsoft Store first."));
     };
     if status["running"] == true {
-        return err("GAME_RUNNING", "Minecraft: Bedrock Edition is already running.");
+        return err("GAME_RUNNING", tr!("Minecraft: Bedrock Edition ya está abierto.", "Minecraft: Bedrock Edition is already running."));
     }
     let Some(app) = application_id().await else {
-        return err("BEDROCK_LAUNCH_FAILED", "Windows does not list an application to start for Minecraft Bedrock.");
+        return err("BEDROCK_LAUNCH_FAILED", tr!("Windows no indica qué aplicación abrir para Minecraft Bedrock.", "Windows does not list an application to start for Minecraft Bedrock."));
     };
     std::process::Command::new("explorer.exe")
         .arg(format!("shell:appsFolder\\{family}!{app}"))
         .spawn()
-        .map_err(|e| AppError::new("BEDROCK_LAUNCH_FAILED", format!("Could not start Minecraft Bedrock: {e}")))?;
+        .map_err(|e| AppError::new("BEDROCK_LAUNCH_FAILED", tr!("No se pudo abrir Minecraft Bedrock: {e}", "Could not start Minecraft Bedrock: {e}")))?;
     let started_at = util::now_ms();
     *SESSION.lock().unwrap() = Some(Session { started_at, pid: Value::Null, stopped: false });
     events::emit(events::GAME_STATE, state_value());
@@ -453,7 +453,7 @@ fn import_extracted(root: &Path, data: &Data, imported: &mut Vec<String>, depth:
 /// Returns how many items were installed and a message for the user.
 pub async fn import(paths: &[PathBuf]) -> Result<(usize, String)> {
     if paths.is_empty() {
-        return Ok((0, "No se seleccionaron archivos.".into()));
+        return Ok((0, tr!("No se seleccionaron archivos.", "No files were selected.").into()));
     }
     let data = data().await?;
     let staging = settings::data_root().join("bedrock-staging").join(format!("import-{}", util::now_ms()));
@@ -471,23 +471,23 @@ pub async fn import(paths: &[PathBuf]) -> Result<(usize, String)> {
     let _ = std::fs::remove_dir_all(&staging);
     invalidate();
     if imported.is_empty() {
-        return Ok((0, "No se encontraron packs o mundos válidos para Minecraft Bedrock (.mcpack, .mcaddon o .mcworld).".into()));
+        return Ok((0, tr!("No se encontraron packs o mundos válidos para Minecraft Bedrock (.mcpack, .mcaddon o .mcworld).", "No valid packs or worlds for Minecraft Bedrock were found (.mcpack, .mcaddon or .mcworld).").into()));
     }
     let preview = imported.iter().take(3).cloned().collect::<Vec<_>>().join(", ");
     let more = if imported.len() > 3 { "…" } else { "" };
-    Ok((imported.len(), format!("{} contenido(s) instalado(s): {preview}{more}", imported.len())))
+    Ok((imported.len(), tr!("{} contenido(s) instalado(s): {preview}{more}", "{} item(s) installed: {preview}{more}", imported.len())))
 }
 
 pub async fn delete_pack(folder: &str, kind: &str) -> Result<()> {
     let parent = match kind {
         "resource" => "resource_packs",
         "behavior" => "behavior_packs",
-        _ => return err("INVALID_PACK", "Only resource and behavior packs can be removed."),
+        _ => return err("INVALID_PACK", tr!("Solo se pueden quitar packs de recursos y de comportamiento.", "Only resource and behavior packs can be removed.")),
     };
     let parent = data().await?.content.join(parent);
     let target = util::safe_join(&parent, folder)?;
     if target == parent {
-        return err("UNSAFE_PATH", "Refusing to delete outside the Bedrock content folder.");
+        return err("UNSAFE_PATH", tr!("No se borra nada fuera de la carpeta de contenido de Bedrock.", "Refusing to delete outside the Bedrock content folder."));
     }
     util::remove_path(&target)?;
     invalidate();

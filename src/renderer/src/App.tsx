@@ -7,6 +7,7 @@ import { loadCustomFont } from './lib/customFonts'
 import { useT } from './lib/useT'
 import { TitleBar } from './components/TitleBar'
 import { Sidebar } from './components/Sidebar'
+import { AppBackground } from './components/AppBackground'
 import { GameDock } from './components/GameDock'
 import { Modal } from './components/Modal'
 import { Toasts } from './components/Toasts'
@@ -293,6 +294,7 @@ export function App() {
   if (!settings.onboarded) {
     return (
       <div className="app app-ready">
+        <AppBackground />
         <TitleBar />
         <OnboardingPage />
         <Modal />
@@ -335,7 +337,8 @@ export function App() {
       <TitleBar />
       <div className="app-body">
         <Sidebar />
-        <div className="main-stage">
+        <div className="main-stage on-pattern">
+          <AppBackground />
           <main className="main-scroll" ref={scrollRef}>
             <PageErrorBoundary key={routeKey} onBack={() => useApp.getState().navigate({ page: 'profiles' })}>
               {page}

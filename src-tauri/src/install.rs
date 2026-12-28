@@ -49,7 +49,7 @@ pub fn maven_path(name: &str) -> Result<String> {
     let (coordinates, extension) = name.split_once('@').unwrap_or((name, "jar"));
     let parts: Vec<&str> = coordinates.split(':').collect();
     if parts.len() < 3 || parts.iter().any(|p| p.is_empty() || p.contains(['/', '\\']) || *p == "..") {
-        return err("INVALID_LIBRARY", format!("Invalid Maven coordinate: {name}"));
+        return err("INVALID_LIBRARY", tr!("Coordenada Maven no válida: {name}", "Invalid Maven coordinate: {name}"));
     }
     let classifier = parts.get(3).map(|c| format!("-{c}")).unwrap_or_default();
     Ok(format!("{}/{}/{}/{}-{}{classifier}.{extension}", parts[0].replace('.', "/"), parts[1], parts[2], parts[1], parts[2]))
@@ -140,7 +140,7 @@ async fn base_version(id: &str, report: &Report<'_>) -> Result<Value> {
         )
         .await?;
     }
-    let value = meta::local(id).ok_or_else(|| AppError::new("VERSION_INVALID", format!("Could not read the metadata for Minecraft {id}.")))?;
+    let value = meta::local(id).ok_or_else(|| AppError::new("VERSION_INVALID", tr!("No se pudieron leer los datos de Minecraft {id}.", "Could not read the metadata for Minecraft {id}.")))?;
     let client = &value["downloads"]["client"];
     if let Some(url) = client["url"].as_str() {
         let jar = meta::jar_path(id);
@@ -172,7 +172,7 @@ async fn assets(version: &Value, report: &Report<'_>) -> Result<()> {
     }
     let index: Value = util::read_json(&index_path);
     let Some(objects) = index["objects"].as_object() else {
-        return err("ASSET_INDEX_INVALID", "The asset index could not be read.");
+        return err("ASSET_INDEX_INVALID", tr!("No se pudo leer el índice de recursos.", "The asset index could not be read."));
     };
     let tasks = objects
         .values()
@@ -225,7 +225,7 @@ async fn run_installer(java_path: &str, installer: &Path, report: &Report<'_>) -
         .stderr(Stdio::piped())
         .kill_on_drop(true)
         .spawn()
-        .map_err(|e| AppError::new("LOADER_INSTALL_FAILED", format!("The loader installer could not run: {e}")))?;
+        .map_err(|e| AppError::new("LOADER_INSTALL_FAILED", tr!("No se pudo ejecutar el instalador del loader: {e}", "The loader installer could not run: {e}")))?;
     let stdout = child.stdout.take();
     let stderr = child.stderr.take();
     let drain = async {
@@ -248,11 +248,11 @@ async fn run_installer(java_path: &str, installer: &Path, report: &Report<'_>) -
     };
     let status = tokio::time::timeout(std::time::Duration::from_secs(20 * 60), drain)
         .await
-        .map_err(|_| AppError::new("LOADER_INSTALL_TIMEOUT", "The loader installer took too long and was stopped."))??;
+        .map_err(|_| AppError::new("LOADER_INSTALL_TIMEOUT", tr!("El instalador del loader tardó demasiado y se detuvo.", "The loader installer took too long and was stopped.")))??;
     if status.success() {
         Ok(())
     } else {
-        err("LOADER_INSTALL_FAILED", format!("The loader installer exited with code {}.", status.code().unwrap_or(-1)))
+        err("LOADER_INSTALL_FAILED", tr!("El instalador del loader terminó con el código {}.", "The loader installer exited with code {}.", status.code().unwrap_or(-1)))
     }
 }
 
@@ -298,7 +298,7 @@ async fn loader(data: &Value, java_path: &str, report: &Report<'_>) -> Result<St
         _ => return Ok(version.to_string()),
     };
     let Some(expected) = data["loaderVersion"].as_str().filter(|v| meta::check_id(v).is_ok()) else {
-        return err("LOADER_VERSION_REQUIRED", format!("Choose a {label} version for this profile."));
+        return err("LOADER_VERSION_REQUIRED", tr!("Elige una versión de {label} para esta instancia.", "Choose a {label} version for this profile."));
     };
     if let Some(resolved) = data["resolvedVersionId"].as_str().filter(|r| meta::local(r).is_some()) {
         return Ok(resolved.to_string());
@@ -308,7 +308,7 @@ async fn loader(data: &Value, java_path: &str, report: &Report<'_>) -> Result<St
         let base = if kind == "fabric" { FABRIC } else { QUILT };
         let json = http::json(&format!("{base}/versions/loader/{version}/{expected}/profile/json"), &[], None, 30).await?;
         let Some((id, libraries)) = json["id"].as_str().zip(json["libraries"].as_array()) else {
-            return err("LOADER_METADATA_INVALID", format!("{label} returned invalid loader metadata."));
+            return err("LOADER_METADATA_INVALID", tr!("{label} devolvió datos de loader no válidos.", "{label} returned invalid loader metadata."));
         };
         meta::check_id(id)?;
         util::write_json(&meta::json_path(id), &json)?;
@@ -332,7 +332,7 @@ async fn loader(data: &Value, java_path: &str, report: &Report<'_>) -> Result<St
     }
     run_installer(java_path, &installer, report).await?;
     let Some(installed) = installed_loader(version, kind, expected) else {
-        return err("LOADER_INSTALL_FAILED", format!("{label} finished but no matching version was found."));
+        return err("LOADER_INSTALL_FAILED", tr!("{label} terminó pero no se encontró la versión correspondiente.", "{label} finished but no matching version was found."));
     };
     if let Some(libraries) = meta::local(&installed).and_then(|v| v["libraries"].as_array().cloned()) {
         download_all(library_tasks(&libraries)?, "loader", (95.0, 97.0), report).await?;
@@ -345,7 +345,7 @@ static LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 pub async fn prepare(id: &str, report: &Report<'_>) -> Result<Value> {
     let profile = profiles::get(id)?;
     if profile["edition"] != "java" || !profile["java"].is_object() {
-        return err("NOT_JAVA_PROFILE", "This profile is not a Minecraft: Java Edition profile.");
+        return err("NOT_JAVA_PROFILE", tr!("Esta instancia no es de Minecraft: Java Edition.", "This profile is not a Minecraft: Java Edition profile."));
     }
     // Two installs writing the same files would corrupt each other.
     let _guard = LOCK.lock().await;

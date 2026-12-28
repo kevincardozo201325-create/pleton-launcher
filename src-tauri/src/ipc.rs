@@ -13,7 +13,7 @@ pub async fn pleton(window: WebviewWindow, channel: String, args: Vec<Value>) ->
     // Handlers run on their own task so a panic becomes an error instead of a hung promise.
     let outcome = tokio::spawn(async move { handle(window, &name, args).await })
         .await
-        .unwrap_or_else(|_| err("UNKNOWN", "Error inesperado de PLETON."));
+        .unwrap_or_else(|_| err("UNKNOWN", tr!("Error inesperado de PLETON.", "Unexpected PLETON error.")));
     match outcome {
         Ok(data) => json!({ "ok": true, "data": data }),
         Err(e) => {
@@ -119,20 +119,20 @@ fn boot_core() -> Value {
 }
 
 fn migrate_data_root(new_root: &str) -> Result<()> {
-    let new_root = std::path::absolute(new_root.trim()).map_err(|_| AppError::new("INVALID_PATH", "Choose a valid folder for the data directory."))?;
+    let new_root = std::path::absolute(new_root.trim()).map_err(|_| AppError::new("INVALID_PATH", tr!("Elige una carpeta válida para los datos.", "Choose a valid folder for the data directory.")))?;
     let old_root = settings::data_root();
     let lower = |p: &Path| p.to_string_lossy().to_lowercase();
     if lower(&old_root) == lower(&new_root) {
         return Ok(());
     }
     if game::running() || bedrock::running() {
-        return err("GAME_RUNNING", "Cierra Minecraft antes de cambiar la carpeta de datos.");
+        return err("GAME_RUNNING", tr!("Cierra Minecraft antes de cambiar la carpeta de datos.", "Close Minecraft before changing the data folder."));
     }
     let inside = |a: &Path, b: &Path| lower(a).starts_with(&format!("{}\\", lower(b)));
     if inside(&new_root, &old_root) || inside(&old_root, &new_root) {
-        return err("INVALID_PATH", "La nueva carpeta no puede estar dentro de la carpeta de datos actual (ni contenerla).");
+        return err("INVALID_PATH", tr!("La nueva carpeta no puede estar dentro de la carpeta de datos actual (ni contenerla).", "The new folder cannot be inside the current data folder, or contain it."));
     }
-    std::fs::create_dir_all(&new_root).map_err(|_| AppError::new("INVALID_PATH", "La carpeta seleccionada no se puede escribir."))?;
+    std::fs::create_dir_all(&new_root).map_err(|_| AppError::new("INVALID_PATH", tr!("La carpeta seleccionada no se puede escribir.", "The selected folder is not writable.")))?;
     util::copy_dir(&old_root, &new_root, false)?;
     settings::apply_data_root(&new_root.to_string_lossy());
     java::invalidate();
@@ -151,15 +151,15 @@ static LAUNCHING: AtomicBool = AtomicBool::new(false);
 
 async fn launch_java(id: &str, window: &WebviewWindow) -> Result<()> {
     if game::running() || bedrock::running() || LAUNCHING.swap(true, Ordering::SeqCst) {
-        return err("GAME_RUNNING", "Minecraft ya se está iniciando o está en ejecución.");
+        return err("GAME_RUNNING", tr!("Minecraft ya se está iniciando o está en ejecución.", "Minecraft is already starting or running."));
     }
     let result = async {
         let profile = profiles::get(id)?;
         if profile["edition"] != "java" {
-            return err("NOT_JAVA_PROFILE", "Este perfil es de Bedrock Edition.");
+            return err("NOT_JAVA_PROFILE", tr!("Este perfil es de Bedrock Edition.", "This instance is Bedrock Edition."));
         }
         let operation = downloads::Operation::new(
-            &format!("Iniciando {}", profile["name"].as_str().unwrap_or_default()),
+            &tr!("Iniciando {}", "Starting {}", profile["name"].as_str().unwrap_or_default()),
             &subtitle(&profile),
             "game",
         );
@@ -220,7 +220,7 @@ async fn handle(window: WebviewWindow, channel: &str, args: Vec<Value>) -> Resul
             let url = a.text(0);
             let lower = url.to_lowercase();
             if !(lower.starts_with("http://") || lower.starts_with("https://")) {
-                return err("INVALID_URL", "Only http and https links can be opened.");
+                return err("INVALID_URL", tr!("Solo se pueden abrir enlaces http y https.", "Only http and https links can be opened."));
             }
             open::that_detached(&url).map_err(|e| AppError::new("OPEN_PATH_FAILED", e.to_string()))?;
             done
@@ -330,10 +330,10 @@ async fn handle(window: WebviewWindow, channel: &str, args: Vec<Value>) -> Resul
             let id = a.text(0);
             let profile = profiles::get(&id)?;
             if profile["edition"] != "java" {
-                return err("NOT_JAVA_PROFILE", "La preparación solo aplica a perfiles de Java Edition.");
+                return err("NOT_JAVA_PROFILE", tr!("La preparación solo aplica a perfiles de Java Edition.", "Preparing only applies to Java Edition instances."));
             }
             let operation = downloads::Operation::new(
-                &format!("Preparando {}", profile["name"].as_str().unwrap_or_default()),
+                &tr!("Preparando {}", "Preparing {}", profile["name"].as_str().unwrap_or_default()),
                 &subtitle(&profile),
                 "game",
             );
@@ -347,7 +347,7 @@ async fn handle(window: WebviewWindow, channel: &str, args: Vec<Value>) -> Resul
             if !sub.is_empty() {
                 const ALLOWED: [&str; 9] = ["mods", "config", "defaultconfigs", "saves", "datapacks", "resourcepacks", "shaderpacks", "logs", "screenshots"];
                 if !ALLOWED.contains(&sub.as_str()) {
-                    return err("INVALID_PROFILE_FOLDER", "Carpeta de instancia no válida.");
+                    return err("INVALID_PROFILE_FOLDER", tr!("Carpeta de instancia no válida.", "Invalid instance folder."));
                 }
                 dir.push(sub);
                 std::fs::create_dir_all(&dir)?;
@@ -389,7 +389,7 @@ async fn handle(window: WebviewWindow, channel: &str, args: Vec<Value>) -> Resul
         "versions:java-environment" => java::environment().await,
         "versions:install-runtime" => {
             let major = a.value(0).as_i64().unwrap_or(21);
-            let operation = downloads::Operation::new(&format!("Instalando Java {major}"), "Eclipse Temurin JRE", "runtime");
+            let operation = downloads::Operation::new(&tr!("Instalando Java {major}", "Installing Java {major}"), "Eclipse Temurin JRE", "runtime");
             let progress = operation.handle();
             let result = java::install(major, move |stage, received, total| {
                 let percent = (total > 0).then(|| received as f64 / total as f64 * 100.0);
@@ -411,10 +411,10 @@ async fn handle(window: WebviewWindow, channel: &str, args: Vec<Value>) -> Resul
         "launch:state" => bedrock::game_state().unwrap_or_else(game::state),
         "launch:bedrock" => {
             if game::running() {
-                return err("GAME_RUNNING", "Minecraft ya se está iniciando o está en ejecución.");
+                return err("GAME_RUNNING", tr!("Minecraft ya se está iniciando o está en ejecución.", "Minecraft is already starting or running."));
             }
             if !accounts::has_microsoft() {
-                return err("MICROSOFT_REQUIRED", "Inicia sesión con una cuenta de Microsoft para jugar a Bedrock.");
+                return err("MICROSOFT_REQUIRED", tr!("Inicia sesión con una cuenta de Microsoft para jugar a Bedrock.", "Sign in with a Microsoft account to play Bedrock."));
             }
             bedrock::launch().await?;
             done
@@ -452,7 +452,7 @@ async fn handle(window: WebviewWindow, channel: &str, args: Vec<Value>) -> Resul
             let filters = [("Contenido de Minecraft", extensions)];
             let files = pick_files("Importar contenido de Minecraft Bedrock", &filters, true).await;
             if files.is_empty() {
-                json!({ "imported": 0, "cancelled": true, "message": "Importación cancelada." })
+                json!({ "imported": 0, "cancelled": true, "message": tr!("Importación cancelada.", "Import cancelled.") })
             } else {
                 let (imported, message) = bedrock::import(&files).await?;
                 bedrock::refresh().await;
@@ -535,6 +535,6 @@ async fn handle(window: WebviewWindow, channel: &str, args: Vec<Value>) -> Resul
         }
 
         "news:list" => json!(news::list(a.flag(0)).await),
-        _ => return err("NOT_FOUND", format!("Unknown channel: {channel}")),
+        _ => return err("NOT_FOUND", tr!("Canal desconocido: {channel}", "Unknown channel: {channel}")),
     })
 }

@@ -31,7 +31,7 @@ fn loader_name(id: i64) -> Option<&'static str> {
 
 fn key() -> Result<String> {
     secure::get_secret(KEY_NAME)
-        .ok_or_else(|| AppError::new("CF_NO_KEY", "CurseForge requires a personal API key. Add yours in Settings → Content sources."))
+        .ok_or_else(|| AppError::new("CF_NO_KEY", tr!("CurseForge necesita una clave personal. Añade la tuya en Ajustes → Fuentes de contenido.", "CurseForge requires a personal API key. Add yours in Settings → Content sources.")))
 }
 
 pub fn configured() -> bool {
@@ -41,7 +41,7 @@ pub fn configured() -> bool {
 async fn fetch(path: &str, body: Option<&Value>) -> Result<Value> {
     let key = key()?;
     match http::json(&format!("{API}{path}"), &[("x-api-key", key.as_str())], body, 25).await {
-        Err(e) if e.code == "FORBIDDEN" => err("CF_KEY_INVALID", "CurseForge rejected the API key. Generate a new key at console.curseforge.com and try again."),
+        Err(e) if e.code == "FORBIDDEN" => err("CF_KEY_INVALID", tr!("CurseForge rechazó la clave. Genera una nueva en console.curseforge.com y vuelve a intentarlo.", "CurseForge rejected the API key. Generate a new key at console.curseforge.com and try again.")),
         other => other,
     }
 }
@@ -74,7 +74,7 @@ pub async fn status(force: bool) -> Value {
 pub async fn save_key(input: &str) -> Result<Value> {
     let trimmed = input.trim();
     if trimmed.is_empty() {
-        return Ok(json!({ "configured": false, "valid": false, "message": "Introduce una API key de CurseForge." }));
+        return Ok(json!({ "configured": false, "valid": false, "message": tr!("Introduce una API key de CurseForge.", "Enter a CurseForge API key.") }));
     }
     if let Err(message) = validate(trimmed).await {
         return Ok(json!({ "configured": configured(), "valid": false, "message": message }));
@@ -302,14 +302,14 @@ pub async fn search(query: &Value) -> Result<Value> {
 }
 
 pub async fn raw_mod(id: &str) -> Result<Value> {
-    let Ok(numeric) = id.parse::<i64>() else { return err("PROJECT_NOT_FOUND", "Invalid CurseForge project id.") };
+    let Ok(numeric) = id.parse::<i64>() else { return err("PROJECT_NOT_FOUND", tr!("Identificador de proyecto de CurseForge no válido.", "Invalid CurseForge project id.")) };
     let key = format!("cf:mod:{numeric}");
     if let Some(hit) = cache::get(&key, 300) {
         return Ok(hit);
     }
     let response = fetch(&format!("/mods/{numeric}"), None).await?;
     if !response["data"]["id"].is_number() {
-        return err("PROJECT_NOT_FOUND", "This CurseForge project could not be found.");
+        return err("PROJECT_NOT_FOUND", tr!("No se encontró este proyecto de CurseForge.", "This CurseForge project could not be found."));
     }
     cache::put(&key, &response["data"]);
     Ok(response["data"].clone())
@@ -423,10 +423,10 @@ pub async fn versions(query: &Value) -> Result<Value> {
 }
 
 pub async fn version_for(item: &Value, file_id: &str) -> Result<Value> {
-    let Ok(file_id) = file_id.parse::<i64>() else { return err("VERSION_NOT_FOUND", "Invalid CurseForge file id.") };
+    let Ok(file_id) = file_id.parse::<i64>() else { return err("VERSION_NOT_FOUND", tr!("Identificador de archivo de CurseForge no válido.", "Invalid CurseForge file id.")) };
     let response = fetch(&format!("/mods/{}/files/{file_id}", item["id"]), None).await?;
     if !response["data"]["id"].is_number() {
-        return err("VERSION_NOT_FOUND", "This CurseForge file could not be found.");
+        return err("VERSION_NOT_FOUND", tr!("No se encontró este archivo de CurseForge.", "This CurseForge file could not be found."));
     }
     let classes = if item["gameId"].as_i64() == Some(BEDROCK_GAME) { categories(true).await } else { Vec::new() };
     Ok(map_file(&response["data"], kind_for_mod(item, &classes), item))

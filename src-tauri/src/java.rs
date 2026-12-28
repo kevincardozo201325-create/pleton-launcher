@@ -198,15 +198,15 @@ pub fn pick(environment: &Value, required: i64) -> Option<Value> {
 pub async fn resolve(required: i64, custom: Option<&str>) -> Result<Value> {
     if let Some(custom) = custom.map(PathBuf::from).filter(|p| p.exists()) {
         let Some((version, major)) = probe(&custom).await else {
-            return err("JAVA_INVALID", format!("The selected Java executable could not be started: {}", custom.display()));
+            return err("JAVA_INVALID", tr!("No se pudo ejecutar el Java seleccionado: {}", "The selected Java executable could not be started: {}", custom.display()));
         };
         if major < required {
-            return err("JAVA_TOO_OLD", format!("This Minecraft version needs Java {required} or newer, but the selected Java is {version}."));
+            return err("JAVA_TOO_OLD", tr!("Esta versión de Minecraft necesita Java {required} o más nuevo, pero el Java seleccionado es {version}.", "This Minecraft version needs Java {required} or newer, but the selected Java is {version}."));
         }
         return Ok(runtime(major, &custom, &version, "Custom", "custom"));
     }
     pick(&environment().await, required).ok_or_else(|| {
-        AppError::new("JAVA_MISSING", format!("Java {required} is required but was not found. Download a compatible Java runtime from Settings → Java."))
+        AppError::new("JAVA_MISSING", tr!("Se necesita Java {required} y no se encontró. Descarga un Java compatible desde Ajustes → Java.", "Java {required} is required but was not found. Download a compatible Java runtime from Settings → Java."))
     })
 }
 
@@ -235,7 +235,7 @@ pub async fn install(required: i64, progress: impl Fn(&str, u64, u64)) -> Result
     .await?;
     let package = &assets[0]["binary"]["package"];
     let Some(link) = package["link"].as_str() else {
-        return err("JAVA_UNAVAILABLE", format!("No Eclipse Temurin JRE {major} build is available for Windows x64."));
+        return err("JAVA_UNAVAILABLE", tr!("No hay un Eclipse Temurin JRE {major} para Windows x64.", "No Eclipse Temurin JRE {major} build is available for Windows x64."));
     };
     let root = settings::data_root();
     let runtimes = paths::runtimes_root(&root);
@@ -252,15 +252,15 @@ pub async fn install(required: i64, progress: impl Fn(&str, u64, u64)) -> Result
             archive::extract(&zip, &temp)?;
             let mut found = Vec::new();
             find_java_in(&temp, 4, true, &mut found);
-            let java = found.first().ok_or_else(|| AppError::new("JAVA_EXTRACT", "The downloaded Java runtime did not contain a java executable."))?;
-            let jre = java.parent().and_then(Path::parent).ok_or_else(|| AppError::new("JAVA_EXTRACT", "Java runtime extraction failed."))?;
+            let java = found.first().ok_or_else(|| AppError::new("JAVA_EXTRACT", tr!("El Java descargado no trae el ejecutable de Java.", "The downloaded Java runtime did not contain a java executable.")))?;
+            let jre = java.parent().and_then(Path::parent).ok_or_else(|| AppError::new("JAVA_EXTRACT", tr!("No se pudo extraer Java.", "Java runtime extraction failed.")))?;
             util::remove_path(&target)?;
             if std::fs::rename(jre, &target).is_err() {
                 util::copy_dir(jre, &target, true)?;
             }
             let mut found = Vec::new();
             find_java_in(&target, 3, true, &mut found);
-            found.into_iter().next().ok_or_else(|| AppError::new("JAVA_EXTRACT", "Java runtime extraction failed."))
+            found.into_iter().next().ok_or_else(|| AppError::new("JAVA_EXTRACT", tr!("No se pudo extraer Java.", "Java runtime extraction failed.")))
         })
         .await
         .map_err(|e| AppError::new("JAVA_EXTRACT", e.to_string()))?

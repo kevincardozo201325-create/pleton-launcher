@@ -45,11 +45,11 @@ fn detect(work: &Path) -> Result<Info> {
     if index.is_file() {
         let manifest = read_value(&index);
         if manifest["game"] != "minecraft" {
-            return err("MODPACK_INVALID", "El archivo .mrpack no contiene un índice válido de Modrinth.");
+            return err("MODPACK_INVALID", tr!("El archivo .mrpack no contiene un índice válido de Modrinth.", "The .mrpack file does not contain a valid Modrinth index."));
         }
         let deps = &manifest["dependencies"];
         let Some(minecraft) = deps["minecraft"].as_str().filter(|v| !v.is_empty()).map(str::to_string) else {
-            return err("MODPACK_INVALID", "The modpack does not declare a Minecraft version.");
+            return err("MODPACK_INVALID", tr!("El modpack no indica la versión de Minecraft.", "The modpack does not declare a Minecraft version."));
         };
         let found = [("fabric-loader", "fabric"), ("quilt-loader", "quilt"), ("neoforge", "neoforge"), ("forge", "forge")]
             .into_iter()
@@ -67,10 +67,10 @@ fn detect(work: &Path) -> Result<Info> {
     if path.is_file() {
         let manifest = read_value(&path);
         if !manifest["manifestType"].as_str().is_some_and(|t| t.eq_ignore_ascii_case("minecraftModpack")) {
-            return err("MODPACK_INVALID", "El ZIP no contiene un manifiesto de modpack de CurseForge válido.");
+            return err("MODPACK_INVALID", tr!("El ZIP no contiene un manifiesto de modpack de CurseForge válido.", "The ZIP does not contain a valid CurseForge modpack manifest."));
         }
         let Some(minecraft) = manifest["minecraft"]["version"].as_str().map(str::to_string) else {
-            return err("MODPACK_INVALID", "El modpack de CurseForge no indica la versión de Minecraft.");
+            return err("MODPACK_INVALID", tr!("El modpack de CurseForge no indica la versión de Minecraft.", "The CurseForge modpack does not state a Minecraft version."));
         };
         let loaders = manifest["minecraft"]["modLoaders"].as_array().cloned().unwrap_or_default();
         let raw = loaders
@@ -93,7 +93,7 @@ fn detect(work: &Path) -> Result<Info> {
             manifest,
         });
     }
-    err("MODPACK_UNSUPPORTED", "El archivo no es un modpack de Modrinth (.mrpack) ni de CurseForge (.zip con manifest.json).")
+    err("MODPACK_UNSUPPORTED", tr!("El archivo no es un modpack de Modrinth (.mrpack) ni de CurseForge (.zip con manifest.json).", "The file is not a Modrinth (.mrpack) or CurseForge (.zip with manifest.json) modpack."))
 }
 
 fn unique_name(desired: &str) -> String {
@@ -110,7 +110,7 @@ fn unique_name(desired: &str) -> String {
 }
 
 fn mrpack_files(manifest: &Value, game: &Path, warnings: &mut Vec<String>, skipped: &mut u32) -> Result<Vec<Pending>> {
-    let Some(files) = manifest["files"].as_array() else { return err("MODPACK_INVALID", "El índice del modpack está vacío.") };
+    let Some(files) = manifest["files"].as_array() else { return err("MODPACK_INVALID", tr!("El índice del modpack está vacío.", "The modpack index is empty.")) };
     let mut out = Vec::new();
     for file in files {
         let client = file["env"]["client"].as_str().unwrap_or("required");
@@ -123,7 +123,7 @@ fn mrpack_files(manifest: &Value, game: &Path, warnings: &mut Vec<String>, skipp
             Ok(d) if d != game => d,
             _ => {
                 *skipped += 1;
-                warnings.push(format!("Ruta insegura ignorada: {path}"));
+                warnings.push(tr!("Ruta insegura ignorada: {path}", "Unsafe path skipped: {path}"));
                 continue;
             }
         };
@@ -155,14 +155,14 @@ async fn curseforge_files(manifest: &Value, game: &Path, warnings: &mut Vec<Stri
     mod_ids.sort();
     mod_ids.dedup();
     let found = curseforge::mods_by_ids(&mod_ids).await.unwrap_or_else(|e| {
-        warnings.push(format!("No se pudo clasificar el contenido CurseForge: {}", e.message));
+        warnings.push(tr!("No se pudo clasificar el contenido CurseForge: {}", "Could not classify the CurseForge content: {}", e.message));
         Vec::new()
     });
     let mut out = Vec::new();
     for wanted in requested {
         let Some(file) = files.iter().find(|f| f["id"] == wanted["fileID"]) else {
             *skipped += 1;
-            warnings.push(format!("Proyecto {}: el archivo {} ya no está disponible.", wanted["projectID"], wanted["fileID"]));
+            warnings.push(tr!("Proyecto {}: el archivo {} ya no está disponible.", "Project {}: file {} is no longer available.", wanted["projectID"], wanted["fileID"]));
             continue;
         };
         let item = found.iter().find(|m| m["id"] == file["modId"]);
@@ -178,7 +178,7 @@ async fn curseforge_files(manifest: &Value, game: &Path, warnings: &mut Vec<Stri
             _ if jar => "mods",
             _ => {
                 *skipped += 1;
-                warnings.push(format!("{name}: tipo de contenido no instalable desde un modpack."));
+                warnings.push(tr!("{name}: tipo de contenido no instalable desde un modpack.", "{name}: this content type cannot be installed from a modpack."));
                 continue;
             }
         };
@@ -215,7 +215,7 @@ async fn download_all(
 ) -> Result<usize> {
     for file in pending.iter().filter(|f| f.url.is_none()) {
         *skipped += 1;
-        warnings.push(format!("{}: el autor desactivó la descarga desde terceros.", file.title));
+        warnings.push(tr!("{}: el autor desactivó la descarga desde terceros.", "{}: the author disabled third-party downloads.", file.title));
     }
     let wanted: Vec<&Pending> = pending.iter().filter(|f| f.url.is_some()).collect();
     let total = wanted.len();
@@ -251,7 +251,7 @@ async fn download_all(
     }
     let fatal: Vec<_> = failures.iter().filter(|(f, _)| f.required).collect();
     if let Some((_, e)) = fatal.first() {
-        return err("MODPACK_DOWNLOAD_FAILED", format!("No se pudieron descargar {} archivo(s) obligatorios del modpack: {}", fatal.len(), e.message));
+        return err("MODPACK_DOWNLOAD_FAILED", tr!("No se pudieron descargar {} archivo(s) obligatorios del modpack: {}", "Could not download {} required file(s) of the modpack: {}", fatal.len(), e.message));
     }
     Ok(total)
 }
@@ -331,7 +331,7 @@ async fn install_archive(options: Options<'_>, operation: Operation) -> Result<V
             let _ = profiles::remove(id);
         }
         if e.code == "UNKNOWN" {
-            *e = AppError::new("MODPACK_INSTALL_FAILED", format!("No se pudo instalar el modpack: {}", e.message));
+            *e = AppError::new("MODPACK_INSTALL_FAILED", tr!("No se pudo instalar el modpack: {}", "Could not install the modpack: {}", e.message));
         }
     }
     operation.close(result, "completed")
@@ -339,12 +339,12 @@ async fn install_archive(options: Options<'_>, operation: Operation) -> Result<V
 
 pub async fn install_version(provider: &str, info: &Value, version: &Value, memory: Option<i64>) -> Result<Value> {
     if info["kind"] != "modpack" {
-        return err("NOT_A_MODPACK", "This project is not a modpack.");
+        return err("NOT_A_MODPACK", tr!("Este proyecto no es un modpack.", "This project is not a modpack."));
     }
     let name = util::safe_file_name(version["fileName"].as_str().unwrap_or(""), "modpack");
     let expected = if provider == "modrinth" { ".mrpack" } else { ".zip" };
     if !name.to_lowercase().ends_with(expected) {
-        return err("MODPACK_FILE_INVALID", format!("El archivo {name} no es un modpack válido ({})", &expected[1..]));
+        return err("MODPACK_FILE_INVALID", tr!("El archivo {name} no es un modpack válido ({})", "The file {name} is not a valid modpack ({})", &expected[1..]));
     }
     let known = version["downloadUrl"].as_str();
     let url = if provider == "modrinth" {
@@ -353,10 +353,10 @@ pub async fn install_version(provider: &str, info: &Value, version: &Value, memo
         curseforge::download_url(version["projectId"].as_str().unwrap_or(""), version["id"].as_str().unwrap_or(""), known).await
     };
     let Some(url) = url else {
-        return err("DOWNLOAD_UNAVAILABLE", "El autor desactivó la descarga del modpack mediante API. Descárgalo desde la web e impórtalo.");
+        return err("DOWNLOAD_UNAVAILABLE", tr!("El autor desactivó la descarga del modpack mediante API. Descárgalo desde la web e impórtalo.", "The author disabled API downloads for this modpack. Download it from the website and import it."));
     };
     let title = info["title"].as_str().unwrap_or("Modpack");
-    let operation = Operation::new(&format!("Instalando {title}"), version["versionNumber"].as_str().unwrap_or(""), "modpack");
+    let operation = Operation::new(&tr!("Instalando {title}", "Installing {title}"), version["versionNumber"].as_str().unwrap_or(""), "modpack");
     operation.handle().stage("preparing", Some(1.0));
     let archive_path = cache_root().join(&name);
     let id = downloads::enqueue(Request {
@@ -384,7 +384,7 @@ pub async fn install(request: &Value) -> Result<Value> {
     let provider = request["provider"].as_str().unwrap_or("");
     let project_id = request["projectId"].as_str().unwrap_or("");
     if provider.is_empty() || project_id.is_empty() {
-        return err("INVALID_REQUEST", "The modpack request is incomplete.");
+        return err("INVALID_REQUEST", tr!("La solicitud del modpack está incompleta.", "The modpack request is incomplete."));
     }
     let (info, version) = content::resolve_modpack(provider, project_id, request["versionId"].as_str()).await?;
     install_version(provider, &info, &version, request["memoryMb"].as_i64()).await
@@ -392,13 +392,13 @@ pub async fn install(request: &Value) -> Result<Value> {
 
 pub async fn install_local(path: &Path) -> Result<Value> {
     if !path.is_file() {
-        return err("MODPACK_INVALID", "El archivo seleccionado no existe.");
+        return err("MODPACK_INVALID", tr!("El archivo seleccionado no existe.", "The selected file does not exist."));
     }
     let extension = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
     if extension != "mrpack" && extension != "zip" {
-        return err("MODPACK_INVALID", "Selecciona un archivo .mrpack o un .zip de CurseForge.");
+        return err("MODPACK_INVALID", tr!("Selecciona un archivo .mrpack o un .zip de CurseForge.", "Choose a .mrpack file or a CurseForge .zip."));
     }
     let name = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "Modpack".into());
-    let operation = Operation::new(&format!("Instalando {name}"), "", "modpack");
+    let operation = Operation::new(&tr!("Instalando {name}", "Installing {name}"), "", "modpack");
     install_archive(Options { archive: path, name: &name, memory: None, icon: None }, operation).await
 }

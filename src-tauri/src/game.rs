@@ -208,12 +208,12 @@ fn extract_natives(jars: &[PathBuf], target: &Path) {
 
 pub async fn launch(profile_id: &str, report: &install::Report<'_>) -> Result<()> {
     if running() {
-        return err("GAME_RUNNING", "Minecraft is already running.");
+        return err("GAME_RUNNING", tr!("Minecraft ya está abierto.", "Minecraft is already running."));
     }
     let prepared = install::prepare(profile_id, report).await?;
     if prepared["ready"] != true {
         let missing: Vec<&str> = prepared["missing"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
-        return err("PROFILE_NOT_READY", format!("The profile is not ready yet ({}). Open the profile and try again.", missing.join(", ")));
+        return err("PROFILE_NOT_READY", tr!("La instancia todavía no está lista ({}). Ábrela y vuelve a intentarlo.", "The profile is not ready yet ({}). Open the profile and try again.", missing.join(", ")));
     }
     let profile = profiles::get(profile_id)?;
     let data = &profile["java"];
@@ -241,7 +241,7 @@ pub async fn launch(profile_id: &str, report: &install::Report<'_>) -> Result<()
     classpath.push(jar.clone());
     let missing: Vec<String> = classpath.iter().filter(|p| !p.exists()).take(4).map(|p| p.file_name().unwrap_or_default().to_string_lossy().into_owned()).collect();
     if !missing.is_empty() {
-        return err("INSTALL_INCOMPLETE", format!("The installation is incomplete ({}). Prepare the profile again.", missing.join(", ")));
+        return err("INSTALL_INCOMPLETE", tr!("La instalación está incompleta ({}). Prepara la instancia otra vez.", "The installation is incomplete ({}). Prepare the profile again.", missing.join(", ")));
     }
     let text = |p: &Path| p.to_string_lossy().into_owned();
     let assets_root = java_root.join("assets");
@@ -301,7 +301,7 @@ pub async fn launch(profile_id: &str, report: &install::Report<'_>) -> Result<()
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|e| AppError::new("LAUNCH_FAILED", format!("Minecraft could not start: {e}")))?;
+        .map_err(|e| AppError::new("LAUNCH_FAILED", tr!("Minecraft no pudo abrirse: {e}", "Minecraft could not start: {e}")))?;
     let pid = child.id().unwrap_or(0);
     *CURRENT.lock().unwrap() = Some(Running { profile_id: profile_id.to_string(), name: name.clone(), started_at: util::now_ms(), pid, stopped: false });
 

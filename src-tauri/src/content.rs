@@ -35,20 +35,20 @@ fn providers(edition: &str, kind: &str) -> &'static [&'static str] {
 
 fn assert_provider(edition: &str, kind: &str, provider: &str) -> Result<()> {
     if provider != "curseforge" && !(provider == "modrinth" && edition == "java") {
-        return err("PROVIDER_EDITION_MISMATCH", "Modrinth does not host Minecraft: Bedrock Edition content.");
+        return err("PROVIDER_EDITION_MISMATCH", tr!("Modrinth no tiene contenido de Minecraft: Bedrock Edition.", "Modrinth does not host Minecraft: Bedrock Edition content."));
     }
     if kind != "all" && providers(edition, kind).is_empty() {
-        return err("CONTENT_KIND_INVALID", format!("This content type is not available for {edition}."));
+        return err("CONTENT_KIND_INVALID", tr!("Este tipo de contenido no está disponible para {edition}.", "This content type is not available for {edition}."));
     }
     if kind != "all" && !providers(edition, kind).contains(&provider) {
-        return err("PROVIDER_EDITION_MISMATCH", "This provider does not host this content type.");
+        return err("PROVIDER_EDITION_MISMATCH", tr!("Este proveedor no tiene este tipo de contenido.", "This provider does not host this content type."));
     }
     Ok(())
 }
 
 fn require_curseforge() -> Result<()> {
     if !settings::flag_at("/curseforge/enabled") {
-        return err("CF_DISABLED", "CurseForge está desactivado en Ajustes → Fuentes de contenido.");
+        return err("CF_DISABLED", tr!("CurseForge está desactivado en Ajustes → Fuentes de contenido.", "CurseForge is turned off in Settings → Content sources."));
     }
     Ok(())
 }
@@ -123,7 +123,7 @@ pub fn favorites(edition: Option<&str>) -> Vec<Value> {
 
 pub fn toggle_favorite(entry: &Value, favorite: bool) -> Result<Vec<Value>> {
     if !entry["provider"].is_string() || !entry["id"].is_string() || str_of(entry, "title").is_empty() {
-        return err("INVALID_FAVORITE", "The favorite entry is incomplete.");
+        return err("INVALID_FAVORITE", tr!("El favorito está incompleto.", "The favorite entry is incomplete."));
     }
     let mut entries = read_favorites();
     let same = |c: &Value| c["provider"] == entry["provider"] && c["id"] == entry["id"];
@@ -176,8 +176,8 @@ async fn resolve_version(provider: &str, project_id: &str, version_id: Option<&s
         return err(
             "NO_COMPATIBLE_VERSION",
             match target {
-                Some((game, loader)) => format!("No hay una versión de {title} compatible con Minecraft {game} y {loader}."),
-                None => format!("No hay una versión descargable de {title}."),
+                Some((game, loader)) => tr!("No hay una versión de {title} compatible con Minecraft {game} y {loader}.", "There is no version of {title} compatible with Minecraft {game} and {loader}."),
+                None => tr!("No hay una versión descargable de {title}.", "There is no downloadable version of {title}."),
             },
         );
     };
@@ -236,15 +236,15 @@ fn file_name_of(version: &Value) -> String {
 async fn install_bedrock(info: Value, version: Value) -> Result<Value> {
     let name = file_name_of(&version);
     if !["mcpack", "mcaddon", "mcworld", "zip"].contains(&extension(&name).as_str()) {
-        return err("BEDROCK_FILE_UNSUPPORTED", format!("El archivo {name} no es un paquete de Bedrock compatible (.mcpack, .mcaddon o .mcworld)."));
+        return err("BEDROCK_FILE_UNSUPPORTED", tr!("El archivo {name} no es un paquete de Bedrock compatible (.mcpack, .mcaddon o .mcworld).", "The file {name} is not a supported Bedrock package (.mcpack, .mcaddon or .mcworld)."));
     }
     let Some(url) = download_url("curseforge", &version).await else {
-        return err("DOWNLOAD_UNAVAILABLE", "El autor desactivó la descarga mediante API. Descarga el archivo manualmente desde CurseForge e impórtalo.");
+        return err("DOWNLOAD_UNAVAILABLE", tr!("El autor desactivó la descarga mediante API. Descarga el archivo manualmente desde CurseForge e impórtalo.", "The author disabled API downloads. Download the file from CurseForge yourself and import it."));
     };
     let destination = paths::downloads_root(&settings::data_root()).join("bedrock").join(&name);
     let batch = (format!("content-{}", util::uuid()), str_of(&info, "title").to_string());
     fetch_file(request(&info, &version, "curseforge", "content", url, destination.clone(), batch)).await?;
-    let operation = Operation::new(&format!("Importando {}", str_of(&info, "title")), str_of(&version, "versionNumber"), "content");
+    let operation = Operation::new(&tr!("Importando {}", "Importing {}", str_of(&info, "title")), str_of(&version, "versionNumber"), "content");
     operation.handle().stage("importing", Some(30.0));
     let result = bedrock::import(&[destination.clone()]).await.and_then(|(count, message)| {
         if count == 0 {
@@ -268,23 +268,23 @@ struct Planned {
     primary: bool,
 }
 
-fn java_destination(kind: &str, game: &Path, file_name: &str, world: Option<&str>) -> std::result::Result<PathBuf, &'static str> {
+fn java_destination(kind: &str, game: &Path, file_name: &str, world: Option<&str>) -> std::result::Result<PathBuf, String> {
     let safe = util::safe_file_name(file_name, "download");
     let ext = extension(&safe);
     match kind {
         "mod" if ext == "jar" => Ok(game.join("mods").join(safe)),
-        "mod" => Err("no es un archivo .jar"),
+        "mod" => Err(tr!("no es un archivo .jar", "it is not a .jar file")),
         "resourcepack" if ext == "zip" => Ok(game.join("resourcepacks").join(safe)),
-        "resourcepack" => Err("no es un paquete .zip"),
+        "resourcepack" => Err(tr!("no es un paquete .zip", "it is not a .zip pack")),
         "shader" if ext == "zip" => Ok(game.join("shaderpacks").join(safe)),
-        "shader" => Err("no es un shader .zip"),
-        "datapack" if ext != "zip" => Err("no es un datapack .zip"),
+        "shader" => Err(tr!("no es un shader .zip", "it is not a .zip shader")),
+        "datapack" if ext != "zip" => Err(tr!("no es un datapack .zip", "it is not a .zip datapack")),
         "datapack" => {
-            let world = world.filter(|w| !w.is_empty()).ok_or("requiere seleccionar un mundo")?;
-            let folder = util::safe_join(&game.join("saves"), world).map_err(|_| "el mundo seleccionado no es válido")?;
+            let world = world.filter(|w| !w.is_empty()).ok_or(tr!("requiere seleccionar un mundo", "a world must be selected"))?;
+            let folder = util::safe_join(&game.join("saves"), world).map_err(|_| tr!("el mundo seleccionado no es válido", "the selected world is not valid"))?;
             Ok(folder.join("datapacks").join(safe))
         }
-        _ => Err("este tipo de contenido no se instala como archivo"),
+        _ => Err(tr!("este tipo de contenido no se instala como archivo", "this content type is not installed as a file")),
     }
 }
 
@@ -307,12 +307,12 @@ async fn dependency(provider: &str, needed: &Value, target: (&str, &str)) -> Res
         }
         match version {
             Some(version) => Ok(Some((info, version))),
-            None => err("NO_COMPATIBLE_VERSION", format!("{}: sin versión para Minecraft {} / {}", str_of(&info, "title"), target.0, target.1)),
+            None => err("NO_COMPATIBLE_VERSION", tr!("{}: sin versión para Minecraft {} / {}", "{}: no version for Minecraft {} / {}", str_of(&info, "title"), target.0, target.1)),
         }
     } else {
         let id = str_of(needed, "projectId");
         let Some(version) = curseforge::latest_compatible(id, target.0, target.1).await? else {
-            return err("NO_COMPATIBLE_VERSION", format!("CurseForge #{id}: sin archivo compatible"));
+            return err("NO_COMPATIBLE_VERSION", tr!("CurseForge #{id}: sin archivo compatible", "CurseForge #{id}: no compatible file"));
         };
         let info = curseforge::project(id).await?;
         Ok((info["kind"] != "modpack").then_some((info, version)))
@@ -340,7 +340,7 @@ async fn plan(provider: &str, info: Value, version: Value, game: &Path, target: 
                 match dependency(provider, needed, target).await {
                     Ok(Some((info, version))) => queue.push((info, version, depth + 1)),
                     Ok(None) => {}
-                    Err(e) => skipped.push(json!({ "title": needed["projectId"].as_str().unwrap_or("Dependencia"), "reason": e.message })),
+                    Err(e) => skipped.push(json!({ "title": needed["projectId"].as_str().map(str::to_string).unwrap_or_else(|| tr!("Dependencia", "Dependency")), "reason": e.message })),
                 }
             }
         }
@@ -400,7 +400,7 @@ fn record(profile_id: &str, entry: &Planned, titles: &HashMap<String, String>) -
 
 async fn run_plan(profile_id: &str, planned: Vec<Planned>, batch_title: String, mut skipped: Vec<Value>) -> Result<Value> {
     if !planned.iter().any(|p| p.primary) {
-        return err("CONTENT_INSTALL_FAILED", "No hay nada que instalar.");
+        return err("CONTENT_INSTALL_FAILED", tr!("No hay nada que instalar.", "There is nothing to install."));
     }
     let batch = (format!("content-{}", util::uuid()), batch_title);
     let titles: HashMap<String, String> = planned.iter().map(|p| (str_of(&p.info, "id").to_string(), str_of(&p.info, "title").to_string())).collect();
@@ -409,7 +409,7 @@ async fn run_plan(profile_id: &str, planned: Vec<Planned>, batch_title: String, 
         async move {
             match download_url(&entry.provider, &entry.version).await {
                 Some(url) => fetch_file(request(&entry.info, &entry.version, &entry.provider, "content", url, entry.destination.clone(), batch)).await,
-                None => err("DOWNLOAD_UNAVAILABLE", "El autor desactivó la descarga mediante API. Descarga el archivo manualmente desde la web."),
+                None => err("DOWNLOAD_UNAVAILABLE", tr!("El autor desactivó la descarga mediante API. Descarga el archivo manualmente desde la web.", "The author disabled API downloads. Download the file from the website yourself.")),
             }
         }
     }))
@@ -418,7 +418,7 @@ async fn run_plan(profile_id: &str, planned: Vec<Planned>, batch_title: String, 
     for (entry, result) in planned.iter().zip(results) {
         if let Err(e) = result {
             if entry.primary {
-                return err("CONTENT_INSTALL_FAILED", format!("No se pudo instalar {}: {}", str_of(&entry.info, "title"), e.message));
+                return err("CONTENT_INSTALL_FAILED", tr!("No se pudo instalar {}: {}", "Could not install {}: {}", str_of(&entry.info, "title"), e.message));
             }
             skipped.push(json!({ "title": entry.info["title"], "reason": e.message }));
             continue;
@@ -472,7 +472,7 @@ fn temp_dir(prefix: &str) -> Result<TempDir> {
 /// Copies the world found in `source` into the instance, returning its entry.
 fn add_world(profile_id: &str, source: &Path, name: Option<&str>) -> Result<Value> {
     let Some(world) = find_world(source, 0) else {
-        return err("WORLD_INVALID", "No encontré level.dat. El archivo o carpeta no contiene un mundo Java válido.");
+        return err("WORLD_INVALID", tr!("No encontré level.dat. El archivo o carpeta no contiene un mundo Java válido.", "level.dat was not found. The file or folder does not contain a valid Java world."));
     };
     let folder_name = world.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let name = name
@@ -490,17 +490,17 @@ fn add_world(profile_id: &str, source: &Path, name: Option<&str>) -> Result<Valu
 
 pub fn import_world(profile_id: &str, source: &str, is_archive: bool) -> Result<Value> {
     if profiles::get(profile_id)?["edition"] != "java" {
-        return err("NOT_JAVA_PROFILE", "Los mundos Java solo se pueden importar a una instancia Java.");
+        return err("NOT_JAVA_PROFILE", tr!("Los mundos Java solo se pueden importar a una instancia Java.", "Java worlds can only be imported into a Java instance."));
     }
     let source = PathBuf::from(source);
     if if is_archive { !source.is_file() } else { !source.is_dir() } {
-        return err("WORLD_SOURCE_INVALID", "No se encontró el archivo o carpeta del mundo seleccionado.");
+        return err("WORLD_SOURCE_INVALID", tr!("No se encontró el archivo o carpeta del mundo seleccionado.", "The selected world file or folder was not found."));
     }
     if !is_archive {
         return add_world(profile_id, &source, None);
     }
     if extension(&source.to_string_lossy()) != "zip" {
-        return err("WORLD_ARCHIVE_INVALID", "Selecciona un mundo Java en formato .zip.");
+        return err("WORLD_ARCHIVE_INVALID", tr!("Selecciona un mundo Java en formato .zip.", "Choose a Java world in .zip format."));
     }
     let temp = temp_dir("world-import")?;
     archive::extract(&source, &temp.0)?;
@@ -510,7 +510,7 @@ pub fn import_world(profile_id: &str, source: &str, is_archive: bool) -> Result<
 pub async fn install(input: &Value) -> Result<Value> {
     let (provider, project_id, kind) = (str_of(input, "provider"), str_of(input, "projectId"), str_of(input, "kind"));
     if provider.is_empty() || project_id.is_empty() || kind.is_empty() {
-        return err("INVALID_REQUEST", "The content request is incomplete.");
+        return err("INVALID_REQUEST", tr!("La solicitud de contenido está incompleta.", "The content request is incomplete."));
     }
     let profile_id = str_of(input, "profileId");
     let mut profile = Value::Null;
@@ -536,14 +536,14 @@ pub async fn install(input: &Value) -> Result<Value> {
         return install_bedrock(info, version).await;
     }
     let Some(target) = target else {
-        return err("PROFILE_REQUIRED", "Selecciona un perfil de Java Edition para instalar este contenido.");
+        return err("PROFILE_REQUIRED", tr!("Selecciona un perfil de Java Edition para instalar este contenido.", "Choose a Java Edition instance to install this content."));
     };
     let world = input["worldFolder"].as_str();
     if kind == "datapack" && world.is_none_or(str::is_empty) {
-        return err("WORLD_REQUIRED", "Selecciona el mundo donde instalar el datapack.");
+        return err("WORLD_REQUIRED", tr!("Selecciona el mundo donde instalar el datapack.", "Choose the world to install the datapack in."));
     }
     let Some(url) = download_url(provider, &version).await else {
-        return err("DOWNLOAD_UNAVAILABLE", "El autor desactivó la descarga mediante API. Descarga el archivo manualmente desde la web e impórtalo.");
+        return err("DOWNLOAD_UNAVAILABLE", tr!("El autor desactivó la descarga mediante API. Descarga el archivo manualmente desde la web e impórtalo.", "The author disabled API downloads. Download the file from the website and import it."));
     };
     let mut info = info;
     info["kind"] = json!(kind);
@@ -558,11 +558,11 @@ pub async fn install(input: &Value) -> Result<Value> {
         let temp = temp_dir("map")?;
         archive::extract(&zip, &temp.0)?;
         let world = add_world(profile_id, &temp.0, Some(&title))
-            .map_err(|_| AppError::new("MAP_INVALID", "El archivo del mapa no contiene una carpeta de mundo de Minecraft (level.dat)."))?;
+            .map_err(|_| AppError::new("MAP_INVALID", tr!("El archivo del mapa no contiene una carpeta de mundo de Minecraft (level.dat).", "The map file does not contain a Minecraft world folder (level.dat).")))?;
         return Ok(installed_result(&info, &version, name, world["path"].clone(), profile_id, false));
     }
     if !kind_matches_file(kind, &name) {
-        return err("CONTENT_FILE_INVALID", format!("{name} no es un archivo válido para este tipo de contenido."));
+        return err("CONTENT_FILE_INVALID", tr!("{name} no es un archivo válido para este tipo de contenido.", "{name} is not a valid file for this content type."));
     }
     let with_dependencies = input["installDependencies"] != false;
     let (planned, skipped) = plan(provider, info, version, &game, target, with_dependencies, world).await;
@@ -671,7 +671,7 @@ pub async fn install_missing_mods(profile_id: &str) -> Result<Value> {
         }
     }
     if attempts == 0 && !wanted.is_empty() {
-        return err("DEPENDENCIES_UNAVAILABLE", "No se encontró una versión compatible de las dependencias que faltan.");
+        return err("DEPENDENCIES_UNAVAILABLE", tr!("No se encontró una versión compatible de las dependencias que faltan.", "No compatible version of the missing dependencies was found."));
     }
     mods::overview(profile_id)
 }

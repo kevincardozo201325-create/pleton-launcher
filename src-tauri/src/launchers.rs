@@ -130,6 +130,6 @@ pub fn list() -> Vec<Value> {
 pub fn instances(id: &str) -> Result<Vec<Value>> {
     match definitions().iter().find(|l| l.id == id) {
         Some(launcher) => Ok(found(launcher)),
-        None => err("UNKNOWN", "Launcher externo no reconocido."),
+        None => err("UNKNOWN", tr!("Launcher externo no reconocido.", "Unknown external launcher.")),
     }
 }

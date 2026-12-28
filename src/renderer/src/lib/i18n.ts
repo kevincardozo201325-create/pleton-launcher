@@ -41,6 +41,7 @@ const es = {
     failed: 'No se pudieron instalar los mods de rendimiento'
   },
   crash: {
+    exitCode: 'Código de salida',
     title: 'Minecraft se cerró solo',
     copy: 'Copiar informe',
     openInstance: 'Abrir la instancia',
@@ -1255,6 +1256,7 @@ const en: typeof es = {
     failed: 'Could not install the performance mods'
   },
   crash: {
+    exitCode: 'Exit code',
     title: 'Minecraft closed on its own',
     copy: 'Copy report',
     openInstance: 'Open instance',

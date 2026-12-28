@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1 - 2026-12-28
+
+- Vuelve el fondo animado.
+- Los mensajes y errores salen en el idioma elegido (español o inglés).
+
 ## 1.2.0 - 2026-12-28
 
 - Compartir tu instancia a un amigo (en Instancias): un botón copia el mensaje (versión, loader, mods, texturas y shaders). Quien la copia y pulsa Ctrl+V en PLETON ve qué incluye y la instala.
@@ -7,7 +12,6 @@
 - «Más FPS» instala Sodium, Lithium, FerriteCore, Entity Culling e ImmediatelyFast en instancias Fabric, Quilt y NeoForge.
 - Inicio muestra tus instancias a un lado; Instancias es una lista con todas las acciones a la vista; la barra lateral tiene los nombres siempre visibles.
 - El primer arranque pasa de cinco pasos a dos, con acceso a usar un código o importar desde otro launcher.
-- Quita el fondo animado.
 
 ## 0.17.0 - 2026-12-23
 

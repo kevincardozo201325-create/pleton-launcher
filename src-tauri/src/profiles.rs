@@ -20,7 +20,7 @@ pub fn read_raw(id: &str) -> Option<Value> {
 }
 
 fn raw(id: &str) -> Result<Value> {
-    read_raw(id).ok_or_else(|| AppError::new("PROFILE_NOT_FOUND", "Profile not found."))
+    read_raw(id).ok_or_else(|| AppError::new("PROFILE_NOT_FOUND", tr!("No se encontró la instancia.", "Profile not found.")))
 }
 
 pub fn save(profile: &Value) -> Result<()> {
@@ -97,7 +97,7 @@ pub fn game_dir(id: &str) -> Result<PathBuf> {
 fn sanitize_name(name: &str) -> Result<String> {
     let trimmed = name.split_whitespace().collect::<Vec<_>>().join(" ");
     if trimmed.is_empty() || trimmed.chars().count() > 48 {
-        return err("INVALID_PROFILE_NAME", "Profile name must be between 1 and 48 characters.");
+        return err("INVALID_PROFILE_NAME", tr!("El nombre de la instancia debe tener entre 1 y 48 caracteres.", "Profile name must be between 1 and 48 characters."));
     }
     Ok(trimmed)
 }
@@ -131,10 +131,10 @@ fn save_icon(id: &str, icon: Option<&Value>) -> Result<Value> {
         .iter()
         .find_map(|t| data.strip_prefix(&format!("data:image/{t};base64,")));
     let Some(bytes) = encoded.and_then(|e| B64.decode(e).ok()) else {
-        return err("INVALID_ICON", "Profile icon must be a PNG, JPEG or WebP image.");
+        return err("INVALID_ICON", tr!("El icono debe ser una imagen PNG, JPEG o WebP.", "Profile icon must be a PNG, JPEG or WebP image."));
     };
     if bytes.len() as u64 > MAX_ICON_BYTES {
-        return err("ICON_TOO_LARGE", "Profile icon must be smaller than 2 MB.");
+        return err("ICON_TOO_LARGE", tr!("El icono debe pesar menos de 2 MB.", "Profile icon must be smaller than 2 MB."));
     }
     util::write_atomic(&file, &bytes)?;
     Ok(json!("icon.png"))
@@ -146,7 +146,7 @@ pub fn create(input: &Value) -> Result<Value> {
     let edition = if input["edition"] == "bedrock" { "bedrock" } else { "java" };
     if config["editions"][edition] != true {
         let label = if edition == "java" { "Java" } else { "Bedrock" };
-        return err("EDITION_DISABLED", format!("{label} Edition is disabled in settings."));
+        return err("EDITION_DISABLED", tr!("La edición {label} está desactivada en Ajustes.", "{label} Edition is disabled in settings."));
     }
     let id = util::uuid();
     let now = util::now_iso();
@@ -158,10 +158,10 @@ pub fn create(input: &Value) -> Result<Value> {
         let java = &input["java"];
         let version = java["versionId"].as_str().unwrap_or_default();
         if version.is_empty() {
-            return err("VERSION_REQUIRED", "Choose a Minecraft version for this profile.");
+            return err("VERSION_REQUIRED", tr!("Elige una versión de Minecraft para esta instancia.", "Choose a Minecraft version for this profile."));
         }
         if !valid_version_id(version) {
-            return err("INVALID_VERSION", "Invalid Minecraft version id.");
+            return err("INVALID_VERSION", tr!("Versión de Minecraft no válida.", "Invalid Minecraft version id."));
         }
         let loader = java["loader"].as_str().unwrap_or("vanilla");
         let mut data = json!({
@@ -255,7 +255,7 @@ pub fn duplicate(id: &str) -> Result<Value> {
     let root = settings::data_root();
     let new_id = util::uuid();
     util::copy_dir(&paths::profile_dir(&root, id), &paths::profile_dir(&root, &new_id), true)
-        .map_err(|e| AppError::new("PROFILE_COPY_FAILED", format!("Could not copy profile data: {e}")))?;
+        .map_err(|e| AppError::new("PROFILE_COPY_FAILED", tr!("No se pudieron copiar los datos de la instancia: {e}", "Could not copy profile data: {e}")))?;
     let name: String = format!("{} (copia)", copy["name"].as_str().unwrap_or_default()).chars().take(48).collect();
     let now = util::now_iso();
     copy["id"] = json!(new_id);
@@ -280,7 +280,7 @@ fn first_version(text: &str) -> Option<String> {
 pub fn import_folder(source_path: &str) -> Result<Value> {
     let source = PathBuf::from(source_path);
     if !source.is_dir() {
-        return err("IMPORT_FOLDER_INVALID", "Selecciona una carpeta de una instalación de Minecraft.");
+        return err("IMPORT_FOLDER_INVALID", tr!("Selecciona una carpeta de una instalación de Minecraft.", "Choose the folder of a Minecraft installation."));
     }
     let game = [".minecraft", "minecraft"].iter().map(|n| source.join(n)).find(|p| p.is_dir()).unwrap_or_else(|| source.clone());
     let modrinth = manifest(&game, &source, "modrinth.index.json");
@@ -335,13 +335,13 @@ pub fn import_folder(source_path: &str) -> Result<Value> {
         util::entries(&game.join("versions")).into_iter().filter(|(_, d)| *d).find_map(|(n, _)| first_version(&n))
     });
     let Some(version) = version else {
-        return err("IMPORT_VERSION_UNKNOWN", "No pude detectar la versión de Minecraft en esa carpeta. Importa un modpack o elige una instalación con manifest.json o modrinth.index.json.");
+        return err("IMPORT_VERSION_UNKNOWN", tr!("No pude detectar la versión de Minecraft en esa carpeta. Importa un modpack o elige una instalación con manifest.json o modrinth.index.json.", "Could not detect the Minecraft version in that folder. Import a modpack or choose an installation with manifest.json or modrinth.index.json."));
     };
     let entries = util::entries(&game);
     let has_content = entries.iter().any(|(n, _)| ["mods", "saves", "resourcepacks", "shaderpacks", "versions"].contains(&n.to_lowercase().as_str()))
         || [&modrinth, &instance, &curseforge, &mmc, &kindyr].iter().any(|v| !v.is_null());
     if !has_content {
-        return err("IMPORT_NOT_MINECRAFT", "La carpeta no parece contener una instalación de Minecraft.");
+        return err("IMPORT_NOT_MINECRAFT", tr!("La carpeta no parece contener una instalación de Minecraft.", "That folder does not look like a Minecraft installation."));
     }
     let name: String = [&modrinth, &instance, &curseforge, &kindyr]
         .iter()
@@ -457,7 +457,7 @@ pub async fn content(id: &str) -> Result<Value> {
 
 pub async fn remove_content(id: &str, relative: &str) -> Result<Value> {
     if get(id)?["edition"] != "java" {
-        return err("NOT_JAVA_PROFILE", "El contenido solo está disponible para instancias Java Edition.");
+        return err("NOT_JAVA_PROFILE", tr!("El contenido solo está disponible para instancias Java Edition.", "Content is only available for Java Edition instances."));
     }
     let normalized = relative.replace('\\', "/");
     let parts: Vec<&str> = normalized.split('/').collect();
@@ -469,7 +469,7 @@ pub async fn remove_content(id: &str, relative: &str) -> Result<Value> {
         _ => false,
     };
     if !allowed || parts.iter().any(|p| p.chars().all(|c| c == '.' || c == ' ')) {
-        return err("INVALID_CONTENT_PATH", "Ruta de contenido no válida.");
+        return err("INVALID_CONTENT_PATH", tr!("Ruta de contenido no válida.", "Invalid content path."));
     }
     let root = game_dir(id)?;
     util::remove_path(&util::safe_join(&root, &normalized)?)?;

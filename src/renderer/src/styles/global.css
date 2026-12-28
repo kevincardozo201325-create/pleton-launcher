@@ -4165,13 +4165,41 @@ kbd {
 /* Hover zoom is a response to the pointer, so it goes away with the rest of the motion. */
 
 /* Animated ground behind the pages. Whatever holds text on top of it needs its own surface. */
+.app-background { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+
+/* ---------- Surfaces over the animated ground ----------
+   The ground is textured and moves, so no text sits straight on it.
+   Groups get the page surface, which keeps the panels inside them distinct. */
+.on-pattern :is(.home-news-section, .home-featured-section, .home-empty-instances, .page-header, .project-hero, .minecraft-news-disclosure),
+.on-pattern .instance-control > .instance-tab-panel,
+.on-pattern .page > .empty,
+.on-pattern .project-layout > .stack:first-child > .panel {
+  padding: 20px 22px;
+  border: 0;
+  border-radius: var(--radius-large);
+  background: var(--surface-2);
+}
+.on-pattern :is(.home-news-section, .home-featured-section) { margin-top: 18px; }
+.on-pattern .home-empty-instances { max-width: none; padding-inline: 32px; }
+.on-pattern .minecraft-news-disclosure { padding-block: var(--space-1); }
+.on-pattern .settings-nav { padding: var(--space-2); border-radius: var(--radius-large); background: var(--surface-3); }
+.on-pattern .settings-nav button:hover { background: var(--panel-2); }
+.on-pattern .settings-nav button.active { background: var(--panel-3); }
+.on-pattern .instance-card { border-radius: var(--radius-panel); background: var(--surface-3); }
+.on-pattern .instance-card-foot { margin-top: 0; padding: var(--space-3) var(--space-3) var(--space-3) 14px; }
+.on-pattern .page > .btn-ghost { background: var(--surface-3); }
 .on-pattern :is(.page > .split, .page > .pagination, .page > .filter-bar > .hint) {
   padding: var(--space-2) 14px;
   border-radius: var(--radius-field);
   background: var(--surface-3);
 }
+.on-pattern .page > .split { width: fit-content; }
+.on-pattern .instance-detail-page .instance-tab-panel { margin-top: 10px; padding: var(--space-4); }
 /* Until the world is drawn. */
-.on-pattern :is(.instance-hero) { background: var(--surface-3); }
+.on-pattern :is(.home-hero, .instance-hero) { background: var(--surface-3); }
+.on-pattern .page > .notice { background-color: var(--surface-3); }
+/* Home and the instance list sit on the same surfaces. */
+.on-pattern :is(.home-stage, .home-library, .instance-list) { padding: var(--space-4); border: 0; border-radius: var(--radius-large); background: var(--surface-2); }
 .discover-notice { margin-bottom: var(--space-4); }
 
 /* ---------- Support panel ---------- */
