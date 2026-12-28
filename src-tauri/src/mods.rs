@@ -1,4 +1,5 @@
 //! Installed Java mods: jar metadata, enable/disable and dependency checks.
+use crate::version_range;
 use crate::error::{err, AppError, Result};
 use crate::{icons, logger, paths, profiles, settings, util};
 use serde_json::{json, Value};
@@ -28,7 +29,8 @@ struct Jar {
     description: String,
     loader: &'static str,
     dependencies: Vec<(String, bool)>,
-    breaks: Vec<String>,
+    /// Mod ids this one declares incompatible, with the version range that applies.
+    breaks: Vec<(String, Value)>,
     provides: Vec<String>,
     icon_path: Option<String>,
     icon: Option<String>,
@@ -166,7 +168,7 @@ fn parse_forge(source: &str, loader: &'static str) -> Jar {
         let mandatory = !values.get("mandatory").is_some_and(|v| v.eq_ignore_ascii_case("false"));
         let kind = values.get("type").map(|s| s.to_lowercase()).unwrap_or_default();
         if kind == "incompatible" || kind == "discouraged" {
-            jar.breaks.push(id);
+            jar.breaks.push((id, values.get("versionRange").map_or(Value::Null, |r| json!(r))));
         } else if !builtin(&id) {
             jar.dependencies.push((id, mandatory && kind != "optional"));
         }
@@ -186,7 +188,7 @@ fn parse_metadata(file_name: &str, files: &HashMap<&str, Vec<u8>>) -> Jar {
             description: text(&entry["description"]).unwrap_or_default(),
             loader: "fabric",
             dependencies: keys(&entry["depends"]).into_iter().filter(|id| !builtin(id)).map(|id| (id, true)).collect(),
-            breaks: keys(&entry["breaks"]),
+            breaks: entry["breaks"].as_object().into_iter().flatten().map(|(id, range)| (id.clone(), range.clone())).collect(),
             provides: entry["provides"].as_array().into_iter().flatten().filter_map(text).collect(),
             icon_path: declared_icon(&entry["icon"]),
             icon: None,
@@ -208,7 +210,10 @@ fn parse_metadata(file_name: &str, files: &HashMap<&str, Vec<u8>>) -> Jar {
                 .filter_map(|d| Some((text(&d["id"])?, d["optional"] != true)))
                 .filter(|(id, _)| !builtin(id))
                 .collect(),
-            breaks: ids(&loader["breaks"]).iter().filter_map(|d| text(&d["id"])).collect(),
+            breaks: ids(&loader["breaks"])
+                .iter()
+                .filter_map(|d| Some((text(d).or_else(|| text(&d["id"]))?, d["versions"].clone())))
+                .collect(),
             icon_path: declared_icon(&meta["icon"]),
             ..Default::default()
         };
@@ -412,7 +417,7 @@ pub fn overview(id: &str) -> Result<Value> {
     let mut installed = Installed::default();
     let mut mods = Vec::new();
     let mut jars = Vec::new();
-    let mut by_id: HashMap<String, String> = HashMap::new();
+    let mut by_id: HashMap<String, (String, Option<String>)> = HashMap::new();
     for file_name in names {
         let path = dir.join(&file_name);
         let Ok(info) = std::fs::metadata(&path) else { continue };
@@ -442,7 +447,7 @@ pub fn overview(id: &str) -> Result<Value> {
         if enabled {
             if let Some(mod_id) = &jar.mod_id {
                 installed.ids.insert(mod_id.clone());
-                by_id.insert(mod_id.clone(), name.clone());
+                by_id.insert(mod_id.clone(), (name.clone(), jar.version.clone()));
             }
             installed.ids.extend(jar.provides.iter().cloned());
             if let Some(project) = entry["projectId"].as_str() {
@@ -500,14 +505,18 @@ pub fn overview(id: &str) -> Result<Value> {
             continue;
         }
         let name = item["name"].as_str().unwrap_or("");
-        for target in &jar.breaks {
-            if let Some(other) = by_id.get(target) {
-                add(name, other);
+        for (target, range) in &jar.breaks {
+            if let Some((other, version)) = by_id.get(target) {
+                if version_range::matches(version.as_deref(), range) {
+                    add(name, other);
+                }
             }
         }
         for target in saved[item["fileName"].as_str().unwrap_or("")]["incompatible"].as_array().into_iter().flatten() {
             let other = mods.iter().find(|c| {
                 c["enabled"] == true
+                    // Modrinth may name the one version it clashes with.
+                    && target["versionId"].as_str().is_none_or(|v| c["meta"]["versionId"] == v)
                     && (target["projectId"].as_str().is_some_and(|p| c["meta"]["projectId"] == p)
                         || target["title"].as_str().is_some_and(|t| util::slugify(c["name"].as_str().unwrap_or("")) == util::slugify(t)))
             });

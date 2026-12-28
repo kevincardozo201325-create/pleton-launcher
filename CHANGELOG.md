@@ -4,6 +4,7 @@
 
 - Vuelve el fondo animado.
 - Los mensajes y errores salen en el idioma elegido (español o inglés).
+- Las incompatibilidades entre mods tienen en cuenta las versiones afectadas, así que ya no aparecen avisos falsos.
 
 ## 1.2.0 - 2026-12-28
 

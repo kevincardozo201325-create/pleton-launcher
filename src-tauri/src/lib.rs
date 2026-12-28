@@ -39,6 +39,7 @@ mod share;
 mod skins;
 mod updater;
 mod util;
+mod version_range;
 
 use tauri::{Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
