@@ -46,7 +46,7 @@ PLETON solo se conecta cuando una función lo necesita. En esas conexiones se co
 | --- | --- | --- |
 | **Microsoft / Xbox Live** | Inicio de sesión con cuenta de Microsoft y renovación de la sesión | Código de dispositivo, tokens OAuth y datos de perfil necesarios para iniciar sesión. El inicio de sesión ocurre en el sitio de Microsoft. |
 | **Mojang Studios** (`piston-meta.mojang.com`, `launchercontent.mojang.com`, `resources.download.minecraft.net`, `libraries.minecraft.net` y sitios de loaders) | Descargar versiones, bibliotecas, recursos, noticias y metadatos del juego | Versión solicitada y datos técnicos estándar de la petición |
-| **Modrinth** (`api.modrinth.com`) | Buscar e instalar mods, modpacks y otro contenido | Términos de búsqueda, identificadores de proyectos, hashes SHA-1 de archivos importados y datos estándar de la petición |
+| **Modrinth** (`api.modrinth.com`) | Buscar e instalar mods, modpacks y otro contenido | Términos de búsqueda, identificadores de proyectos, hashes SHA-1 de archivos importados (y de los mods y packs de una instancia cuando creas un código para amigos) y datos estándar de la petición |
 | **CurseForge** (`api.curseforge.com`) | Buscar e instalar contenido si configuras tu clave de API | Términos de búsqueda, identificadores de proyectos y tu clave de API en la cabecera de la petición |
 | **Adoptium** (`api.adoptium.net`) | Descargar un runtime de Java si no tienes uno compatible | Versión y arquitectura solicitadas |
 | **Servidor de actualizaciones configurado** | Comprobar actualizaciones si las activas y defines una URL | Versión actual de PLETON y datos estándar de la petición |
