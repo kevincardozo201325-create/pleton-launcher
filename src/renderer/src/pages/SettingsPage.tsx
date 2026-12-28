@@ -31,6 +31,7 @@ import { useT } from '../lib/useT'
 import { friendlyError } from '../lib/errors'
 import { FONT_OPTIONS } from '../lib/theme'
 import { forgetCustomFont, loadCustomFont } from '../lib/customFonts'
+import { MASCOT_RESET_EVENT, MASCOT_STORAGE_KEY } from '../lib/mascot'
 import { AccountsPanel } from '../components/AccountsPanel'
 import { HoldButton } from '../components/HoldButton'
 import { Select } from '../components/Select'
@@ -380,6 +381,15 @@ export function SettingsPage() {
     }
   }
 
+  const resetMascot = () => {
+    try {
+      localStorage.removeItem(MASCOT_STORAGE_KEY)
+    } catch {
+      /* storage can be unavailable; the open mascot still moves back */
+    }
+    window.dispatchEvent(new Event(MASCOT_RESET_EVENT))
+  }
+
   const resetSettings = () => {
     if (!Object.values(resetOptions).some(Boolean)) {
       pushToast({ kind: 'warning', title: t('common.none') })
@@ -610,6 +620,28 @@ export function SettingsPage() {
                     aria-label={t('settings.animations')}
                     className={`switch ${settings.animations ? 'on' : ''}`}
                     onClick={() => void update({ animations: !settings.animations })}
+                  />
+                </div>
+              </div>
+              <div className="setting-row">
+                <div className="setting-info">
+                  <div className="setting-label">{t('settings.mascot')}</div>
+                  <div className="setting-desc">{t('settings.mascotHint')}</div>
+                </div>
+                <div className="setting-control">
+                  {settings.mascot ? (
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={resetMascot}>
+                      <RotateCcw size={13} />
+                      {t('settings.mascotReset')}
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={settings.mascot}
+                    aria-label={t('settings.mascot')}
+                    className={`switch ${settings.mascot ? 'on' : ''}`}
+                    onClick={() => void update({ mascot: !settings.mascot })}
                   />
                 </div>
               </div>

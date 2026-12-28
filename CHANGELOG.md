@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.2 - 2026-12-28
+
+- Mascota opcional: se activa en Ajustes → Apariencia. Reacciona a las descargas y al juego, y puedes arrastrarla a donde quieras.
+
 ## 1.2.1 - 2026-12-28
 
 - Vuelve el fondo animado.

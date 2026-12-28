@@ -1,0 +1,13 @@
+/* Aleta: animaciones de estado. Requiere el SVG en línea dentro de un elemento .aleta.
+   Solo se mueve cuando pasa algo real; en reposo, lista vacía y jugando queda quieta. */
+.aleta .aleta-body { transform-box: view-box; transform-origin: 50% 89%; }
+.aleta--downloading .aleta-body { animation: aleta-bob 1.4s ease-in-out infinite; }
+.aleta--success .aleta-body { animation: aleta-hop 0.5s ease-out 1; }
+.aleta--error .aleta-body { animation: aleta-shake 0.35s ease-in-out 1; }
+
+@keyframes aleta-bob { 50% { transform: scale(1.03, 0.96); } }
+@keyframes aleta-hop { 35% { transform: translateY(-7%) scale(0.97, 1.04); } 70% { transform: scale(1.04, 0.95); } }
+@keyframes aleta-shake { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+
+@media (prefers-reduced-motion: reduce) { .aleta .aleta-body { animation: none; } }
+:root[data-animations='off'] .aleta .aleta-body { animation: none; }

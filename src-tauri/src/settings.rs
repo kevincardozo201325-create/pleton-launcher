@@ -23,6 +23,7 @@ pub fn defaults() -> Value {
         "theme": "dark",
         "fontFamily": "pleton",
         "animations": true,
+        "mascot": false,
         "editions": { "java": true, "bedrock": true },
         "dataRoot": paths::default_data_root(),
         "defaultEdition": "java",
@@ -87,6 +88,7 @@ fn sanitize(input: &Value) -> Value {
         o.remove("minecraftStyle");
     }
     s["animations"] = json!(flag(&s["animations"]));
+    s["mascot"] = json!(flag(&s["mascot"]));
     let mut java = flag(&s["editions"]["java"]);
     let bedrock = flag(&s["editions"]["bedrock"]);
     if !java && !bedrock {
@@ -194,7 +196,7 @@ pub fn reset(options: &Value) -> Value {
         let mut data = DATA.lock().unwrap();
         let wants = |k: &str| options[k].as_bool().unwrap_or(false);
         if wants("resetAppearance") {
-            for key in ["locale", "theme", "fontFamily", "animations"] {
+            for key in ["locale", "theme", "fontFamily", "animations", "mascot"] {
                 data[key] = base[key].clone();
             }
         }

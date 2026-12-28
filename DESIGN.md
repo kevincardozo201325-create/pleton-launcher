@@ -143,6 +143,10 @@ El acento claro es más oscuro a propósito: el verde de marca sobre blanco no l
 - `SlidingTabs` con una pastilla que se desliza (0,22 s ease-out) detrás de la pestaña activa. En el detalle de instancia la pastilla usa `--panel-3`.
 - Los filtros usan la misma pastilla (`news-filter-pill`). La pestaña o filtro activo no usa relleno de acento, para no competir con Jugar.
 
+### Mascota (`Mascot`)
+
+Aleta es opcional y viene apagada (Ajustes → Apariencia → Mascota). El jugador la arrastra o la mueve con las flechas; cada pantalla recuerda su lugar (`localStorage['pleton.mascot']`). Usa solo tokens de color, queda debajo de los modales y avisos, y su cara responde a estados reales (juego, descargas, errores, sin conexión, actualización). Es una excepción a «un acento, una acción»: es verde, pero mide 72 px y solo existe si el jugador la pide. Construcción y expresiones en `branding/mascot/MASCOT.md`.
+
 ## 6. Pantallas
 
 - **Inicio:** el mundo de la instancia seleccionada llena un bloque alto (`min-height: clamp(360px, 52vh, 560px)`, radio 22) con el botón **Jugar** grande en el centro (acento, 252 px mínimo, texto 26 px) y, abajo, nombre de la instancia y sus datos sobre un degradado oscuro que asegura la lectura del texto blanco. Debajo, noticias de Minecraft (desplegable) y packs destacados. La imagen del héroe cambia según la hora del día (mañana 6-12, tarde 12-18, atardecer 18-21, noche 21-6), mediante `worldTimeForHour` en `lib/world.ts` y cuatro imágenes fijas en `assets/world/` (`sunrise`, `day`, `sunset`, `night`) elegidas con `worldImageForTime` en `lib/worldImages.ts`; se recalcula cada 60 s. Solo Inicio usa hora; las portadas de tarjetas y el detalle no.
@@ -180,7 +184,7 @@ Lo que se ve mientras PLETON inicia (`BootScreen` en `App.tsx`):
 
 - Se apaga con «Animaciones» en Ajustes (`<html data-animations="off">`) y con `prefers-reduced-motion: reduce`. Ambos casos ya tienen reglas globales en `global.css`; cualquier animación nueva debe respetarlas.
 - Duración y curva: 0,15 s para color/fondo, 0,22-0,28 s con `--ease-out` para deslizamientos y aperturas, 0,35-0,65 s solo en los gestos propios (onda de GitHub, botón de descarga).
-- Se permite: acercamiento leve al pasar el ratón, llenado real de progreso, pastillas que se deslizan al cambiar de pestaña, esqueletos mientras carga y el fondo animado.
+- Se permite: el balanceo de la mascota mientras descarga y sus reacciones de una sola vez, acercamiento leve al pasar el ratón, llenado real de progreso, pastillas que se deslizan al cambiar de pestaña, esqueletos mientras carga y el fondo animado.
 - No se permite: animación de entrada en cada pantalla, tarjetas que se levantan con sombra, puntos que laten, órbitas, botones magnéticos, halos, brillos decorativos, desplazamientos al hacer scroll.
 - Texto que cambia de estado (HoldButton, DownloadButton): las palabras se apilan en la misma celda y hacen fundido con desenfoque corto; nunca saltan de ancho ni mueven a los vecinos.
 

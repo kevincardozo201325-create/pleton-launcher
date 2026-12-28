@@ -9,6 +9,7 @@ import { TitleBar } from './components/TitleBar'
 import { Sidebar } from './components/Sidebar'
 import { AppBackground } from './components/AppBackground'
 import { GameDock } from './components/GameDock'
+import { Mascot } from './components/Mascot'
 import { Modal } from './components/Modal'
 import { Toasts } from './components/Toasts'
 import { UpdateAlert } from './components/UpdateAlert'
@@ -347,6 +348,7 @@ export function App() {
         </div>
       </div>
       <GameDock />
+      {settings.mascot ? <Mascot /> : null}
       <Modal />
       <Toasts />
       <UpdateAlert />

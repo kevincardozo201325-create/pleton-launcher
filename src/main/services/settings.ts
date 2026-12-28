@@ -26,6 +26,7 @@ export function defaultSettings(): Settings {
     theme: 'dark',
     fontFamily: 'pleton',
     animations: true,
+    mascot: false,
     editions: { java: true, bedrock: true },
     dataRoot: defaultDataRoot(),
     defaultEdition: 'java',
@@ -69,6 +70,7 @@ function sanitizeSettings(input: Partial<Settings>, base: Settings): Settings {
   // The Minecraft Launcher style was removed; drop the old persisted flag.
   delete (merged as Settings & { minecraftStyle?: boolean }).minecraftStyle
   merged.animations = Boolean(merged.animations)
+  merged.mascot = Boolean(merged.mascot)
   merged.editions.java = Boolean(merged.editions.java)
   merged.editions.bedrock = Boolean(merged.editions.bedrock)
   if (!merged.editions.java && !merged.editions.bedrock) merged.editions.java = true
@@ -171,6 +173,7 @@ class SettingsService {
       this.data.theme = defaults.theme
       this.data.fontFamily = defaults.fontFamily
       this.data.animations = defaults.animations
+      this.data.mascot = defaults.mascot
     }
     if (reset.resetJava) this.data.java = defaults.java
     if (reset.resetDownloads) this.data.downloads = defaults.downloads

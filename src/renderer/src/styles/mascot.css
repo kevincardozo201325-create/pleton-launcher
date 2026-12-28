@@ -1,0 +1,21 @@
+/* Aleta, the optional mascot. Colors come from the theme tokens. */
+.mascot { position: fixed; z-index: 75; width: 72px; height: 72px; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; user-select: none; -webkit-app-region: no-drag; }
+.mascot.dragging { cursor: grabbing; }
+.mascot:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 65%, transparent); outline-offset: 2px; border-radius: var(--radius-panel); }
+.mascot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.mascot-skin { fill: var(--accent); }
+.mascot-ink { fill: var(--accent-contrast); }
+.mascot-glint { fill: #fff; }
+.mascot-line { fill: none; stroke: var(--accent-contrast); stroke-linecap: round; stroke-linejoin: round; }
+.mascot-prop { fill: var(--muted); }
+.mascot-prop-line { fill: none; stroke: var(--muted); stroke-linecap: round; stroke-linejoin: round; }
+.mascot-drop { fill: var(--badge-bedrock-ink); }
+
+/* Motion only answers something real. Global rules turn it off with animations or reduced motion. */
+.mascot-body { transform-box: view-box; transform-origin: 50% 89%; }
+.mascot-downloading .mascot-body { animation: mascot-bob 1.4s ease-in-out infinite; }
+.mascot-success .mascot-body, .mascot-laugh .mascot-body { animation: mascot-hop 0.5s ease-out 1; }
+.mascot-error .mascot-body { animation: mascot-shake 0.35s ease-in-out 1; }
+@keyframes mascot-bob { 50% { transform: scale(1.03, 0.96); } }
+@keyframes mascot-hop { 35% { transform: translateY(-7%) scale(0.97, 1.04); } 70% { transform: scale(1.04, 0.95); } }
+@keyframes mascot-shake { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }

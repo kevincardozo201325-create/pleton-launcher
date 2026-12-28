@@ -121,6 +121,7 @@ export interface Settings {
   theme: ThemeId
   fontFamily: FontId
   animations: boolean
+  mascot: boolean
   editions: { java: boolean; bedrock: boolean }
   dataRoot: string
   defaultEdition: Edition
@@ -702,6 +703,7 @@ export interface SettingsPatch {
   theme?: ThemeId
   fontFamily?: FontId
   animations?: boolean
+  mascot?: boolean
   editions?: { java: boolean; bedrock: boolean }
   defaultEdition?: Edition
   dataRoot?: string

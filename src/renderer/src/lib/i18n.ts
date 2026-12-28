@@ -767,6 +767,9 @@ const es = {
     openDestination: 'Abrir carpeta',
     failedTitle: 'Descarga fallida'
   },
+  mascot: {
+    label: 'Aleta, la mascota. Arrástrala o muévela con las flechas.'
+  },
   settings: {
     title: 'Ajustes',
     subtitle: 'Personaliza PLETON, Java y el almacenamiento.',
@@ -780,6 +783,9 @@ const es = {
     language: 'Idioma',
     languageHint: 'Idioma de la interfaz de PLETON.',
     animations: 'Animaciones',
+    mascot: 'Mascota',
+    mascotHint: 'Aleta te acompaña en el launcher. Arrástrala a donde quieras.',
+    mascotReset: 'Volver a su sitio',
     fontFamily: 'Tipografía',
     fontFamilyHint: 'Cambia la letra de la interfaz de PLETON.',
     fontMono: 'Monoespaciada',
@@ -1981,6 +1987,9 @@ const en: typeof es = {
     openDestination: 'Open folder',
     failedTitle: 'Download failed'
   },
+  mascot: {
+    label: 'Aleta, the mascot. Drag it or move it with the arrow keys.'
+  },
   settings: {
     title: 'Settings',
     subtitle: 'Customize PLETON, Java and storage.',
@@ -1994,6 +2003,9 @@ const en: typeof es = {
     language: 'Language',
     languageHint: 'PLETON interface language.',
     animations: 'Animations',
+    mascot: 'Mascot',
+    mascotHint: 'Aleta keeps you company in the launcher. Drag it anywhere.',
+    mascotReset: 'Reset position',
     fontFamily: 'Typography',
     fontFamilyHint: 'Change the typeface used throughout PLETON.',
     fontMono: 'Monospace',
