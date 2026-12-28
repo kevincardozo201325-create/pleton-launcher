@@ -588,6 +588,32 @@ export interface GameExitEvent {
   code: number | null
   crashed: boolean
   logPath: string | null
+  diagnosis?: CrashDiagnosis | null
+}
+
+export type CrashCode =
+  | 'memory' | 'memoryReserve' | 'javaVersion' | 'missingDependency' | 'duplicateMods'
+  | 'graphics' | 'modConflict' | 'incompatibleMods'
+
+export interface CrashDiagnosis {
+  code: CrashCode
+  detail: string[]
+}
+
+export interface ShareExport {
+  code: string
+  name: string
+  included: number
+  missing: string[]
+}
+
+export interface SharePreview {
+  name: string
+  minecraft: string
+  loader: LoaderKind
+  files: Array<{ title: string; kind: 'mod' | 'resourcepack' | 'shader' }>
+  unavailable: number
+  omitted: string[]
 }
 
 export type ToastKind = 'success' | 'error' | 'info' | 'warning'

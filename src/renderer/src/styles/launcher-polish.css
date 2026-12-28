@@ -1,5 +1,4 @@
 /* PLETON launcher surfaces and interaction feedback */
-.nav-item .launcher-icon { width: 23px; height: 23px; flex: none; }
 .select, .filter-select { background-position: right 12px center; background-size: 12px 8px; }
 
 .sliding-tabs { position: relative; isolation: isolate; }
@@ -61,10 +60,6 @@
 
 .skeleton-line { height: 12px; width: 72%; }
 .skeleton-line.short { width: 43%; margin-bottom: var(--space-2); }
-
-@container (max-width: 860px) {
-  .home-hero-bar { flex-wrap: wrap; }
-}
 
 
 /* Loading silhouettes keep the same space as the content they replace. */

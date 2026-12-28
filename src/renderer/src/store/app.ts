@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type {
   BedrockStatus,
+  CrashDiagnosis,
   ContentKind,
   DeviceCodeInfo,
   DownloadItem,
@@ -55,6 +56,9 @@ export type ModalState =
       onConfirm: () => Promise<void> | void
     }
   | { type: 'logs' }
+  | { type: 'share'; profileId: string }
+  | { type: 'code' }
+  | { type: 'crash'; profileId: string; diagnosis: CrashDiagnosis | null; code: number | null }
   | { type: 'support' }
 
 export interface ToastItem {

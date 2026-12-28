@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import {
   Check,
   FolderOpen,
+  KeyRound,
   LogIn,
   Plus,
   ShieldCheck
@@ -24,15 +25,13 @@ import { VersionPicker } from '../components/VersionPicker'
 import { PletonMark } from '../components/PletonMark'
 import { VoxelScene } from '../components/VoxelScene'
 import { Select } from '../components/Select'
+import { boostInstance } from '../lib/boost'
 
-const TOTAL_STEPS = 5
+const TOTAL_STEPS = 2
 
 const STEP_KEYS = [
-  ['onboarding.stepLanguage', 'onboarding.stepLanguageBody'],
-  ['onboarding.stepEditions', 'onboarding.stepEditionsBody'],
   ['onboarding.stepAccount', 'onboarding.stepAccountBody'],
-  ['onboarding.stepProfile', 'onboarding.stepProfileBody'],
-  ['onboarding.stepDone', 'onboarding.stepDoneBody']
+  ['onboarding.stepProfile', 'onboarding.stepProfileBody']
 ] as const
 
 function initialProfileEdition(settings: ReturnType<typeof useSettings>): Edition {
@@ -53,20 +52,13 @@ export function OnboardingPage() {
   const setAuthBusy = useApp((state) => state.setAuthBusy)
   const refreshAccounts = useApp((state) => state.refreshAccounts)
   const refreshProfiles = useApp((state) => state.refreshProfiles)
-  const refreshJava = useApp((state) => state.refreshJava)
   const versions = useApp((state) => state.versions)
   const versionsLoading = useApp((state) => state.versionsLoading)
   const versionsError = useApp((state) => state.versionsError)
   const loadVersions = useApp((state) => state.loadVersions)
   const pushToast = useApp((state) => state.pushToast)
-  const game = useApp((state) => state.game)
 
   const [step, setStep] = useState(0)
-  const [editions, setEditions] = useState(settings.editions)
-  const [editionsError, setEditionsError] = useState<string | null>(null)
-  const [defaultEdition, setDefaultEdition] = useState<Edition>(settings.defaultEdition)
-  const [savingEditions, setSavingEditions] = useState(false)
-  const [migrating, setMigrating] = useState(false)
   const [offlineOpen, setOfflineOpen] = useState(false)
   const [offlineName, setOfflineName] = useState('')
   const [offlineBusy, setOfflineBusy] = useState(false)
@@ -85,9 +77,8 @@ export function OnboardingPage() {
   const [supportedIds, setSupportedIds] = useState<Set<string> | null>(null)
   const [supportLoading, setSupportLoading] = useState(false)
   const [creating, setCreating] = useState(false)
+  const [boost, setBoost] = useState(false)
   const [profileError, setProfileError] = useState<string | null>(null)
-  const [createdProfileName, setCreatedProfileName] = useState<string | null>(null)
-  const [finishing, setFinishing] = useState(false)
 
   const [titleKey, bodyKey] = STEP_KEYS[step]
 
@@ -99,62 +90,6 @@ export function OnboardingPage() {
     } catch (error) {
       pushToast({ kind: 'error', title: friendlyError(error, t) })
       return false
-    }
-  }
-
-  const toggleEdition = (edition: Edition) => {
-    const next = { ...editions, [edition]: !editions[edition] }
-    if (!next.java && !next.bedrock) {
-      setEditionsError(t('onboarding.editionsNone'))
-      return
-    }
-    setEditionsError(null)
-    setEditions(next)
-    if (!next[defaultEdition]) {
-      setDefaultEdition(next.java ? 'java' : 'bedrock')
-    }
-  }
-
-  const saveEditions = async () => {
-    if (!editions.java && !editions.bedrock) {
-      setEditionsError(t('onboarding.editionsNone'))
-      return
-    }
-    setSavingEditions(true)
-    try {
-      const nextDefault = editions[defaultEdition]
-        ? defaultEdition
-        : editions.java
-          ? 'java'
-          : 'bedrock'
-      const ok = await updateSettings({ editions, defaultEdition: nextDefault })
-      if (ok) {
-        setDefaultEdition(nextDefault)
-        setStep(2)
-      }
-    } finally {
-      setSavingEditions(false)
-    }
-  }
-
-  const changeDataFolder = async () => {
-    if (game.running || migrating) return
-    try {
-      const choice = await window.pleton.dialogs.pickDirectory(
-        t('onboarding.changeFolder'),
-        settings.dataRoot
-      )
-      const target = choice.path
-      if (!target || target === settings.dataRoot) return
-      setMigrating(true)
-      const next = await window.pleton.settings.migrateData(target)
-      setSettings(next)
-      await Promise.all([refreshProfiles(), refreshJava()])
-      pushToast({ kind: 'success', title: t('settings.migrationDone') })
-    } catch (error) {
-      pushToast({ kind: 'error', title: friendlyError(error, t) })
-    } finally {
-      setMigrating(false)
     }
   }
 
@@ -207,18 +142,12 @@ export function OnboardingPage() {
   }
 
   useEffect(() => {
-    if (!editions[profileEdition]) {
-      setProfileEdition(editions.java ? 'java' : 'bedrock')
-    }
-  }, [editions, profileEdition])
-
-  useEffect(() => {
-    if (step !== 3 || profileEdition !== 'java') return
+    if (step !== 1 || profileEdition !== 'java') return
     void loadVersions()
   }, [step, profileEdition, loadVersions])
 
   useEffect(() => {
-    if (step !== 3 || profileEdition !== 'java' || loader === 'vanilla') {
+    if (step !== 1 || profileEdition !== 'java' || loader === 'vanilla') {
       setSupportedIds(null)
       setSupportLoading(false)
       return
@@ -261,7 +190,7 @@ export function OnboardingPage() {
   }, [profileEdition, versionId, versions, loader, supportedIds, settings.java.showSnapshots])
 
   useEffect(() => {
-    if (step !== 3 || profileEdition !== 'java') return
+    if (step !== 1 || profileEdition !== 'java') return
     if (loader === 'vanilla' || !versionId) {
       setLoaderVersions([])
       setLoaderError(null)
@@ -332,13 +261,18 @@ export function OnboardingPage() {
       }
       const created = await window.pleton.profiles.create(input)
       await refreshProfiles()
-      setCreatedProfileName(created.name)
       pushToast({
         kind: 'success',
         title: t('profiles.profileCreated'),
         message: created.name
       })
-      setStep(4)
+      // The mods download in the background and show up in Downloads.
+      if (boost && created.edition === 'java') {
+        void boostInstance(created.id).then(({ installed }) => {
+          if (installed) pushToast({ kind: 'success', title: t('boost.done', { count: installed }) })
+        }).catch(() => pushToast({ kind: 'error', title: t('boost.failed') }))
+      }
+      await finish()
     } catch (error) {
       setProfileError(friendlyError(error, t))
     } finally {
@@ -347,23 +281,23 @@ export function OnboardingPage() {
   }
 
   const finish = async () => {
-    setFinishing(true)
     try {
       const next = await window.pleton.settings.completeOnboarding()
       setSettings(next)
+      return true
     } catch (error) {
       pushToast({ kind: 'error', title: friendlyError(error, t) })
-    } finally {
-      setFinishing(false)
+      return false
     }
   }
 
-  const editionSummary =
-    settings.editions.java && settings.editions.bedrock
-      ? `${t('edition.javaShort')} + ${t('edition.bedrockShort')}`
-      : settings.editions.java
-        ? t('edition.javaShort')
-        : t('edition.bedrockShort')
+  const useCode = async () => {
+    if (await finish()) useApp.getState().openModal({ type: 'code' })
+  }
+
+  const importExisting = async () => {
+    if (await finish()) useApp.getState().navigate({ page: 'profiles' })
+  }
 
   return (
     <div className="onboarding">
@@ -386,121 +320,22 @@ export function OnboardingPage() {
       <div className="onboarding-right">
         <div className="onboarding-panel" key={step}>
           <div>
-            <div className="onboarding-step-label">
-              {t('onboarding.step', { current: step + 1, total: TOTAL_STEPS })}
+            <div className="row" style={{ justifyContent: 'space-between' }}>
+              <div className="onboarding-step-label">
+                {t('onboarding.step', { current: step + 1, total: TOTAL_STEPS })}
+              </div>
+              <Select className="select select-sm onboarding-language" aria-label={t('onboarding.languageLabel')} value={settings.locale}
+                onChange={(value) => void updateSettings({ locale: value as 'es' | 'en' })}>
+                <option value="es">Español</option>
+                <option value="en">English</option>
+              </Select>
             </div>
             <h1 className="onboarding-title">{t(titleKey)}</h1>
             <p className="onboarding-body">{t(bodyKey)}</p>
           </div>
 
           <div className="onboarding-content">
-            {step === 0 ? (
-              <div className="stack">
-              <div className="field">
-                <label className="label" htmlFor="onboarding-locale">
-                  {t('onboarding.languageLabel')}
-                </label>
-                <Select
-                  id="onboarding-locale"
-                  className="select"
-                  value={settings.locale}
-                  onChange={(value) =>
-                    void updateSettings({ locale: value as 'es' | 'en' })
-                  }
-                >
-                  <option value="es">Español</option>
-                  <option value="en">English</option>
-                </Select>
-              </div>
-              <label className="checkbox">
-                <input
-                  type="checkbox"
-                  checked={settings.animations}
-                  onChange={(event) =>
-                    void updateSettings({ animations: event.target.checked })
-                  }
-                />
-                {t('settings.animations')}
-              </label>
-            </div>
-          ) : null}
-
-          {step === 1 ? (
-            <div className="stack">
-              <div className="stack" style={{ gap: 10 }}>
-                <button
-                  type="button"
-                  className={`toggle-card ${editions.java ? 'selected' : ''}`}
-                  style={{ width: '100%', textAlign: 'left' }}
-                  aria-pressed={editions.java}
-                  onClick={() => toggleEdition('java')}
-                >
-                  <div className="grow">
-                    <div className="toggle-card-title">{t('onboarding.javaEnabled')}</div>
-                    <div className="toggle-card-text">{t('onboarding.javaEnabledHint')}</div>
-                  </div>
-                  {editions.java ? <Check size={16} color="var(--accent)" /> : null}
-                </button>
-                <button
-                  type="button"
-                  className={`toggle-card ${editions.bedrock ? 'selected' : ''}`}
-                  style={{ width: '100%', textAlign: 'left' }}
-                  aria-pressed={editions.bedrock}
-                  onClick={() => toggleEdition('bedrock')}
-                >
-                  <div className="grow">
-                    <div className="toggle-card-title">{t('onboarding.bedrockEnabled')}</div>
-                    <div className="toggle-card-text">
-                      {t('onboarding.bedrockEnabledHint')}
-                    </div>
-                  </div>
-                  {editions.bedrock ? <Check size={16} color="var(--accent)" /> : null}
-                </button>
-              </div>
-              {editionsError ? <div className="notice warning">{editionsError}</div> : null}
-              {editions.java && editions.bedrock ? (
-                <div className="field">
-                  <label className="label" htmlFor="onboarding-default-edition">
-                    {t('settings.defaultEdition')}
-                  </label>
-                  <Select
-                    id="onboarding-default-edition"
-                    className="select"
-                    value={defaultEdition}
-                    onChange={(value) => setDefaultEdition(value as Edition)}
-                  >
-                    {editions.java ? (
-                      <option value="java">{t('edition.javaShort')}</option>
-                    ) : null}
-                    {editions.bedrock ? (
-                      <option value="bedrock">{t('edition.bedrockShort')}</option>
-                    ) : null}
-                  </Select>
-                </div>
-              ) : null}
-              <div className="field">
-                <span className="label">{t('onboarding.dataFolder')}</span>
-                <div className="folder-box">
-                  <FolderOpen size={14} />
-                  <span className="mono grow truncate">{settings.dataRoot}</span>
-                </div>
-                <div className="row mt-6">
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    disabled={migrating || game.running}
-                    onClick={() => void changeDataFolder()}
-                  >
-                    {migrating ? <span className="spinner sm" /> : <FolderOpen size={13} />}
-                    {migrating ? t('settings.migrationRunning') : t('onboarding.changeFolder')}
-                  </button>
-                  <span className="hint">{t('onboarding.dataFolderHint')}</span>
-                </div>
-              </div>
-            </div>
-          ) : null}
-
-          {step === 2 ? (
+          {step === 0 ? (
             <div className="stack">
               {microsoft && !microsoft.encryptionAvailable ? (
                 <div className="notice warning">
@@ -621,7 +456,7 @@ export function OnboardingPage() {
             </div>
           ) : null}
 
-          {step === 3 ? (
+          {step === 1 ? (
             <div className="stack">
               {settings.editions.java && settings.editions.bedrock ? (
                 <div className="field">
@@ -709,6 +544,7 @@ export function OnboardingPage() {
                         value={loader}
                         onChange={(value) => {
                           setLoader(value as LoaderKind)
+                          if (value !== 'fabric') setBoost(false)
                           setLoaderVersion('')
                         }}
                       >
@@ -760,110 +596,55 @@ export function OnboardingPage() {
               )}
 
               {profileError ? <div className="notice danger">{profileError}</div> : null}
-              <p className="hint">{t('onboarding.profileOptional')}</p>
+              {profileEdition === 'java' ? (
+                <label className="checkbox">
+                  <input type="checkbox" checked={boost} onChange={(event) => {
+                    setBoost(event.target.checked)
+                    if (event.target.checked && loader !== 'fabric') {
+                      setLoader('fabric')
+                      setLoaderVersion('')
+                    }
+                  }} />
+                  {t('onboarding.boost')}
+                </label>
+              ) : null}
+              <div className="onboarding-links">
+                {settings.editions.java ? (
+                  <button type="button" className="btn btn-ghost btn-sm" disabled={creating} onClick={() => void useCode()}>
+                    <KeyRound size={15} />{t('home.useCode')}
+                  </button>
+                ) : null}
+                <button type="button" className="btn btn-ghost btn-sm" disabled={creating} onClick={() => void importExisting()}>
+                  <FolderOpen size={15} />{t('onboarding.importExisting')}
+                </button>
+              </div>
             </div>
           ) : null}
 
-          {step === 4 ? (
-            <div className="stack">
-              <div className="step-summary">
-                <div className="step-summary-row">
-                  <span className="step-summary-label">{t('common.editions')}</span>
-                  <span>{editionSummary}</span>
-                </div>
-                <div className="step-summary-row">
-                  <span className="step-summary-label">{t('common.account')}</span>
-                  <span>{activeAccount?.name ?? t('onboarding.noAccountYet')}</span>
-                </div>
-                <div className="step-summary-row">
-                  <span className="step-summary-label">{t('profiles.title')}</span>
-                  <span>
-                    {createdProfileName
-                      ? t('onboarding.profileReady', { name: createdProfileName })
-                      : t('onboarding.createLater')}
-                  </span>
-                </div>
-                <div className="step-summary-row">
-                  <span className="step-summary-label">{t('onboarding.dataFolder')}</span>
-                  <span className="mono small" style={{ textAlign: 'right', wordBreak: 'break-all' }}>
-                    {settings.dataRoot}
-                  </span>
-                </div>
-              </div>
-              <p className="hint">{t('onboarding.finishHint')}</p>
-            </div>
-          ) : null}
           </div>
 
           <div className="onboarding-actions">
-            {step > 0 && step < 4 ? (
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => setStep((current) => Math.max(0, current - 1))}
-              >
+            {step === 1 ? (
+              <button type="button" className="btn btn-ghost" onClick={() => setStep(0)}>
                 {t('onboarding.back')}
               </button>
             ) : null}
             <div className="row right">
               {step === 0 ? (
-                <button type="button" className="btn btn-primary" onClick={() => setStep(1)}>
-                  {t('onboarding.next')}
-                </button>
-              ) : null}
-              {step === 1 ? (
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  disabled={savingEditions || migrating}
-                  onClick={() => void saveEditions()}
-                >
-                  {savingEditions ? <span className="spinner sm" /> : null}
-                  {t('onboarding.next')}
-                </button>
-              ) : null}
-              {step === 2 ? (
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  disabled={authBusy}
-                  onClick={() => setStep(3)}
-                >
+                <button type="button" className="btn btn-primary" disabled={authBusy} onClick={() => setStep(1)}>
                   {activeAccount ? t('onboarding.next') : t('onboarding.skipAccount')}
                 </button>
-              ) : null}
-              {step === 3 ? (
+              ) : (
                 <>
-                  <button
-                    type="button"
-                    className="btn btn-ghost"
-                    disabled={creating}
-                    onClick={() => setStep(4)}
-                  >
+                  <button type="button" className="btn btn-ghost" disabled={creating} onClick={() => void finish()}>
                     {t('onboarding.createLater')}
                   </button>
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    disabled={creating}
-                    onClick={() => void createFirstProfile()}
-                  >
+                  <button type="button" className="btn btn-primary" disabled={creating} onClick={() => void createFirstProfile()}>
                     {creating ? <span className="spinner sm" /> : null}
                     {t('onboarding.createProfile')}
                   </button>
                 </>
-              ) : null}
-              {step === 4 ? (
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  disabled={finishing}
-                  onClick={() => void finish()}
-                >
-                  {finishing ? <span className="spinner sm" /> : null}
-                  {finishing ? t('onboarding.completing') : t('onboarding.finish')}
-                </button>
-              ) : null}
+              )}
             </div>
           </div>
         </div>

@@ -46,6 +46,8 @@ import type {
   SearchSuggestions,
   Settings,
   SettingsPatch,
+  ShareExport,
+  SharePreview,
   ShellAccount,
   SkinCatalogFile,
   SkinCatalogQuery,
@@ -108,6 +110,9 @@ export const IPC = {
   profilesSetDefault: 'pleton:profiles:set-default',
   profilesImportModpack: 'pleton:profiles:import-modpack',
   profilesImportFolder: 'pleton:profiles:import-folder',
+  shareExport: 'pleton:share:export',
+  sharePreview: 'pleton:share:preview',
+  shareInstall: 'pleton:share:install',
   profilesExternalLaunchers: 'pleton:profiles:external-launchers',
   profilesExternalInstances: 'pleton:profiles:external-instances',
   profilesContent: 'pleton:profiles:content',
@@ -258,6 +263,11 @@ export interface PletonApi {
     content(id: string): Promise<InstanceContentOverview>
     removeContent(id: string, relativePath: string): Promise<InstanceContentOverview>
     screenshots(id: string): Promise<ScreenshotEntry[]>
+  }
+  share: {
+    export(profileId: string): Promise<ShareExport>
+    preview(code: string): Promise<SharePreview>
+    install(code: string): Promise<ModpackInstallResult>
   }
   versions: {
     java(force?: boolean): Promise<JavaListResult>

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0 - 2026-12-28
+
+- Compartir una instancia con un código: lleva versión, loader, mods, texturas y shaders. Quien lo pega en «Usar código» ve qué incluye y lo instala.
+- Cuando Minecraft se cierra solo, PLETON dice por qué (memoria, mod que falta, Java, gráficos, mods repetidos o incompatibles) y ofrece arreglarlo.
+- «Más FPS» instala Sodium, Lithium, FerriteCore, Entity Culling e ImmediatelyFast en instancias Fabric, Quilt y NeoForge.
+- Inicio muestra tus instancias a un lado; Instancias es una lista con todas las acciones a la vista; la barra lateral tiene los nombres siempre visibles.
+- El primer arranque pasa de cinco pasos a dos, con acceso a usar un código o importar desde otro launcher.
+- Quita el fondo animado.
+
 ## 0.17.0 - 2026-12-23
 
 - Los packs de Bedrock se leen y se instalan en la carpeta que usan las versiones 1.21.120 y posteriores. Antes iban a la carpeta antigua, que el juego ya no lee.

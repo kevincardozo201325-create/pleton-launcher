@@ -19,6 +19,9 @@ El instalador no está firmado digitalmente. Windows SmartScreen puede mostrar u
 ## Funciones
 
 - Minecraft Java Edition y Bedrock Edition.
+- Comparte una instancia con un código para jugar con amigos.
+- Explica por qué se cerró el juego y cómo arreglarlo.
+- Instala mods de rendimiento con un botón.
 - Instancias independientes con versión, cargador, memoria, argumentos JVM y resolución propios.
 - Creación, duplicado, importación, edición y eliminación de instancias.
 - Mods, modpacks, resource packs, shader packs, datapacks y mundos por instancia.

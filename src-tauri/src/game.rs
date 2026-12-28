@@ -1,6 +1,6 @@
 //! Builds the Java command line, starts Minecraft and follows its output.
 use crate::error::{err, AppError, Result};
-use crate::{accounts, events, install, java, logger, meta, paths, process, profiles, settings, util};
+use crate::{accounts, diagnose, events, install, java, logger, meta, paths, process, profiles, settings, util};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::io::Write;
@@ -349,7 +349,7 @@ async fn follow(stream: impl tokio::io::AsyncRead + Unpin, kind: &'static str, p
             let mut out = output.lock().unwrap();
             let _ = writeln!(out.file, "{line}");
             out.recent.push_back(line.clone());
-            if out.recent.len() > 160 {
+            if out.recent.len() > 800 {
                 out.recent.pop_front();
             }
             out.pending.push((kind, line));
@@ -383,13 +383,15 @@ fn finish(profile_id: &str, code: Option<i32>, log_path: &Path, output: &Mutex<O
     profiles::record_play_end(profile_id, duration);
     let crashed = !game.stopped && code != Some(0);
     events::emit(events::GAME_STATE, state());
-    events::emit(events::GAME_EXIT, json!({ "profileId": profile_id, "edition": "java", "code": code, "crashed": crashed, "logPath": log_path }));
+    let diagnosis = crashed
+        .then(|| diagnose::analyze(output.lock().unwrap().recent.make_contiguous()))
+        .flatten();
+    events::emit(events::GAME_EXIT, json!({ "profileId": profile_id, "edition": "java", "code": code, "crashed": crashed, "logPath": log_path, "diagnosis": diagnosis }));
     if game.stopped {
         logger::info("Minecraft stopped by user");
     } else if crashed {
         let tail: Vec<String> = output.lock().unwrap().recent.iter().rev().take(8).rev().cloned().collect();
         logger::error(&format!("Minecraft crashed ({code:?}): {}", tail.join(" ").chars().take(800).collect::<String>()));
-        events::toast_key("error", "toast.gameCrashed", Some("toast.gameCrashedBody"), json!({}));
     } else {
         events::toast_key("info", "toast.gameClosed", None, json!({ "name": game.name }));
     }

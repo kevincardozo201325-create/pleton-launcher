@@ -6,13 +6,15 @@ import {
   ChevronLeft,
   Copy,
   FolderOpen,
+  KeyRound,
   Pencil,
   Play,
   Plus,
   Search,
   Star,
   Trash2,
-  Upload
+  Upload,
+  Users
 } from 'lucide-react'
 import type { Edition, ExternalLauncher, ExternalLauncherId, Profile, ProfileInstallState } from '@shared/types'
 import { useApp } from '../store/app'
@@ -22,7 +24,7 @@ import { useSettings } from '../lib/hooks'
 import { useLocale, useT } from '../lib/useT'
 import { friendlyError } from '../lib/errors'
 import { formatBytes, formatPlaytime, timeAgo } from '../lib/format'
-import { InstanceWorld } from '../components/InstanceArt'
+import { InstanceIcon } from '../components/InstanceArt'
 import { EmptyState } from '../components/EmptyState'
 import { Select } from '../components/Select'
 import { instanceSummary } from '../lib/content'
@@ -106,7 +108,6 @@ export function ProfilesPage() {
   const [filter, setFilter] = useState<'all' | Edition>(routeEdition ?? 'all')
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<'recent' | 'name'>('recent')
-  const [selectedId, setSelectedId] = useState('')
   const [preparingId, setPreparingId] = useState<string | null>(null)
   const [launchingId, setLaunchingId] = useState<string | null>(null)
   const [importing, setImporting] = useState(false)
@@ -145,9 +146,6 @@ export function ProfilesPage() {
         a.name.localeCompare(b.name, locale)
       )
   }, [profiles, filter, query, sort, t, locale])
-  const selected = visible.find((profile) => profile.id === selectedId) ??
-    visible.find((profile) => profile.id === settings.defaultProfileId) ?? visible[0] ?? null
-
   const launch = async (profile: Profile) => {
     if (game.running || launchingId) return
     if (profile.edition === 'bedrock' && !bedrock?.installed) {
@@ -297,9 +295,6 @@ export function ProfilesPage() {
     navigate({ page: 'instance', instanceId: profile.id })
   }
 
-  const isDefault = selected?.id === settings.defaultProfileId
-  const busy = selected !== null && busyId === selected.id
-
   const importButton = (
     <button
       type="button"
@@ -314,6 +309,12 @@ export function ProfilesPage() {
       {importing ? t('profiles.importing') : t('common.import')}
     </button>
   )
+  const codeButton = settings.editions.java ? (
+    <button type="button" className="btn btn-secondary" onClick={() => openModal({ type: 'code' })}>
+      <KeyRound size={16} />
+      {t('share.use')}
+    </button>
+  ) : null
   const createButton = (
     <button type="button" className="btn btn-primary" onClick={createProfile}>
       <Plus size={16} />
@@ -341,6 +342,7 @@ export function ProfilesPage() {
             <option value="recent">{t('profiles.sortRecent')}</option>
             <option value="name">{t('profiles.sortName')}</option>
           </Select>
+          {codeButton}
           {importButton}
           {createButton}
         </div>
@@ -415,72 +417,48 @@ export function ProfilesPage() {
         <EmptyState
           title={t('profiles.empty')}
           body={t('profiles.emptyBody')}
-          action={<div className="row">{createButton}{importButton}</div>}
+          action={<div className="row">{createButton}{codeButton}{importButton}</div>}
         />
       ) : (
-        <div className="instance-browser">
-          {selected ? (
-            <div className="instance-grid">
-              {visible.map((profile) => (
-                <article key={profile.id} className={`instance-card ${profile.id === selected.id ? 'selected' : ''}`}>
-                  <button
-                    type="button"
-                    className="instance-card-cover"
-                    aria-pressed={profile.id === selected.id}
-                    aria-label={profile.name}
-                    onClick={() => setSelectedId(profile.id)}
-                    onDoubleClick={() => openInstance(profile)}
-                  >
-                    <InstanceWorld id={profile.id} view="cover" />
-                    {profile.icon ? <img src={profile.icon} alt="" /> : null}
-                  </button>
-                  <div className="instance-card-foot">
-                    <div>
+        visible.length === 0 ? (
+          <EmptyState title={t('profiles.noMatches')} body={t('profiles.noMatchesBody')} />
+        ) : (
+          <ul className="instance-list">
+            {visible.map((profile) => {
+              const isDefault = profile.id === settings.defaultProfileId
+              const busy = busyId === profile.id
+              const running = game.running && game.profileId === profile.id
+              return (
+                <li key={profile.id} className="instance-row">
+                  <button type="button" className="instance-row-main" onClick={() => openInstance(profile)}>
+                    <InstanceIcon profile={profile} />
+                    <span className="instance-row-copy">
                       <strong title={profile.name}>{profile.name}</strong>
                       <span>{instanceSummary(t, profile)}</span>
-                    </div>
-                    <button type="button" className="icon-btn" title={t('common.play')} aria-label={`${t('common.play')}: ${profile.name}`} disabled={game.running || Boolean(launchingId)} onClick={() => void launch(profile)}>
-                      {launchingId === profile.id ? <span className="spinner sm" /> : <Play size={16} fill="currentColor" />}
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <EmptyState title={t('profiles.noMatches')} body={t('profiles.noMatchesBody')} />
-          )}
-          {selected ? (
-            <aside className="instance-panel" aria-labelledby="instance-panel-title">
-              <div className="instance-panel-art">
-                <InstanceWorld id={selected.id} view="wide" />
-              </div>
-              <div className="instance-panel-body">
-                <h2 id="instance-panel-title">{selected.name}</h2>
-                <p className="instance-panel-version">{instanceSummary(t, selected)}</p>
-                <dl>
-                  <div><dt>{t('profiles.lastPlayed')}</dt><dd>{selected.lastPlayedAt ? timeAgo(selected.lastPlayedAt, locale) : t('home.neverPlayed')}</dd></div>
-                  <div><dt>{t('profiles.playTime')}</dt><dd>{formatPlaytime(selected.playTimeMs, locale)}</dd></div>
-                  {selected.java?.memoryMb ? <div><dt>{t('home.memory')}</dt><dd>{formatBytes(selected.java.memoryMb * 1024 * 1024, 0)}</dd></div> : null}
-                </dl>
-                <ProfileStatus key={selected.id} profile={selected} revision={statusRevision} preparing={preparingId === selected.id} onPrepare={() => void prepare(selected)} />
-                <div className="instance-panel-tools">
-                  <button type="button" className={`icon-btn ${isDefault ? 'active' : ''}`} title={isDefault ? t('profiles.default') : t('profiles.setDefault')} aria-label={isDefault ? t('profiles.default') : t('profiles.setDefault')} disabled={isDefault || busy} onClick={() => void setDefault(selected)}><Star size={16} fill={isDefault ? 'currentColor' : 'none'} /></button>
-                  <button type="button" className="icon-btn" title={t('common.openFolder')} aria-label={t('common.openFolder')} disabled={busy} onClick={() => void window.pleton.profiles.openFolder(selected.id)}><FolderOpen size={16} /></button>
-                  <button type="button" className="icon-btn" title={t('profiles.editProfile')} aria-label={t('profiles.editProfile')} disabled={busy} onClick={() => openModal({ type: 'profile', profileId: selected.id })}><Pencil size={16} /></button>
-                  <button type="button" className="icon-btn" title={t('common.duplicate')} aria-label={t('common.duplicate')} disabled={busy} onClick={() => void duplicate(selected)}>{busy ? <span className="spinner sm" /> : <Copy size={16} />}</button>
-                  <button type="button" className="icon-btn danger" title={t('common.delete')} aria-label={t('common.delete')} disabled={busy} onClick={() => remove(selected)}><Trash2 size={16} /></button>
-                </div>
-                <div className="instance-panel-actions">
-                  <button type="button" className="btn btn-secondary btn-lg" onClick={() => openInstance(selected)}>{t('home.manageInstance')}</button>
-                  <button type="button" className="btn btn-primary btn-lg" disabled={game.running || Boolean(launchingId)} onClick={() => void launch(selected)}>
-                    {launchingId === selected.id ? <span className="spinner sm" /> : <Play size={16} fill="currentColor" />}
-                    {game.running && game.profileId === selected.id ? t('home.running') : selected.edition === 'bedrock' && bedrock && !bedrock.installed ? t('home.openStore') : t('common.play')}
+                    </span>
+                    <span className="instance-row-time">
+                      <span>{profile.lastPlayedAt ? timeAgo(profile.lastPlayedAt, locale) : t('home.neverPlayed')}</span>
+                      <span>{formatPlaytime(profile.playTimeMs, locale)}</span>
+                    </span>
                   </button>
-                </div>
-              </div>
-            </aside>
-          ) : null}
-        </div>
+                  <div className="instance-row-tools">
+                    <button type="button" className={`icon-btn ${isDefault ? 'active' : ''}`} title={isDefault ? t('profiles.default') : t('profiles.setDefault')} aria-label={isDefault ? t('profiles.default') : t('profiles.setDefault')} disabled={isDefault || busy} onClick={() => void setDefault(profile)}><Star size={16} fill={isDefault ? 'currentColor' : 'none'} /></button>
+                    {profile.edition === 'java' ? <button type="button" className="icon-btn" title={t('share.action')} aria-label={`${t('share.action')}: ${profile.name}`} onClick={() => openModal({ type: 'share', profileId: profile.id })}><Users size={16} /></button> : null}
+                    <button type="button" className="icon-btn" title={t('common.openFolder')} aria-label={t('common.openFolder')} disabled={busy} onClick={() => void window.pleton.profiles.openFolder(profile.id)}><FolderOpen size={16} /></button>
+                    <button type="button" className="icon-btn" title={t('profiles.editProfile')} aria-label={t('profiles.editProfile')} disabled={busy} onClick={() => openModal({ type: 'profile', profileId: profile.id })}><Pencil size={16} /></button>
+                    <button type="button" className="icon-btn" title={t('common.duplicate')} aria-label={t('common.duplicate')} disabled={busy} onClick={() => void duplicate(profile)}>{busy ? <span className="spinner sm" /> : <Copy size={16} />}</button>
+                    <button type="button" className="icon-btn danger" title={t('common.delete')} aria-label={t('common.delete')} disabled={busy} onClick={() => remove(profile)}><Trash2 size={16} /></button>
+                  </div>
+                  <button type="button" className="btn btn-secondary instance-row-play" disabled={game.running || Boolean(launchingId)} onClick={() => void launch(profile)}>
+                    {launchingId === profile.id ? <span className="spinner sm" /> : <Play size={14} fill="currentColor" />}
+                    {running ? t('home.running') : profile.edition === 'bedrock' && bedrock && !bedrock.installed ? t('home.openStore') : t('common.play')}
+                  </button>
+                  <ProfileStatus profile={profile} revision={statusRevision} preparing={preparingId === profile.id} onPrepare={() => void prepare(profile)} />
+                </li>
+              )
+            })}
+          </ul>
+        )
       )}
     </div>
   )

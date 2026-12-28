@@ -8,6 +8,9 @@ import { InstallModal } from './InstallModal'
 import { LogsModal } from './LogsModal'
 import { ProfileEditor } from './ProfileEditor'
 import { SupportModal } from './SupportModal'
+import { ShareModal } from './ShareModal'
+import { CodeModal } from './CodeModal'
+import { CrashModal } from './CrashModal'
 import { HoldButton } from './HoldButton'
 import { DialogLayer } from './DialogLayer'
 
@@ -75,6 +78,19 @@ function ModalLayer({ modal, depth, active }: { modal: ModalState; depth: number
       subtitle = t('app.supportSubtitle')
       narrow = true
       content = <SupportModal />
+      break
+    case 'share':
+      title = t('share.title')
+      subtitle = t('share.subtitle')
+      content = <ShareModal profileId={modal.profileId} />
+      break
+    case 'code':
+      title = t('share.useTitle')
+      content = <CodeModal />
+      break
+    case 'crash':
+      title = t('crash.title')
+      content = <CrashModal profileId={modal.profileId} diagnosis={modal.diagnosis} code={modal.code} />
       break
     default:
       return null

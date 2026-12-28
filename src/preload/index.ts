@@ -49,6 +49,8 @@ import type {
   SearchSuggestions,
   Settings,
   SettingsPatch,
+  ShareExport,
+  SharePreview,
   ShellAccount,
   SkinCatalogFile,
   SkinCatalogQuery,
@@ -159,6 +161,11 @@ const api: PletonApi = {
     removeContent: (id: string, relativePath: string) =>
       invoke<InstanceContentOverview>(IPC.profilesContentRemove, id, relativePath),
     screenshots: (id: string) => invoke<ScreenshotEntry[]>(IPC.profilesScreenshots, id)
+  },
+  share: {
+    export: (profileId) => invoke<ShareExport>(IPC.shareExport, profileId),
+    preview: (code) => invoke<SharePreview>(IPC.sharePreview, code),
+    install: (code) => invoke<ModpackInstallResult>(IPC.shareInstall, code)
   },
   versions: {
     java: (force?: boolean) => invoke<JavaListResult>(IPC.versionsJava, force),

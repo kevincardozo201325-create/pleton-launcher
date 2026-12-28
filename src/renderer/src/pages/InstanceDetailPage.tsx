@@ -11,7 +11,8 @@ import {
   Play,
   RefreshCw,
   Settings2,
-  Upload
+  Upload,
+  Users
 } from 'lucide-react'
 import type { InstanceContentOverview, LogPreview, Profile, WorldEntry } from '@shared/types'
 import { InstanceIcon, InstanceWorld } from '../components/InstanceArt'
@@ -21,6 +22,7 @@ import { useT } from '../lib/useT'
 import { friendlyError } from '../lib/errors'
 import { formatPlaytime } from '../lib/format'
 import { instanceSummary } from '../lib/content'
+import { BoostButton } from '../components/BoostButton'
 import { InstanceContentPanel } from './InstanceContentPanel'
 import { SlidingTabs } from '../components/SlidingTabs'
 
@@ -168,6 +170,14 @@ export function InstanceDetailPage({ profileId }: { profileId: string }) {
           <button type="button" className="btn btn-glass btn-square" title={t('profiles.editProfile')} aria-label={t('profiles.editProfile')} onClick={() => openModal({ type: 'profile', profileId: profile.id })}>
             <Settings2 size={16} />
           </button>
+          {profile.edition === 'java' ? (
+            <>
+              <BoostButton profile={profile} className="btn btn-glass" />
+              <button type="button" className="btn btn-glass" onClick={() => openModal({ type: 'share', profileId: profile.id })}>
+                <Users size={16} />{t('share.action')}
+              </button>
+            </>
+          ) : null}
           <button type="button" className="btn btn-primary btn-lg instance-play" disabled={launching || (game.running && !running)} onClick={() => void launch()}>
             {launching ? <span className="spinner sm" /> : <Play size={15} fill="currentColor" />}
             {launching ? t('home.launching') : profile.edition === 'bedrock' && !bedrock?.installed ? t('home.openStore') : running ? t('home.running') : t('common.play')}

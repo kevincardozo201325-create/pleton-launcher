@@ -2,6 +2,58 @@
 export type Locale = 'es' | 'en'
 
 const es = {
+  share: {
+    action: 'Compartir',
+    title: 'Jugar con amigos',
+    subtitle: 'Quien pegue este código en PLETON tendrá la misma versión y los mismos mods.',
+    reading: 'Identificando tus mods…',
+    summary: 'El código lleva la versión, el loader y los archivos ({count}).',
+    code: 'Código de la instancia',
+    message: 'Únete a mi partida de Minecraft («{name}»).\n1. Instala PLETON: {url}\n2. Ve a Instancias, pulsa «Usar código» y pega esto:\n{code}',
+    copyMessage: 'Copiar invitación',
+    copyCode: 'Copiar solo el código',
+    copied: 'Copiado',
+    copyFailed: 'No se pudo copiar. Selecciona el texto y cópialo a mano.',
+    missing: 'No van en el código porque no están en Modrinth ni CurseForge ({count}). Envíalos aparte:',
+    notIncluded: 'Los mundos y las configuraciones no se incluyen.',
+    use: 'Usar código',
+    useTitle: 'Usar el código de un amigo',
+    paste: 'Pega el código o el mensaje entero',
+    review: 'Ver qué incluye',
+    files: 'Archivos: {count}.',
+    unavailable: 'Archivos que ya no están disponibles y no se instalarán: {count}.',
+    omitted: 'Tu amigo tiene además estos archivos, pídeselos: {names}',
+    installing: 'Descargando. Puedes ver el avance en Descargas.',
+    installed: 'Instancia instalada'
+  },
+  boost: {
+    action: 'Más FPS',
+    working: 'Instalando…',
+    hint: 'Instala mods de rendimiento (Sodium, Lithium y otros) en esta instancia',
+    done: 'Mods de rendimiento instalados: {count}',
+    partial: 'Sin versión compatible: {count}.',
+    already: 'Los mods de rendimiento ya estaban instalados',
+    failed: 'No se pudieron instalar los mods de rendimiento'
+  },
+  crash: {
+    title: 'Minecraft se cerró solo',
+    copy: 'Copiar informe',
+    openInstance: 'Abrir la instancia',
+    openMods: 'Revisar los mods',
+    setMemory: 'Usar {memory} GB',
+    memorySet: 'Memoria cambiada a {memory} GB. Vuelve a jugar.',
+    installMissing: 'Instalar lo que falta',
+    installed: 'Listo. Vuelve a jugar.',
+    memory: { title: 'El juego se quedó sin memoria', body: 'Esta instancia tiene {memory} GB y no le alcanzó.' },
+    memoryReserve: { title: 'Tu equipo no pudo reservar la memoria', body: 'La instancia pide {memory} GB y Windows no los tiene libres. Pide menos memoria o cierra otros programas.' },
+    javaVersion: { title: 'La versión de Java no corresponde', body: 'Un mod o el juego necesita un Java más nuevo. En Editar instancia, deja la ruta de Java en automático.' },
+    missingDependency: { title: 'Falta un mod: {detail}', body: 'Otro mod lo necesita para arrancar.' },
+    duplicateMods: { title: 'Hay un mod repetido', body: 'La carpeta de mods tiene dos versiones del mismo. Quita una.' },
+    graphics: { title: 'La tarjeta gráfica no pudo abrir el juego', body: 'Actualiza el controlador de video desde la web de Intel, AMD o NVIDIA y reinicia el equipo.' },
+    modConflict: { title: 'Un mod choca con otro {detail}', body: 'Desactiva el mod que agregaste hace poco y prueba de nuevo.' },
+    incompatibleMods: { title: 'Hay mods incompatibles', body: 'Alguno no es para esta versión o este loader. Desactiva los que agregaste hace poco.' },
+    unknown: { title: 'No pudimos reconocer el motivo', body: 'Copia el informe y compártelo con quien te ayude. Incluye las últimas líneas del registro.' }
+  },
   app: {
     tagline: 'Launcher de Minecraft Java y Bedrock',
     openRepository: 'Abrir el repositorio en GitHub',
@@ -113,6 +165,7 @@ const es = {
     }
   },
   sidebar: {
+    short: { home: 'Inicio', profiles: 'Instancias', discover: 'Descubrir', skins: 'Skins', enchantments: 'Encantar', downloads: 'Descargas', settings: 'Ajustes' },
     quickInstances: 'Acceso rápido',
     keepOpen: 'Mantener abierta',
     collapse: 'Contraer menú'
@@ -217,6 +270,8 @@ const es = {
     bedrockShort: 'Bedrock'
   },
   home: {
+    yours: 'Tus instancias',
+    useCode: 'Usar código de un amigo',
     changeInstance: 'Cambiar instancia',
     selectedInstance: 'Instancia seleccionada',
     instanceDetails: 'Datos de la instancia',
@@ -838,6 +893,8 @@ const es = {
       'NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.\nPLETON no está afiliado a Mojang Studios ni Microsoft. Minecraft es una marca de Mojang Studios.'
   },
   onboarding: {
+    boost: 'Instalar mods de rendimiento (recomendado si tu PC es modesta)',
+    importExisting: 'Traer instancias de otro launcher',
     welcome: 'Bienvenido a PLETON',
     welcomeBody:
       'Un launcher de Minecraft Java y Bedrock con autenticación oficial, mods, modpacks y instancias independientes.',
@@ -1154,6 +1211,58 @@ const es = {
 }
 
 const en: typeof es = {
+  share: {
+    action: 'Share',
+    title: 'Play with friends',
+    subtitle: 'Anyone who pastes this code into PLETON gets the same version and mods.',
+    reading: 'Identifying your mods…',
+    summary: 'The code carries the version, the loader and {count} files.',
+    code: 'Instance code',
+    message: 'Join my Minecraft game ("{name}").\n1. Install PLETON: {url}\n2. Go to Instances, choose "Use a code" and paste this:\n{code}',
+    copyMessage: 'Copy invite',
+    copyCode: 'Copy code only',
+    copied: 'Copied',
+    copyFailed: 'Could not copy. Select the text and copy it yourself.',
+    missing: '{count} files are not in the code because they are not on Modrinth or CurseForge. Send them separately:',
+    notIncluded: 'Worlds and configuration files are not included.',
+    use: 'Use a code',
+    useTitle: 'Use a friend\'s code',
+    paste: 'Paste the code or the whole message',
+    review: 'See what it includes',
+    files: '{count} files.',
+    unavailable: '{count} files are no longer available and will be skipped.',
+    omitted: 'Your friend also has these files, ask for them: {names}',
+    installing: 'Downloading. You can follow it in Downloads.',
+    installed: 'Instance installed'
+  },
+  boost: {
+    action: 'More FPS',
+    working: 'Installing…',
+    hint: 'Installs performance mods (Sodium, Lithium and others) in this instance',
+    done: '{count} performance mods installed',
+    partial: '{count} are not available for this version.',
+    already: 'Performance mods were already installed',
+    failed: 'Could not install the performance mods'
+  },
+  crash: {
+    title: 'Minecraft closed on its own',
+    copy: 'Copy report',
+    openInstance: 'Open instance',
+    openMods: 'Check mods',
+    setMemory: 'Use {memory} GB',
+    memorySet: 'Memory set to {memory} GB. Play again.',
+    installMissing: 'Install what is missing',
+    installed: 'Done. Play again.',
+    memory: { title: 'The game ran out of memory', body: 'This instance has {memory} GB and that was not enough.' },
+    memoryReserve: { title: 'Your computer could not reserve the memory', body: 'The instance asks for {memory} GB and Windows does not have them free. Ask for less or close other programs.' },
+    javaVersion: { title: 'Wrong Java version', body: 'A mod or the game needs a newer Java. In Edit instance, leave the Java path on automatic.' },
+    missingDependency: { title: 'A mod is missing: {detail}', body: 'Another mod needs it to start.' },
+    duplicateMods: { title: 'A mod is installed twice', body: 'The mods folder has two versions of it. Remove one.' },
+    graphics: { title: 'The graphics card could not open the game', body: 'Update the video driver from Intel, AMD or NVIDIA and restart the computer.' },
+    modConflict: { title: 'A mod conflicts with another {detail}', body: 'Disable the mod you added recently and try again.' },
+    incompatibleMods: { title: 'Some mods are incompatible', body: 'One is not for this version or loader. Disable the ones you added recently.' },
+    unknown: { title: 'We could not tell why', body: 'Copy the report and share it with whoever is helping you. It includes the last lines of the log.' }
+  },
   app: {
     tagline: 'The Minecraft Java & Bedrock launcher',
     openRepository: 'Open the repository on GitHub',
@@ -1265,6 +1374,7 @@ const en: typeof es = {
     }
   },
   sidebar: {
+    short: { home: 'Home', profiles: 'Instances', discover: 'Discover', skins: 'Skins', enchantments: 'Enchant', downloads: 'Downloads', settings: 'Settings' },
     quickInstances: 'Quick access',
     keepOpen: 'Keep open',
     collapse: 'Collapse menu'
@@ -1369,6 +1479,8 @@ const en: typeof es = {
     bedrockShort: 'Bedrock'
   },
   home: {
+    yours: 'Your instances',
+    useCode: 'Use a friend’s code',
     changeInstance: 'Change instance',
     selectedInstance: 'Selected instance',
     instanceDetails: 'Instance details',
@@ -1987,6 +2099,8 @@ const en: typeof es = {
       'NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.\nPLETON is not affiliated with Mojang Studios or Microsoft. Minecraft is a Mojang Studios brand.'
   },
   onboarding: {
+    boost: 'Install performance mods (recommended for modest computers)',
+    importExisting: 'Bring instances from another launcher',
     welcome: 'Welcome to PLETON',
     welcomeBody:
       'A Minecraft Java & Bedrock launcher with official authentication, mods, modpacks and independent instances.',

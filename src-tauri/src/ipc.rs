@@ -1,6 +1,6 @@
 //! Single bridge command. Channel names match `src/shared/ipc.ts`.
 use crate::error::{err, AppError, Result};
-use crate::{accounts, bedrock, content, curseforge, downloads, events, fonts, game, install, java, launchers, logger, meta, modpack, mods, news, profiles, settings, skins, updater, util};
+use crate::{accounts, bedrock, content, curseforge, downloads, events, fonts, game, install, java, launchers, logger, meta, modpack, mods, news, profiles, settings, share, skins, updater, util};
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
@@ -432,6 +432,9 @@ async fn handle(window: WebviewWindow, channel: &str, args: Vec<Value>) -> Resul
                 None => done,
             }
         }
+        "share:export" => share::export(&a.text(0)).await?,
+        "share:preview" => share::preview(&a.text(0)).await?,
+        "share:install" => changed(share::install(&a.text(0)).await?),
         "profiles:external-launchers" => json!(launchers::list()),
         "profiles:external-instances" => json!(launchers::instances(&a.text(0))?),
 

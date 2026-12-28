@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { FolderOpen, Play, Plus } from 'lucide-react'
+import { FolderOpen, KeyRound, Play, Plus, Users } from 'lucide-react'
 import type { ContentHit, InstanceContentOverview, ProfileInstallState } from '@shared/types'
 import { useApp } from '../store/app'
 import { useSettings } from '../lib/hooks'
@@ -9,8 +9,8 @@ import { formatBytes, formatPlaytime, timeAgo } from '../lib/format'
 import { instanceSummary, isFavorite } from '../lib/content'
 import { ContentCard } from '../components/ContentCard'
 import { MinecraftNewsSection } from '../components/MinecraftNewsSection'
-import { InstanceMenu } from '../components/InstanceMenu'
-import { InstanceWorld } from '../components/InstanceArt'
+import { BoostButton } from '../components/BoostButton'
+import { InstanceIcon, InstanceWorld } from '../components/InstanceArt'
 import { ContentSkeleton } from '../components/ContentSkeleton'
 import { worldTimeForHour } from '../lib/world'
 
@@ -36,6 +36,7 @@ export function HomePage() {
   const [launching, setLaunching] = useState(false)
   const [featured, setFeatured] = useState<ContentHit[]>([])
   const [featuredLoading, setFeaturedLoading] = useState(false)
+  const [revision, setRevision] = useState(0)
   const [worldTime, setWorldTime] = useState(() => worldTimeForHour(new Date().getHours()))
 
   useEffect(() => {
@@ -46,11 +47,9 @@ export function HomePage() {
 
   const selected = profiles.find((profile) => profile.id === selectedId) ??
     profiles.find((profile) => profile.id === settings.defaultProfileId) ?? profiles[0] ?? null
-  const orderedProfiles = useMemo(() => [...profiles].sort((a, b) => {
-    if (a.id === selected?.id) return -1
-    if (b.id === selected?.id) return 1
-    return a.name.localeCompare(b.name, locale)
-  }), [profiles, selected?.id, locale])
+  const ordered = useMemo(() => [...profiles].sort((a, b) =>
+    (b.lastPlayedAt ?? '').localeCompare(a.lastPlayedAt ?? '') || a.name.localeCompare(b.name, locale)
+  ), [profiles, locale])
 
   useEffect(() => {
     void refreshBedrock()
@@ -78,7 +77,7 @@ export function HomePage() {
       .catch(() => { if (!cancelled) setDetailsError(true) })
       .finally(() => { if (!cancelled) setDetailsLoading(false) })
     return () => { cancelled = true }
-  }, [selected?.id, selected?.edition, selected?.updatedAt])
+  }, [selected?.id, selected?.edition, selected?.updatedAt, revision])
 
   useEffect(() => {
     let cancelled = false
@@ -143,42 +142,68 @@ export function HomePage() {
         ? t('home.statusUnavailable')
         : 0
 
+  const newInstance = () => openModal({ type: 'profile', edition: settings.defaultEdition })
+
   return (
     <div className="page home-page">
       {selected ? (
-        <section className="home-hero" aria-labelledby="home-instance-title">
-          <InstanceWorld id={selected.id} view="wide" time={worldTime} />
-          <button type="button" className="home-play" disabled={launching || game.running || (selected.edition === 'bedrock' && !bedrock?.installed)} onClick={() => void launch()}>
-            {launching ? <span className="spinner" /> : <Play size={26} fill="currentColor" />}
-            <span>
-              <strong>{launching ? t('home.launching') : running ? t('home.running') : t('common.play')}</strong>
-              <small>{instanceSummary(t, selected)}{selected.edition === 'bedrock' && version ? ` ${version}` : ''}</small>
-            </span>
-          </button>
-          <div className="home-hero-bar">
-            <div className="home-instance-copy">
-              <h1 id="home-instance-title" title={selected.name}>{selected.name}</h1>
-              <div className="home-instance-meta" aria-label={t('home.instanceDetails')}>
-                <span>{t('home.lastPlayed')} <strong>{selected.lastPlayedAt ? timeAgo(selected.lastPlayedAt, locale) : t('home.neverPlayed')}</strong></span>
-                <span>{t('home.totalPlaytime')} <strong>{formatPlaytime(selected.playTimeMs, locale)}</strong></span>
-                <span>{t('common.mods')} <strong>{modsCount}</strong></span>
-                {selected.java?.memoryMb ? <span>{t('home.memory')} <strong>{formatBytes(selected.java.memoryMb * 1024 * 1024, 0)}</strong></span> : null}
+        <div className="home-layout">
+          <section className="home-stage" aria-labelledby="home-instance-title">
+            <div className="home-art">
+              <InstanceWorld id={selected.id} view="wide" time={worldTime} />
+            </div>
+            <div className="home-launch">
+              <div className="home-instance-copy">
+                <h1 id="home-instance-title" title={selected.name}>{selected.name}</h1>
+                <p>{instanceSummary(t, selected)}{selected.edition === 'bedrock' && version ? ` ${version}` : ''}</p>
               </div>
-              {installWarning ? <p className="home-install-warning">{installWarning}</p> : null}
+              <button type="button" className="btn btn-primary home-play" disabled={launching || game.running || (selected.edition === 'bedrock' && !bedrock?.installed)} onClick={() => void launch()}>
+                {launching ? <span className="spinner sm" /> : <Play size={20} fill="currentColor" />}
+                {launching ? t('home.launching') : running ? t('home.running') : t('common.play')}
+              </button>
             </div>
-            <div className="home-instance-actions">
-              {profiles.length > 1 ? <InstanceMenu profiles={orderedProfiles} selectedId={selected.id} onSelect={setSelectedId} /> : null}
-              <button type="button" className="btn btn-glass" onClick={() => navigate({ page: 'instance', instanceId: selected.id })}>{t('home.manageInstance')}</button>
-              <button type="button" className="btn btn-glass btn-square" onClick={() => void window.pleton.profiles.openFolder(selected.id)} title={t('common.openFolder')} aria-label={t('common.openFolder')}><FolderOpen size={17} /></button>
+            {installWarning ? <p className="home-install-warning">{installWarning}</p> : null}
+            <dl className="home-facts" aria-label={t('home.instanceDetails')}>
+              <div><dt>{t('home.lastPlayed')}</dt><dd>{selected.lastPlayedAt ? timeAgo(selected.lastPlayedAt, locale) : t('home.neverPlayed')}</dd></div>
+              <div><dt>{t('home.totalPlaytime')}</dt><dd>{formatPlaytime(selected.playTimeMs, locale)}</dd></div>
+              <div><dt>{t('common.mods')}</dt><dd>{modsCount}</dd></div>
+              {selected.java?.memoryMb ? <div><dt>{t('home.memory')}</dt><dd>{formatBytes(selected.java.memoryMb * 1024 * 1024, 0)}</dd></div> : null}
+            </dl>
+            <div className="home-tools">
+              <button type="button" className="btn btn-secondary" onClick={() => navigate({ page: 'instance', instanceId: selected.id })}>{t('home.manageInstance')}</button>
+              {selected.edition === 'java' ? <button type="button" className="btn btn-secondary" onClick={() => openModal({ type: 'share', profileId: selected.id })}><Users size={16} />{t('share.action')}</button> : null}
+              <BoostButton key={selected.id} profile={selected} onDone={() => setRevision((value) => value + 1)} />
+              <button type="button" className="btn btn-ghost btn-icon" onClick={() => void window.pleton.profiles.openFolder(selected.id)} title={t('common.openFolder')} aria-label={t('common.openFolder')}><FolderOpen size={17} /></button>
             </div>
-          </div>
-        </section>
+          </section>
+
+          <aside className="home-library" aria-labelledby="home-library-title">
+            <h2 id="home-library-title">{t('home.yours')}</h2>
+            <ul>
+              {ordered.map((profile) => (
+                <li key={profile.id}>
+                  <button type="button" aria-pressed={profile.id === selected.id} onClick={() => setSelectedId(profile.id)}>
+                    <InstanceIcon profile={profile} />
+                    <span><strong>{profile.name}</strong><small>{instanceSummary(t, profile)}</small></span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <div className="home-library-actions">
+              <button type="button" className="btn btn-secondary btn-block" onClick={newInstance}><Plus size={16} />{t('profiles.newProfile')}</button>
+              {settings.editions.java ? <button type="button" className="btn btn-ghost btn-block" onClick={() => openModal({ type: 'code' })}><KeyRound size={15} />{t('home.useCode')}</button> : null}
+            </div>
+          </aside>
+        </div>
       ) : (
         <section className="home-empty-instances">
           <h1>{t('home.emptyInstancesTitle')}</h1>
           <p>{t('home.emptyInstancesBody')}</p>
-          <button type="button" className="btn btn-primary" onClick={() => openModal({ type: 'profile', edition: settings.defaultEdition })}><Plus size={16} />{t('profiles.newProfile')}</button>
-          <button type="button" className="btn btn-ghost" onClick={() => navigate({ page: 'profiles' })}>{t('home.viewInstances')}</button>
+          <div className="row">
+            <button type="button" className="btn btn-primary" onClick={newInstance}><Plus size={16} />{t('profiles.newProfile')}</button>
+            {settings.editions.java ? <button type="button" className="btn btn-secondary" onClick={() => openModal({ type: 'code' })}><KeyRound size={15} />{t('home.useCode')}</button> : null}
+            <button type="button" className="btn btn-ghost" onClick={() => navigate({ page: 'profiles' })}>{t('common.import')}</button>
+          </div>
         </section>
       )}
 
