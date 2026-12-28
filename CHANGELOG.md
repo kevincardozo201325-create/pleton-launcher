@@ -2,7 +2,7 @@
 
 ## 1.2.0 - 2026-12-28
 
-- Invitar amigos: un botón copia la invitación (versión, loader, mods, texturas y shaders). Quien la copia y pulsa Ctrl+V en PLETON ve qué incluye y la instala.
+- Compartir tu instancia a un amigo (en Instancias): un botón copia el mensaje (versión, loader, mods, texturas y shaders). Quien la copia y pulsa Ctrl+V en PLETON ve qué incluye y la instala.
 - Cuando Minecraft se cierra solo, PLETON dice por qué (memoria, mod que falta, Java, gráficos, mods repetidos o incompatibles) y ofrece arreglarlo.
 - «Más FPS» instala Sodium, Lithium, FerriteCore, Entity Culling e ImmediatelyFast en instancias Fabric, Quilt y NeoForge.
 - Inicio muestra tus instancias a un lado; Instancias es una lista con todas las acciones a la vista; la barra lateral tiene los nombres siempre visibles.

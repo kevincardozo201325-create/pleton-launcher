@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { FolderOpen, KeyRound, Play, Plus, Users } from 'lucide-react'
+import { FolderOpen, KeyRound, Play, Plus } from 'lucide-react'
 import type { ContentHit, InstanceContentOverview, ProfileInstallState } from '@shared/types'
 import { useApp } from '../store/app'
 import { useSettings } from '../lib/hooks'
@@ -171,7 +171,6 @@ export function HomePage() {
             </dl>
             <div className="home-tools">
               <button type="button" className="btn btn-secondary" onClick={() => navigate({ page: 'instance', instanceId: selected.id })}>{t('home.manageInstance')}</button>
-              {selected.edition === 'java' ? <button type="button" className="btn btn-secondary" onClick={() => openModal({ type: 'share', profileId: selected.id })}><Users size={16} />{t('share.action')}</button> : null}
               <BoostButton key={selected.id} profile={selected} onDone={() => setRevision((value) => value + 1)} />
               <button type="button" className="btn btn-ghost btn-icon" onClick={() => void window.pleton.profiles.openFolder(selected.id)} title={t('common.openFolder')} aria-label={t('common.openFolder')}><FolderOpen size={17} /></button>
             </div>
