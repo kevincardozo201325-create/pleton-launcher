@@ -43,8 +43,10 @@ export function ShareModal({ profileId }: { profileId: string }) {
 
   return (
     <div className="stack">
-      <p className="muted">{t('share.summary', { count: result.included })}</p>
-      <textarea className="textarea share-code" readOnly rows={4} value={result.code} aria-label={t('share.code')} onFocus={(event) => event.target.select()} />
+      <button type="button" className="btn btn-primary btn-lg btn-block" onClick={() => void copy('message')}>
+        {copied === 'message' ? <Check size={18} /> : <Copy size={18} />}{copied === 'message' ? t('share.copied') : t('share.copyMessage')}
+      </button>
+      <p className={copied ? 'share-next' : 'muted'} role="status">{t('share.next')}</p>
       {result.missing.length ? (
         <div className="notice warning">
           <div>
@@ -53,15 +55,14 @@ export function ShareModal({ profileId }: { profileId: string }) {
           </div>
         </div>
       ) : null}
-      <p className="hint">{t('share.notIncluded')}</p>
-      <div className="row right">
-        <button type="button" className="btn btn-ghost" onClick={() => void copy('code')}>
+      <details className="share-details">
+        <summary>{t('share.showCode')}</summary>
+        <p className="muted">{t('share.summary', { count: result.included })} {t('share.notIncluded')}</p>
+        <textarea className="textarea share-code" readOnly rows={3} value={result.code} aria-label={t('share.code')} onFocus={(event) => event.target.select()} />
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => void copy('code')}>
           {copied === 'code' ? <Check size={15} /> : <Copy size={15} />}{t('share.copyCode')}
         </button>
-        <button type="button" className="btn btn-primary" onClick={() => void copy('message')}>
-          {copied === 'message' ? <Check size={15} /> : <Copy size={15} />}{copied === 'message' ? t('share.copied') : t('share.copyMessage')}
-        </button>
-      </div>
+      </details>
     </div>
   )
 }

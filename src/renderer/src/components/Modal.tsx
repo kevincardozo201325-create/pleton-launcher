@@ -86,7 +86,7 @@ function ModalLayer({ modal, depth, active }: { modal: ModalState; depth: number
       break
     case 'code':
       title = t('share.useTitle')
-      content = <CodeModal />
+      content = <CodeModal initial={modal.code} />
       break
     case 'crash':
       title = t('crash.title')

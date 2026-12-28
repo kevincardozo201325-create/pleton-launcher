@@ -57,7 +57,7 @@ export type ModalState =
     }
   | { type: 'logs' }
   | { type: 'share'; profileId: string }
-  | { type: 'code' }
+  | { type: 'code'; code?: string }
   | { type: 'crash'; profileId: string; diagnosis: CrashDiagnosis | null; code: number | null }
   | { type: 'support' }
 

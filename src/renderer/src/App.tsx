@@ -265,6 +265,21 @@ export function App() {
     return () => { current = false }
   }, [settings?.fontFamily])
 
+  // Ctrl+V anywhere outside a text field opens a friend's invite.
+  useEffect(() => {
+    const onPaste = (event: ClipboardEvent) => {
+      const text = event.clipboardData?.getData('text') ?? ''
+      if (!text.includes('PLETON1-')) return
+      if (event.target instanceof Element && event.target.closest('input, textarea, [contenteditable]')) return
+      const store = useApp.getState()
+      if (store.modal || !store.settings?.onboarded || !store.settings.editions.java) return
+      event.preventDefault()
+      store.openModal({ type: 'code', code: text })
+    }
+    document.addEventListener('paste', onPaste)
+    return () => document.removeEventListener('paste', onPaste)
+  }, [])
+
   const routeKey = `${route.page}:${route.edition ?? ''}:${route.section ?? ''}:${route.instanceId ?? ''}:${route.project?.provider ?? ''}:${route.project?.id ?? ''}`
 
   useEffect(() => {
