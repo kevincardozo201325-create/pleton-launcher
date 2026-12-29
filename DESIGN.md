@@ -16,6 +16,8 @@ Identidad: un launcher de bloques, no una plantilla web. El color lo ponen el mu
 
 Referencia de composición: Lunar Client (distribución, densidad, jerarquía). No se copian su logo, ilustraciones ni textos.
 
+Acabado de la 1.2.3, pedido por el dueño sin cambiar los colores: cristal (paneles translúcidos y desenfocados con borde fino), orden de panel de trabajo (datos alineados en tarjetas sobrias) y un tono premium (un brillo de 1 px en el borde superior y sombra solo en las piezas flotantes). De sus referencias se toman el estilo y la distribución, nunca colores, nombres, logos, ilustraciones ni mascotas.
+
 ## 2. Principios
 
 1. **Todo responde a una pregunta del jugador:** ¿qué juego?, ¿está listo?, ¿cuánto falta? Lo demás sobra.
@@ -59,6 +61,8 @@ Todo está en `src/renderer/src/styles/global.css`. Usa `var(--token)`, nunca el
 
 Mismo orden y mismo significado: `--bg` `#f2f4f2`, `--bg-soft` `#fafbfa`, `--panel` `#ffffff`, `--panel-2` `#edf0ee`, `--panel-3` `#dfe4e1`, `--text` `#141a17`, `--muted` `#46514c`, `--faint` `#5c6862`, `--accent` `#1e7437`, `--accent-2` `#369452`, `--accent-contrast` `#ffffff`, `--danger` `#c0392b`, `--success` `#16794f`, `--warning` `#a05a06`.
 
+`--glass`, `--glass-line`, `--glass-shine` y `--glass-blur` hacen el cristal a partir de `--panel`.
+
 El acento claro es más oscuro a propósito: el verde de marca sobre blanco no llega a 4,5:1.
 
 ### Marca
@@ -86,16 +90,19 @@ El acento claro es más oscuro a propósito: el verde de marca sobre blanco no l
 
 ```
 #root
-└─ .app
-   ├─ TitleBar (54 px, arrastrable, sin marco nativo)
+└─ .app (fondo animado detrás de toda la ventana)
+   ├─ TitleBar (54 px, transparente)
    └─ .app-body
-      ├─ Sidebar (.rail, 84 px fijos)
-      └─ .main-stage → .main-scroll → .page
+      ├─ Sidebar (.rail flotante, 64 px, iconos)
+      └─ .app-column
+         ├─ .main-stage → .main-scroll → .page
+         └─ PlayBar (instancia, estado, Jugar o Detener)
 ```
 
-- **Barra lateral:** fija, con icono y nombre siempre visibles. No se abre al pasar el ratón.
-- **Fondo:** superficies planas. No hay fondos animados ni texturas detrás del contenido.
-- **Inicio:** a la izquierda el mundo, la instancia, Jugar, sus datos y sus acciones (Administrar, Compartir, Más FPS, carpeta); a la derecha la lista de instancias.
+- **Barra lateral:** flotante, solo iconos. El nombre sale al pasar el ratón o al llegar con el teclado, y está en `aria-label`.
+- **Barra de juego:** en todas las pantallas menos Instancias y detalle de instancia, que ya tienen su Jugar; ahí aparece solo con el juego abierto. Es el único Jugar de Inicio.
+- **Fondo y cristal:** el fondo animado ocupa la ventana. Ningún texto se apoya directamente en él. El desenfoque va en `::before` (`glass.css`) para no romper los menús `position: fixed`.
+- **Inicio:** el mundo con el nombre de la instancia y Aleta, las tarjetas de datos (cada una abre la instancia o su memoria), las acciones y, al lado, la lista de instancias.
 - **Instancias:** lista de filas, con todas las acciones en la fila.
 - **Primer arranque:** dos pasos (cuenta e instancia).
 
@@ -145,7 +152,7 @@ El acento claro es más oscuro a propósito: el verde de marca sobre blanco no l
 
 ### Mascota (`Mascot`)
 
-Aleta es opcional y viene apagada (Ajustes → Apariencia → Mascota). El jugador la arrastra o la mueve con las flechas; cada pantalla recuerda su lugar (`localStorage['pleton.mascot']`). Usa solo tokens de color, queda debajo de los modales y avisos, y su cara responde a estados reales (juego, descargas, errores, sin conexión, actualización). Es una excepción a «un acento, una acción»: es verde, pero mide 72 px y solo existe si el jugador la pide. Construcción y expresiones en `branding/mascot/MASCOT.md`.
+Aleta es opcional (Ajustes → Apariencia → Mascota). No se mueve de su sitio: sobre el mundo en Inicio (`stage`), en el centro de los estados vacíos (`empty`), en la barra de filtros de Instancias y la cabecera de la instancia (`header`) y, en el resto, pequeña en la barra de juego (`bar`). Solo se ve una: la de la página oculta la de la barra. Sigue el ratón con los ojos, guiña al pasar por encima, se ríe al pulsarla y, con cuatro pulsaciones seguidas, pone corazones. Su cara responde a estados reales (juego, descargas, errores, sin conexión, actualización). Con «Animaciones» apagado no sigue el ratón. Sí lo sigue con las animaciones de Windows apagadas, porque solo responde al puntero de la persona. Construcción y expresiones en `branding/mascot/MASCOT.md`.
 
 ## 6. Pantallas
 

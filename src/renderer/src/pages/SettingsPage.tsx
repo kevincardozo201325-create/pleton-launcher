@@ -31,7 +31,6 @@ import { useT } from '../lib/useT'
 import { friendlyError } from '../lib/errors'
 import { FONT_OPTIONS } from '../lib/theme'
 import { forgetCustomFont, loadCustomFont } from '../lib/customFonts'
-import { MASCOT_RESET_EVENT, MASCOT_STORAGE_KEY } from '../lib/mascot'
 import { AccountsPanel } from '../components/AccountsPanel'
 import { HoldButton } from '../components/HoldButton'
 import { Select } from '../components/Select'
@@ -381,15 +380,6 @@ export function SettingsPage() {
     }
   }
 
-  const resetMascot = () => {
-    try {
-      localStorage.removeItem(MASCOT_STORAGE_KEY)
-    } catch {
-      /* storage can be unavailable; the open mascot still moves back */
-    }
-    window.dispatchEvent(new Event(MASCOT_RESET_EVENT))
-  }
-
   const resetSettings = () => {
     if (!Object.values(resetOptions).some(Boolean)) {
       pushToast({ kind: 'warning', title: t('common.none') })
@@ -629,12 +619,6 @@ export function SettingsPage() {
                   <div className="setting-desc">{t('settings.mascotHint')}</div>
                 </div>
                 <div className="setting-control">
-                  {settings.mascot ? (
-                    <button type="button" className="btn btn-ghost btn-sm" onClick={resetMascot}>
-                      <RotateCcw size={13} />
-                      {t('settings.mascotReset')}
-                    </button>
-                  ) : null}
                   <button
                     type="button"
                     role="switch"

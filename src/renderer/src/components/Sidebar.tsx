@@ -13,7 +13,7 @@ const ACTIVE_DOWNLOAD_STATES = new Set([
 
 const NAV: Page[] = ['home', 'profiles', 'discover', 'skins', 'enchantments', 'downloads']
 
-/** A fixed rail: every destination keeps its name in view. */
+/** A floating rail of icons. The name of each one shows on hover and on keyboard focus. */
 export function Sidebar() {
   const t = useT()
   const route = useApp((state) => state.route)
@@ -34,13 +34,14 @@ export function Sidebar() {
         type="button"
         className={`rail-item ${active ? 'active' : ''}`}
         aria-current={active ? 'page' : undefined}
+        aria-label={badge > 0 ? `${t(`sidebar.short.${page}`)} (${badge})` : t(`sidebar.short.${page}`)}
+        data-label={t(`sidebar.short.${page}`)}
         onClick={() => navigate({ page })}
       >
         <span className="rail-icon">
           <LauncherIcon page={page} />
           {badge > 0 ? <span className="nav-badge">{badge}</span> : null}
         </span>
-        <span className="rail-label">{t(`sidebar.short.${page}`)}</span>
       </button>
     )
   }

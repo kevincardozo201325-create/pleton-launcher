@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { FolderOpen, KeyRound, Play, Plus } from 'lucide-react'
+import { Clock, FolderOpen, History, KeyRound, MemoryStick, Package, Plus } from 'lucide-react'
 import type { ContentHit, InstanceContentOverview, ProfileInstallState } from '@shared/types'
 import { useApp } from '../store/app'
 import { useSettings } from '../lib/hooks'
@@ -13,13 +13,14 @@ import { BoostButton } from '../components/BoostButton'
 import { InstanceIcon, InstanceWorld } from '../components/InstanceArt'
 import { ContentSkeleton } from '../components/ContentSkeleton'
 import { worldTimeForHour } from '../lib/world'
+import { selectedProfile } from '../lib/selection'
+import { Mascot } from '../components/Mascot'
 
 export function HomePage() {
   const t = useT()
   const locale = useLocale()
   const settings = useSettings()
   const profiles = useApp((state) => state.profiles)
-  const game = useApp((state) => state.game)
   const bedrock = useApp((state) => state.bedrock)
   const favorites = useApp((state) => state.favorites)
   const refreshBedrock = useApp((state) => state.refreshBedrock)
@@ -28,12 +29,12 @@ export function HomePage() {
   const openModal = useApp((state) => state.openModal)
   const pushToast = useApp((state) => state.pushToast)
 
-  const [selectedId, setSelectedId] = useState('')
+  const selected = useApp(selectedProfile)
+  const selectProfile = useApp((state) => state.selectProfile)
   const [installState, setInstallState] = useState<ProfileInstallState | null>(null)
   const [content, setContent] = useState<InstanceContentOverview | null>(null)
   const [detailsLoading, setDetailsLoading] = useState(false)
   const [detailsError, setDetailsError] = useState(false)
-  const [launching, setLaunching] = useState(false)
   const [featured, setFeatured] = useState<ContentHit[]>([])
   const [featuredLoading, setFeaturedLoading] = useState(false)
   const [revision, setRevision] = useState(0)
@@ -45,8 +46,6 @@ export function HomePage() {
     return () => window.clearInterval(timer)
   }, [])
 
-  const selected = profiles.find((profile) => profile.id === selectedId) ??
-    profiles.find((profile) => profile.id === settings.defaultProfileId) ?? profiles[0] ?? null
   const ordered = useMemo(() => [...profiles].sort((a, b) =>
     (b.lastPlayedAt ?? '').localeCompare(a.lastPlayedAt ?? '') || a.name.localeCompare(b.name, locale)
   ), [profiles, locale])
@@ -99,19 +98,6 @@ export function HomePage() {
     return () => { cancelled = true }
   }, [settings.editions.java])
 
-  const launch = async () => {
-    if (!selected) return
-    setLaunching(true)
-    try {
-      if (selected.edition === 'bedrock') await useApp.getState().launchBedrock()
-      else await window.pleton.game.launchJava(selected.id)
-    } catch (error) {
-      pushToast({ kind: 'error', title: friendlyError(error, t) })
-    } finally {
-      setLaunching(false)
-    }
-  }
-
   const toggleFavorite = async (hit: ContentHit) => {
     const favorite = isFavorite(favorites, hit.provider, hit.id)
     try {
@@ -126,7 +112,6 @@ export function HomePage() {
     }
   }
 
-  const running = Boolean(selected && game.running && game.profileId === selected.id)
   const version = selected?.java?.versionId ?? (selected?.edition === 'bedrock' ? bedrock?.version : null)
   // Only speak up when something stops the instance from launching normally.
   const installWarning = selected?.edition === 'bedrock'
@@ -142,6 +127,7 @@ export function HomePage() {
         ? t('home.statusUnavailable')
         : 0
 
+  const manage = () => selected && navigate({ page: 'instance', instanceId: selected.id })
   const newInstance = () => openModal({ type: 'profile', edition: settings.defaultEdition })
 
   return (
@@ -151,26 +137,35 @@ export function HomePage() {
           <section className="home-stage" aria-labelledby="home-instance-title">
             <div className="home-art">
               <InstanceWorld id={selected.id} view="wide" time={worldTime} />
-            </div>
-            <div className="home-launch">
               <div className="home-instance-copy">
                 <h1 id="home-instance-title" title={selected.name}>{selected.name}</h1>
                 <p>{instanceSummary(t, selected)}{selected.edition === 'bedrock' && version ? ` ${version}` : ''}</p>
               </div>
-              <button type="button" className="btn btn-primary home-play" disabled={launching || game.running || (selected.edition === 'bedrock' && !bedrock?.installed)} onClick={() => void launch()}>
-                {launching ? <span className="spinner sm" /> : <Play size={20} fill="currentColor" />}
-                {launching ? t('home.launching') : running ? t('home.running') : t('common.play')}
-              </button>
+              <Mascot spot="stage" />
             </div>
             {installWarning ? <p className="home-install-warning">{installWarning}</p> : null}
-            <dl className="home-facts" aria-label={t('home.instanceDetails')}>
-              <div><dt>{t('home.lastPlayed')}</dt><dd>{selected.lastPlayedAt ? timeAgo(selected.lastPlayedAt, locale) : t('home.neverPlayed')}</dd></div>
-              <div><dt>{t('home.totalPlaytime')}</dt><dd>{formatPlaytime(selected.playTimeMs, locale)}</dd></div>
-              <div><dt>{t('common.mods')}</dt><dd>{modsCount}</dd></div>
-              {selected.java?.memoryMb ? <div><dt>{t('home.memory')}</dt><dd>{formatBytes(selected.java.memoryMb * 1024 * 1024, 0)}</dd></div> : null}
-            </dl>
+            <div className="home-tiles" role="group" aria-label={t('home.instanceDetails')}>
+              <button type="button" className="home-tile" onClick={manage}>
+                <Package size={20} aria-hidden="true" />
+                <strong>{modsCount}</strong><span>{t('common.mods')}</span>
+              </button>
+              <button type="button" className="home-tile" onClick={manage}>
+                <History size={20} aria-hidden="true" />
+                <strong>{selected.lastPlayedAt ? timeAgo(selected.lastPlayedAt, locale) : t('home.neverPlayed')}</strong><span>{t('home.lastPlayed')}</span>
+              </button>
+              <button type="button" className="home-tile" onClick={manage}>
+                <Clock size={20} aria-hidden="true" />
+                <strong>{formatPlaytime(selected.playTimeMs, locale)}</strong><span>{t('home.totalPlaytime')}</span>
+              </button>
+              {selected.java?.memoryMb ? (
+                <button type="button" className="home-tile" onClick={() => openModal({ type: 'profile', profileId: selected.id })}>
+                  <MemoryStick size={20} aria-hidden="true" />
+                  <strong>{formatBytes(selected.java.memoryMb * 1024 * 1024, 0)}</strong><span>{t('home.memory')}</span>
+                </button>
+              ) : null}
+            </div>
             <div className="home-tools">
-              <button type="button" className="btn btn-secondary" onClick={() => navigate({ page: 'instance', instanceId: selected.id })}>{t('home.manageInstance')}</button>
+              <button type="button" className="btn btn-secondary" onClick={manage}>{t('home.manageInstance')}</button>
               <BoostButton key={selected.id} profile={selected} onDone={() => setRevision((value) => value + 1)} />
               <button type="button" className="btn btn-ghost btn-icon" onClick={() => void window.pleton.profiles.openFolder(selected.id)} title={t('common.openFolder')} aria-label={t('common.openFolder')}><FolderOpen size={17} /></button>
             </div>
@@ -181,7 +176,7 @@ export function HomePage() {
             <ul>
               {ordered.map((profile) => (
                 <li key={profile.id}>
-                  <button type="button" aria-pressed={profile.id === selected.id} onClick={() => setSelectedId(profile.id)}>
+                  <button type="button" aria-pressed={profile.id === selected.id} onClick={() => selectProfile(profile.id)}>
                     <InstanceIcon profile={profile} />
                     <span><strong>{profile.name}</strong><small>{instanceSummary(t, profile)}</small></span>
                   </button>
@@ -196,6 +191,7 @@ export function HomePage() {
         </div>
       ) : (
         <section className="home-empty-instances">
+          <Mascot spot="empty" />
           <h1>{t('home.emptyInstancesTitle')}</h1>
           <p>{t('home.emptyInstancesBody')}</p>
           <div className="row">

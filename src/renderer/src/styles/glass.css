@@ -1,0 +1,82 @@
+/* The glass look: translucent blurred panels with a thin light edge over the animated ground.
+   Blur sits on a ::before layer, so no panel becomes the containing block of the fixed menus inside it. */
+.titlebar { background: transparent; }
+.app-column { display: flex; flex: 1; min-width: 0; flex-direction: column; }
+.main-stage { border-radius: 0; background: transparent; }
+
+.rail,
+.playbar,
+.modal,
+.on-pattern :is(.home-news-section, .home-featured-section, .home-empty-instances, .page-header, .project-hero, .minecraft-news-disclosure),
+.on-pattern :is(.home-stage, .home-library, .instance-list),
+.on-pattern .instance-control > .instance-tab-panel,
+.on-pattern .page > .empty,
+.on-pattern .project-layout > .stack:first-child > .panel,
+.on-pattern .settings-nav,
+.panel {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-large);
+  background: var(--glass);
+  box-shadow: var(--glass-shine);
+}
+
+.rail,
+.playbar,
+.on-pattern :is(.home-news-section, .home-featured-section, .home-empty-instances, .page-header, .project-hero, .minecraft-news-disclosure),
+.on-pattern :is(.home-stage, .home-library, .instance-list),
+.on-pattern .instance-control > .instance-tab-panel,
+.on-pattern .page > .empty,
+.on-pattern .settings-nav,
+.panel { isolation: auto; }
+.rail::before,
+.playbar::before,
+.on-pattern :is(.home-news-section, .home-featured-section, .home-empty-instances, .page-header, .project-hero, .minecraft-news-disclosure)::before,
+.on-pattern :is(.home-stage, .home-library, .instance-list)::before,
+.on-pattern .instance-control > .instance-tab-panel::before,
+.on-pattern .page > .empty::before,
+.on-pattern .settings-nav::before,
+.panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  backdrop-filter: var(--glass-blur);
+  pointer-events: none;
+}
+/* Each one layers its own contents above the blur. */
+.rail, .playbar, .home-news-section, .home-featured-section, .home-empty-instances, .home-stage, .home-library,
+.instance-list, .page-header, .project-hero, .minecraft-news-disclosure, .instance-tab-panel, .empty, .panel { z-index: 0; }
+.rail { z-index: 20; }
+.playbar { z-index: 30; }
+/* The two floating pieces sit a step above the page. */
+.rail, .playbar { box-shadow: var(--glass-shine), 0 10px 30px rgba(0, 0, 0, .22); }
+/* Dialogs stay nearly solid: they carry the decisions. */
+.modal { background: color-mix(in srgb, var(--panel) 96%, transparent); }
+
+/* ---------- Play bar ---------- */
+.playbar { display: flex; flex: none; align-items: center; gap: var(--space-4); margin: 0 var(--space-3) var(--space-3); padding: var(--space-2); }
+.playbar-picker { position: relative; min-width: 0; }
+.playbar-instance, .playbar-menu button { display: flex; align-items: center; gap: var(--space-3); min-width: 0; border: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.playbar-instance { width: 280px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-field); background: var(--panel-2); }
+.playbar-instance:disabled { cursor: default; }
+.playbar-instance .instance-icon, .playbar-menu .instance-icon { width: 36px; height: 36px; }
+.playbar-instance > span, .playbar-menu button > span { display: grid; flex: 1; min-width: 0; }
+.playbar-instance strong, .playbar-instance small, .playbar-menu strong, .playbar-menu small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.playbar-instance small, .playbar-menu small { color: var(--muted); font-size: var(--font-size-xs); }
+.playbar-menu { position: absolute; left: 0; bottom: calc(100% + var(--space-3)); width: 320px; max-height: min(360px, 60vh); overflow-y: auto; padding: var(--space-1); border: 1px solid var(--border-strong); border-radius: var(--radius-panel); background: var(--panel); box-shadow: 0 18px 44px rgba(0, 0, 0, .4); }
+.playbar-menu button { width: 100%; padding: var(--space-2); border-radius: var(--radius-control); background: transparent; }
+.playbar-menu button:hover, .playbar-menu button[aria-pressed='true'] { background: var(--panel-2); }
+.playbar-status { flex: 1; min-width: 0; margin: 0; overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.playbar-play { min-width: 200px; height: 52px; justify-content: center; border-radius: var(--radius-large); font-size: var(--font-size-lg); }
+
+/* Empty screens put Aleta and the next step in the middle. */
+.app :is(.empty:has(.mascot), .home-empty-instances:has(.mascot)) { align-items: center; max-width: none; text-align: center; }
+.empty:has(.mascot) { display: flex; flex-direction: column; }
+
+/* On the instance list it sits on the top edge of the panel. */
+.mascot-perch { position: relative; z-index: 1; display: flex; justify-content: flex-end; margin: 0 var(--space-5) -9px 0; }
+.mascot-perch:empty { display: none; }
+.toast-stack { bottom: 104px; }

@@ -51,7 +51,7 @@ Mínimo 16 px. Las poses con accesorios, desde 48 px. Espacio libre alrededor: u
 - Animar solo estados reales, con `aleta.css`.
 
 ## No
-- No ponerla junto al botón Jugar: compite con la acción principal.
+- Junto a Jugar solo en la barra de juego, pequeña (48 px).
 - No usar el guiño como base.
 - No agregar partes de animal, cachetes, contornos, degradados ni brillos.
 - No estirarla, espejarla ni cambiarle la inclinación (salvo la animación).

@@ -348,6 +348,7 @@ const es = {
   },
   
   discover: {
+    noResultsBody: 'Prueba con otra palabra o quita algún filtro.',
     title: 'Descubrir contenido',
     subtitle: 'Busca en Modrinth e instala en cualquiera de tus instancias.',
     directInstall: 'Instalación directa',
@@ -768,7 +769,7 @@ const es = {
     failedTitle: 'Descarga fallida'
   },
   mascot: {
-    label: 'Aleta, la mascota. Arrástrala o muévela con las flechas.'
+    label: 'Aleta, la mascota. Púlsala para hacerla reír.'
   },
   settings: {
     title: 'Ajustes',
@@ -784,8 +785,7 @@ const es = {
     languageHint: 'Idioma de la interfaz de PLETON.',
     animations: 'Animaciones',
     mascot: 'Mascota',
-    mascotHint: 'Aleta te acompaña en el launcher. Arrástrala a donde quieras.',
-    mascotReset: 'Volver a su sitio',
+    mascotHint: 'Aleta tiene su sitio en cada pantalla, sigue el ratón con los ojos y responde si la pulsas.',
     fontFamily: 'Tipografía',
     fontFamilyHint: 'Cambia la letra de la interfaz de PLETON.',
     fontMono: 'Monoespaciada',
@@ -1569,6 +1569,7 @@ const en: typeof es = {
   },
   
   discover: {
+    noResultsBody: 'Try another word or remove a filter.',
     title: 'Discover content',
     subtitle: 'Search Modrinth and install into any of your instances.',
     directInstall: 'Direct install',
@@ -1988,7 +1989,7 @@ const en: typeof es = {
     failedTitle: 'Download failed'
   },
   mascot: {
-    label: 'Aleta, the mascot. Drag it or move it with the arrow keys.'
+    label: 'Aleta, the mascot. Press it to make it laugh.'
   },
   settings: {
     title: 'Settings',
@@ -2004,8 +2005,7 @@ const en: typeof es = {
     languageHint: 'PLETON interface language.',
     animations: 'Animations',
     mascot: 'Mascot',
-    mascotHint: 'Aleta keeps you company in the launcher. Drag it anywhere.',
-    mascotReset: 'Reset position',
+    mascotHint: 'Aleta has a place on each screen, follows the pointer with its eyes and answers when pressed.',
     fontFamily: 'Typography',
     fontFamilyHint: 'Change the typeface used throughout PLETON.',
     fontMono: 'Monospace',

@@ -1,8 +1,9 @@
 /* Aleta, the optional mascot. Colors come from the theme tokens. */
-.mascot { position: fixed; z-index: 75; width: 72px; height: 72px; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; user-select: none; -webkit-app-region: no-drag; }
-.mascot.dragging { cursor: grabbing; }
+.mascot { flex: none; width: 72px; height: 72px; padding: 0; border: 0; background: none; cursor: pointer; user-select: none; -webkit-app-region: no-drag; }
 .mascot:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 65%, transparent); outline-offset: 2px; border-radius: var(--radius-panel); }
-.mascot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.mascot svg { display: block; width: 100%; height: 100%; overflow: visible; transition: transform .22s var(--ease-out); }
+.mascot:hover svg { transform: translateY(-4%) scale(1.08); }
+.mascot:active svg { transform: scale(.94); }
 .mascot-skin { fill: var(--accent); }
 .mascot-ink { fill: var(--accent-contrast); }
 .mascot-glint { fill: #fff; }
@@ -10,6 +11,15 @@
 .mascot-prop { fill: var(--muted); }
 .mascot-prop-line { fill: none; stroke: var(--muted); stroke-linecap: round; stroke-linejoin: round; }
 .mascot-drop { fill: var(--badge-bedrock-ink); }
+.mascot-eyes { transform: translate(var(--look-x, 0px), var(--look-y, 0px)); transition: transform .08s linear; }
+
+/* Its fixed places. */
+.mascot-at-stage { position: absolute; right: 20px; bottom: 14px; width: 104px; height: 104px; }
+.mascot-at-bar { width: 48px; height: 48px; }
+.mascot-at-header { width: 56px; height: 56px; }
+.mascot-at-empty { width: 112px; height: 112px; margin-bottom: var(--space-3); }
+/* One Aleta per screen: the one inside the page wins over the one in the bar. */
+.app:has(.mascot-at-stage, .mascot-at-header, .mascot-at-empty) .mascot-at-bar { display: none; }
 
 /* Motion only answers something real. Global rules turn it off with animations or reduced motion. */
 .mascot-body { transform-box: view-box; transform-origin: 50% 89%; }

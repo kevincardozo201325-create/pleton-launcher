@@ -1,3 +1,4 @@
+import { Mascot } from '../components/Mascot'
 import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowLeft,
@@ -161,6 +162,7 @@ export function InstanceDetailPage({ profileId }: { profileId: string }) {
           </div>
         </div>
         <div className="instance-hero-actions">
+          <Mascot spot="header" />
           <button type="button" className="btn btn-glass btn-square" title={t('common.openFolder')} aria-label={t('common.openFolder')} onClick={() => void openFolder()}>
             <FolderOpen size={16} />
           </button>

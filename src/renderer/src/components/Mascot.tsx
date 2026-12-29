@@ -1,30 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
-import type { KeyboardEvent, PointerEvent, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useApp } from '../store/app'
 import { useT } from '../lib/useT'
-import {
-  MASCOT_RESET_EVENT,
-  MASCOT_STORAGE_KEY,
-  defaultSpot,
-  mascotMood,
-  parseSpots,
-  pixelsToSpot,
-  spotToPixels,
-  type MascotMood,
-  type MascotSpot
-} from '../lib/mascot'
+import { eyeOffset, mascotMood, type MascotMood } from '../lib/mascot'
 import '../styles/mascot.css'
 
 const BODY = 'M7 44C7 30 15 21 27 19C38 17 43 5 58 5C51 9.5 50 15 53.5 22C56.5 28 57 35 57 44c0 10-8 13-25 13S7 54 7 44z'
 const SMILE = 'M26 43h13c0 4.5-2.7 7-6.5 7S26 47.5 26 43z'
 
-const eyes = (rx = 4, ry = 6.5, y = 34, left = 22, right = 43): ReactNode =>
-  [left, right].map((x) => (
-    <g key={x}>
-      <ellipse className="mascot-ink" cx={x} cy={y} rx={rx} ry={ry} />
-      <circle className="mascot-glint" cx={x + 1.2} cy={y - 2.8} r={1.4} />
-    </g>
-  ))
+// The .mascot-eyes group follows the pointer.
+const eyes = (rx = 4, ry = 6.5, y = 34, left = 22, right = 43): ReactNode => (
+  <g className="mascot-eyes">
+    {[left, right].map((x) => (
+      <g key={x}>
+        <ellipse className="mascot-ink" cx={x} cy={y} rx={rx} ry={ry} />
+        <circle className="mascot-glint" cx={x + 1.2} cy={y - 2.8} r={1.4} />
+      </g>
+    ))}
+  </g>
+)
 const line = (d: string, width = 3): ReactNode => <path className="mascot-line" strokeWidth={width} d={d} />
 const ink = (d: string): ReactNode => <path className="mascot-ink" d={d} />
 const heart = (x: number): string =>
@@ -44,7 +38,7 @@ function face(mood: MascotMood): ReactNode {
     case 'thanks': return <>{ink(heart(22))}{ink(heart(43))}{ink(SMILE)}</>
     case 'focused': return (
       <>
-        {[22, 43].map((x) => <ellipse key={x} className="mascot-ink" cx={x} cy={36} rx={4} ry={4.8} />)}
+        <g className="mascot-eyes">{[22, 43].map((x) => <ellipse key={x} className="mascot-ink" cx={x} cy={36} rx={4} ry={4.8} />)}</g>
         {line('M17 27l9 3M48 27l-9 3', 2.8)}{line('M28 46h9', 2.6)}
       </>
     )
@@ -81,32 +75,67 @@ function MascotArt({ mood }: { mood: MascotMood }) {
   )
 }
 
-function readSpots(): Record<string, MascotSpot> {
-  try {
-    return parseSpots(localStorage.getItem(MASCOT_STORAGE_KEY))
-  } catch {
-    return {}
-  }
+/**
+ * Moves the eyes after the pointer. Writes CSS variables, so React does not render on every move.
+ * It stays on with Windows animation effects off: the eyes only answer the person's own pointer.
+ */
+function useGaze(target: React.RefObject<HTMLButtonElement | null>, enabled: boolean): void {
+  useEffect(() => {
+    const node = target.current
+    if (!node || !enabled) return
+    let frame = 0
+    let pointer = { x: 0, y: 0 }
+    const look = () => {
+      frame = 0
+      const box = node.getBoundingClientRect()
+      const offset = eyeOffset(pointer.x - (box.left + box.width / 2), pointer.y - (box.top + box.height / 2))
+      node.style.setProperty('--look-x', `${offset.x.toFixed(2)}px`)
+      node.style.setProperty('--look-y', `${offset.y.toFixed(2)}px`)
+    }
+    const onMove = (event: PointerEvent) => {
+      pointer = { x: event.clientX, y: event.clientY }
+      frame ||= requestAnimationFrame(look)
+    }
+    const rest = () => {
+      node.style.removeProperty('--look-x')
+      node.style.removeProperty('--look-y')
+    }
+    window.addEventListener('pointermove', onMove)
+    document.documentElement.addEventListener('pointerleave', rest)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('pointermove', onMove)
+      document.documentElement.removeEventListener('pointerleave', rest)
+      rest()
+    }
+  }, [target, enabled])
 }
 
-/** Optional draggable mascot. Each screen remembers where the player left it. */
-export function Mascot() {
+interface MascotProps {
+  /** Which fixed spot of the layout this is. The stylesheet places it. */
+  spot: 'stage' | 'bar' | 'header' | 'empty'
+  /** Forces a face, for a spot that stands for one state (an error block). */
+  mood?: MascotMood
+}
+
+/** Aleta, the optional mascot. It has fixed places in the layout and answers the pointer. */
+export function Mascot({ spot, mood: fixed }: MascotProps) {
   const t = useT()
-  const screen = useApp((state) => state.route.page)
+  const enabled = useApp((state) => state.settings?.mascot === true)
+  const animations = useApp((state) => state.settings?.animations !== false)
   const downloads = useApp((state) => state.downloads)
   const toasts = useApp((state) => state.toasts)
   const gameRunning = useApp((state) => state.game.running)
   const updateState = useApp((state) => state.updateStatus?.state)
   const modalType = useApp((state) => state.modal?.type)
 
-  const [spots, setSpots] = useState(readSpots)
-  const [viewport, setViewport] = useState({ width: window.innerWidth, height: window.innerHeight })
   const [online, setOnline] = useState(navigator.onLine)
   const [flash, setFlash] = useState<MascotMood | null>(null)
-  const [drag, setDrag] = useState<{ left: number; top: number } | null>(null)
-  const grab = useRef<{ x: number; y: number; left: number; top: number; moved: boolean } | null>(null)
+  const [hovered, setHovered] = useState(false)
+  const button = useRef<HTMLButtonElement>(null)
   const flashTimer = useRef<number | undefined>(undefined)
-  const skipClick = useRef(false)
+  const clicks = useRef<number[]>([])
+  useGaze(button, enabled && animations)
 
   const react = (mood: MascotMood, ms: number): void => {
     window.clearTimeout(flashTimer.current)
@@ -116,18 +145,12 @@ export function Mascot() {
   useEffect(() => () => window.clearTimeout(flashTimer.current), [])
 
   useEffect(() => {
-    const onResize = () => setViewport({ width: window.innerWidth, height: window.innerHeight })
     const onNetwork = () => setOnline(navigator.onLine)
-    const onReset = () => setSpots({})
-    window.addEventListener('resize', onResize)
     window.addEventListener('online', onNetwork)
     window.addEventListener('offline', onNetwork)
-    window.addEventListener(MASCOT_RESET_EVENT, onReset)
     return () => {
-      window.removeEventListener('resize', onResize)
       window.removeEventListener('online', onNetwork)
       window.removeEventListener('offline', onNetwork)
-      window.removeEventListener(MASCOT_RESET_EVENT, onReset)
     }
   }, [])
 
@@ -157,91 +180,36 @@ export function Mascot() {
     previousModal.current = modalType
   }, [modalType])
 
-  const spot = spots[screen] ?? defaultSpot(screen)
-  let position = drag ?? spotToPixels(spot, viewport.width, viewport.height)
-  // Until it is moved, stay above the game dock.
-  if (!drag && !spots[screen] && gameRunning && spot.y > 0.8) position = { ...position, top: position.top - 84 }
+  if (!enabled) return null
 
-  const save = (left: number, top: number): void => {
-    const next = { ...spots, [screen]: pixelsToSpot(left, top, viewport.width, viewport.height) }
-    setSpots(next)
-    try {
-      localStorage.setItem(MASCOT_STORAGE_KEY, JSON.stringify(next))
-    } catch {
-      /* without storage it just returns to its default spot next time */
-    }
-  }
-
-  const onPointerDown = (event: PointerEvent<HTMLButtonElement>) => {
-    if (event.button !== 0) return
-    skipClick.current = false
-    event.currentTarget.setPointerCapture(event.pointerId)
-    grab.current = { x: event.clientX, y: event.clientY, ...position, moved: false }
-  }
-  const dragTarget = (event: PointerEvent) => {
-    const start = grab.current!
-    const spotNow = pixelsToSpot(start.left + event.clientX - start.x, start.top + event.clientY - start.y, viewport.width, viewport.height)
-    return spotToPixels(spotNow, viewport.width, viewport.height)
-  }
-  const onPointerMove = (event: PointerEvent<HTMLButtonElement>) => {
-    const start = grab.current
-    if (!start) return
-    if (!start.moved && Math.hypot(event.clientX - start.x, event.clientY - start.y) < 4) return
-    start.moved = true
-    setDrag(dragTarget(event))
-  }
-  const onPointerUp = (event: PointerEvent<HTMLButtonElement>) => {
-    const start = grab.current
-    if (!start) return
-    if (start.moved) {
-      const target = dragTarget(event)
-      save(target.left, target.top)
-      skipClick.current = true
-      react('ready', 1400)
-    }
-    grab.current = null
-    setDrag(null)
-  }
-  const onPointerCancel = () => {
-    grab.current = null
-    setDrag(null)
-  }
-
-  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    const step = event.shiftKey ? 64 : 16
-    const moves: Record<string, [number, number]> = {
-      ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step]
-    }
-    const move = moves[event.key]
-    if (!move) return
-    event.preventDefault()
-    save(position.left + move[0], position.top + move[1])
-  }
-
-  const mood = mascotMood({
-    dragging: drag !== null,
-    flash,
-    gameRunning,
-    downloads,
-    online,
-    updateAvailable: updateState === 'available' || updateState === 'downloaded',
-    screen
-  })
+  const mood = fixed && !flash && !hovered
+    ? fixed
+    : mascotMood({
+        hovered,
+        flash,
+        gameRunning,
+        downloads,
+        online,
+        updateAvailable: updateState === 'available' || updateState === 'downloaded',
+        empty: spot === 'empty'
+      })
 
   return (
     <button
+      ref={button}
       type="button"
-      className={`mascot mascot-${mood}${drag ? ' dragging' : ''}`}
-      style={{ left: position.left, top: position.top }}
+      className={`mascot mascot-at-${spot} mascot-${mood}`}
       aria-label={t('mascot.label')}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerCancel}
-      onKeyDown={onKeyDown}
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
       onClick={() => {
-        if (skipClick.current) skipClick.current = false
-        else react('laugh', 1500)
+        // Four quick clicks win its heart.
+        const now = Date.now()
+        clicks.current = [...clicks.current.filter((at) => now - at < 2000), now]
+        if (clicks.current.length >= 4) {
+          clicks.current = []
+          react('thanks', 2200)
+        } else react('laugh', 1200)
       }}
     >
       <MascotArt mood={mood} />

@@ -25,6 +25,7 @@ import { useLocale, useT } from '../lib/useT'
 import { friendlyError } from '../lib/errors'
 import { formatBytes, formatPlaytime, timeAgo } from '../lib/format'
 import { InstanceIcon } from '../components/InstanceArt'
+import { Mascot } from '../components/Mascot'
 import { EmptyState } from '../components/EmptyState'
 import { Select } from '../components/Select'
 import { instanceSummary } from '../lib/content'
@@ -347,6 +348,7 @@ export function ProfilesPage() {
           {createButton}
         </div>
       ) : null}
+      {profiles.length > 0 ? <div className="mascot-perch"><Mascot spot="header" /></div> : null}
 
       {importDialog ? (
           <DialogLayer className="modal narrow import-instance-modal" titleId="import-instance-title"

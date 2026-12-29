@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.3 - 2026-12-29
+
+- Nuevo aspecto con los mismos colores: paneles de cristal, datos ordenados en Inicio y barra lateral flotante de iconos.
+- Barra de juego abajo para elegir la instancia y jugar desde casi cualquier pantalla; muestra el juego abierto y la descarga en curso.
+- Aleta tiene sitios fijos y ya no se arrastra. Sigue el ratón con los ojos y responde al pasar por encima y al pulsarla.
+
 ## 1.2.2 - 2026-12-28
 
 - Mascota opcional: se activa en Ajustes → Apariencia. Reacciona a las descargas y al juego, y puedes arrastrarla a donde quieras.

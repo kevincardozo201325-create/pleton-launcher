@@ -24,6 +24,7 @@ import { formatNumber } from '../lib/format'
 import { ContentCard } from '../components/ContentCard'
 import { ContentSkeleton } from '../components/ContentSkeleton'
 import { EmptyState } from '../components/EmptyState'
+import { Mascot } from '../components/Mascot'
 import { isFavorite, kindOptions, instanceSummary } from '../lib/content'
 import { canInstallDirect, installIntoInstance } from '../lib/instanceInstall'
 import { MinecraftNewsSection } from '../components/MinecraftNewsSection'
@@ -345,6 +346,7 @@ export function DiscoverPage() {
         <ContentSkeleton label={t('discover.loading')} />
       ) : error ? (
         <div className="empty">
+          <Mascot spot="empty" mood="error" />
           <div className="empty-title">{t('discover.errorTitle')}</div>
           <p className="empty-body">{error || t('discover.errorBody')}</p>
           <button
@@ -358,7 +360,7 @@ export function DiscoverPage() {
       ) : result && result.hits.length === 0 ? (
         <EmptyState
           title={t('common.noResults')}
-          body={t('discover.errorBody')}
+          body={t('discover.noResultsBody')}
         />
       ) : result ? (
         <>

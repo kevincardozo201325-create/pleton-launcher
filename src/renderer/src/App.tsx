@@ -8,8 +8,7 @@ import { useT } from './lib/useT'
 import { TitleBar } from './components/TitleBar'
 import { Sidebar } from './components/Sidebar'
 import { AppBackground } from './components/AppBackground'
-import { GameDock } from './components/GameDock'
-import { Mascot } from './components/Mascot'
+import { PlayBar } from './components/PlayBar'
 import { Modal } from './components/Modal'
 import { Toasts } from './components/Toasts'
 import { UpdateAlert } from './components/UpdateAlert'
@@ -335,20 +334,21 @@ export function App() {
 
   return (
     <div className="app app-ready">
+      <AppBackground />
       <TitleBar />
       <div className="app-body">
         <Sidebar />
+        <div className="app-column">
         <div className="main-stage on-pattern">
-          <AppBackground />
           <main className="main-scroll" ref={scrollRef}>
             <PageErrorBoundary key={routeKey} onBack={() => useApp.getState().navigate({ page: 'profiles' })}>
               {page}
             </PageErrorBoundary>
           </main>
         </div>
+        <PlayBar />
+        </div>
       </div>
-      <GameDock />
-      {settings.mascot ? <Mascot /> : null}
       <Modal />
       <Toasts />
       <UpdateAlert />

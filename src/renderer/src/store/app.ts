@@ -164,6 +164,8 @@ interface AppStore {
   setFavorites: (favorites: FavoriteEntry[]) => void
   setDeviceCode: (info: DeviceCodeInfo | null) => void
   setAuthBusy: (busy: boolean) => void
+  selectedProfileId: string
+  selectProfile: (id: string) => void
   navigate: (route: Route) => void
   openModal: (modal: ModalState) => void
   closeModal: () => void
@@ -368,6 +370,8 @@ export const useApp = create<AppStore>((set, get) => {
       /* non critical */
     }
   },
+  selectedProfileId: '',
+  selectProfile: (id) => set({ selectedProfileId: id }),
   launchBedrock: async () => {
     // Checked here too because contextBridge drops the error code of the main process.
     if (!get().accounts.some((account) => account.type === 'microsoft')) {
