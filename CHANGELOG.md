@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.9 - 2026-12-29
+
+- Lo que la instancia ya tiene (mods, texturas, shaders y datapacks) aparece como «Instalado» y no se puede instalar otra vez. Tampoco se duplican las dependencias.
+
 ## 1.2.8 - 2026-12-29
 
 - La memoria de cada instancia se asigna sola según el equipo, la versión y los mods. En «Editar instancia» puedes fijar un valor.

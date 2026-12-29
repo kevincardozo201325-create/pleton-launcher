@@ -494,6 +494,7 @@ async fn handle(window: WebviewWindow, channel: &str, args: Vec<Value>) -> Resul
             done
         }
         "content:suggestions" => content::suggestions(&a.text(0), &a.text(1)).await,
+        "content:installed" => content::installed(&a.text(0)).await?,
         "content:worlds" => json!(content::worlds(&a.text(0)).await?),
         "content:import-world" => content::import_world(&a.text(0), &a.text(1), a.flag(2))?,
 

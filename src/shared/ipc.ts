@@ -26,6 +26,7 @@ import type {
   GameState,
   InstallContentRequest,
   InstallContentResult,
+  InstalledContent,
   JavaEnvironment,
   JavaListResult,
   JavaRuntimeInfo,
@@ -143,6 +144,7 @@ export const IPC = {
   contentProject: 'pleton:content:project',
   contentVersions: 'pleton:content:versions',
   contentInstall: 'pleton:content:install',
+  contentInstalled: 'pleton:content:installed',
   contentInstallModpack: 'pleton:content:install-modpack',
   contentFavorites: 'pleton:content:favorites',
   contentToggleFavorite: 'pleton:content:toggle-favorite',
@@ -304,6 +306,7 @@ export interface PletonApi {
     clearCurseforgeKey(): Promise<void>
     suggestions(edition: Edition, provider: ProviderId): Promise<SearchSuggestions>
     worlds(profileId: string): Promise<WorldEntry[]>
+    installed(profileId: string): Promise<InstalledContent>
     importWorld(profileId: string, sourcePath: string, archive: boolean): Promise<WorldEntry>
   }
   mods: {

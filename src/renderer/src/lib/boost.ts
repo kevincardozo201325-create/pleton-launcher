@@ -30,8 +30,9 @@ export async function boostInstance(profileId: string): Promise<{ installed: num
     try {
       await window.pleton.content.install({ provider: 'modrinth', projectId: mod.slug, profileId, kind: 'mod', installDependencies: true })
       result.installed += 1
-    } catch {
-      result.failed += 1
+    } catch (error) {
+      if ((error as { code?: string }).code === 'ALREADY_INSTALLED') result.present += 1
+      else result.failed += 1
     }
   }
   return result

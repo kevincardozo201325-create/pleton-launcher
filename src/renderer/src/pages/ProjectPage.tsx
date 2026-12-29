@@ -3,7 +3,7 @@ import ReactMarkdown from 'react-markdown'
 import rehypeRaw from 'rehype-raw'
 import rehypeSanitize from 'rehype-sanitize'
 import remarkGfm from 'remark-gfm'
-import {
+import { Check,
   ArrowLeft,
   Code2,
   Download,
@@ -18,6 +18,7 @@ import { useLocale, useT } from '../lib/useT'
 import { friendlyError } from '../lib/errors'
 import { ListSkeleton, ProjectSkeleton } from '../components/ContentSkeleton'
 import { DownloadButton } from '../components/DownloadButton'
+import { useInstalledIn } from '../lib/installed'
 import { isDownloadOf, useDownloadState } from '../lib/projectDownload'
 import { formatBytes, formatCompact, formatDate, timeAgo } from '../lib/format'
 import {
@@ -69,6 +70,8 @@ export function ProjectPage() {
     profiles.find(
       (profile) => profile.id === route.instanceId && profile.edition === 'java' && profile.java
     ) ?? null
+  const javaProfiles = profiles.filter((profile) => profile.edition === 'java' && profile.java)
+  const installedIn = useInstalledIn(targetProfile ? [targetProfile] : javaProfiles)
   const provider = (target?.provider ?? 'modrinth') as ProviderId
   const projectId = target?.id ?? ''
   const routeEdition = target?.edition
@@ -216,7 +219,11 @@ export function ProjectPage() {
   const truncated = body.length > 12000
   const shownBody = truncated && !bodyExpanded ? `${body.slice(0, 12000)}…` : body
 
+  const holders = projectEdition === 'java' ? installedIn(effectiveKind, project.id) : []
+  const everywhere = holders.length > 0 && holders.length === (targetProfile ? 1 : javaProfiles.length)
+
   const startInstall = (versionId?: string) => {
+    if (everywhere) return
     if (targetProfile && canInstallDirect(effectiveKind)) {
       void installIntoInstance({
         provider: project.provider,
@@ -301,14 +308,23 @@ export function ProjectPage() {
           </div>
         </div>
         <div className="project-actions">
-          <DownloadButton
-            status={download.status}
-            progress={download.progress}
-            label={t('project.install')}
-            description={`${t('project.install')}: ${project.title}`}
-            onStart={() => startInstall()}
-            onCancel={download.cancellable && download.id ? () => void window.pleton.downloads.cancel(download.id as string) : undefined}
-          />
+          {everywhere ? (
+            <button type="button" className="btn btn-secondary" disabled>
+              <Check size={15} aria-hidden="true" />{t('common.installed')}
+            </button>
+          ) : (
+            <DownloadButton
+              status={download.status}
+              progress={download.progress}
+              label={t('project.install')}
+              description={`${t('project.install')}: ${project.title}`}
+              onStart={() => startInstall()}
+              onCancel={download.cancellable && download.id ? () => void window.pleton.downloads.cancel(download.id as string) : undefined}
+            />
+          )}
+          {holders.length > 0 && !everywhere ? (
+            <span className="hint">{t('common.installedIn', { names: holders.map((profile) => profile.name).join(', ') })}</span>
+          ) : null}
           <button type="button" className="btn btn-secondary" onClick={() => void toggleFavorite()}>
             <Star size={15} fill={favorite ? 'currentColor' : 'none'} />
             {favorite ? t('project.unfavorite') : t('project.favorite')}

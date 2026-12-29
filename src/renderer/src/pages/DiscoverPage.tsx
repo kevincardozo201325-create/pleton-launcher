@@ -21,6 +21,7 @@ import { useSettings } from '../lib/hooks'
 import { useLocale, useT } from '../lib/useT'
 import { friendlyError } from '../lib/errors'
 import { formatNumber } from '../lib/format'
+import { useInstalledIn } from '../lib/installed'
 import { ContentCard } from '../components/ContentCard'
 import { ContentSkeleton } from '../components/ContentSkeleton'
 import { EmptyState } from '../components/EmptyState'
@@ -58,6 +59,10 @@ export function DiscoverPage() {
   const route = useApp((state) => state.route)
   const profiles = useApp((state) => state.profiles)
   const targetProfile = profiles.find((profile) => profile.id === route.instanceId && profile.edition === 'java' && profile.java) ?? null
+  const installedIn = useInstalledIn(
+    targetProfile ? [targetProfile] : profiles.filter((profile) => profile.edition === 'java' && profile.java)
+  )
+  const javaCount = targetProfile ? 1 : profiles.filter((profile) => profile.edition === 'java' && profile.java).length
 
   const initialEdition: Edition =
     targetProfile ? 'java' : cached?.edition ??
@@ -375,9 +380,14 @@ export function DiscoverPage() {
             {loading ? <span className="spinner sm" /> : null}
           </div>
           <div className="content-rows">
-            {result.hits.map((hit) => (
+            {result.hits.map((hit) => {
+              const holders = edition === 'java' ? installedIn(hit.kind, hit.id) : []
+              const everywhere = holders.length > 0 && holders.length === javaCount
+              return (
               <ContentCard
                 key={`${hit.provider}-${hit.id}`}
+                installed={everywhere}
+                installedIn={everywhere ? undefined : holders.map((profile) => profile.name).join(', ')}
                 hit={hit}
                 favorite={isFavorite(favorites, hit.provider, hit.id)}
                 onOpen={() =>
@@ -410,7 +420,8 @@ export function DiscoverPage() {
                 }}
                 onToggleFavorite={() => void toggleFavorite(hit)}
               />
-            ))}
+              )
+            })}
           </div>
           <div className="pagination">
             <span>{t('discover.attribution', { provider: providerLabelText })}</span>

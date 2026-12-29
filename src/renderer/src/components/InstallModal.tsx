@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Box, Folder, Globe2, Lock, AlertTriangle } from 'lucide-react'
+import { Check, Box, Folder, Globe2, Lock, AlertTriangle } from 'lucide-react'
 import type {
   ContentKind,
   ContentProject,
@@ -16,6 +16,7 @@ import { formatBytes, formatCompact, formatDate } from '../lib/format'
 import { editionForKind, loaderShortLabel, providerLabel } from '../lib/content'
 import { isDownloadOf, useDownloadState } from '../lib/projectDownload'
 import { ListSkeleton } from './ContentSkeleton'
+import { useInstalledIn } from '../lib/installed'
 import { DownloadButton } from './DownloadButton'
 import { Select } from './Select'
 
@@ -237,6 +238,8 @@ export function InstallModal({
 
   const selectedVersion = versions.find((version) => version.id === selectedVersionId) ?? null
   const selectedProfile = profiles.find((profile) => profile.id === profileId) ?? null
+  const installedIn = useInstalledIn(!isModpack && !isBedrock && selectedProfile ? [selectedProfile] : [])
+  const repeated = Boolean(project) && installedIn(activeKind, project?.id ?? '', worldFolder).length > 0
   const modLoaders = (selectedVersion?.loaders ?? []).filter((loader) =>
     ['fabric', 'forge', 'quilt', 'neoforge'].includes(loader)
   )
@@ -554,6 +557,13 @@ export function InstallModal({
         </div>
       ) : null}
 
+      {repeated && !busy && !installed ? (
+        <div className="notice">
+          <Check size={16} />
+          <span>{t('common.installedIn', { names: selectedProfile?.name ?? '' })}</span>
+        </div>
+      ) : null}
+
       {formError ? <div className="notice danger">{formError}</div> : null}
 
       <div className="modal-footer-inline">
@@ -569,9 +579,9 @@ export function InstallModal({
           <DownloadButton
             status={busy ? 'downloading' : installed ? 'done' : 'idle'}
             progress={download.status === 'downloading' ? download.progress : null}
-            label={t('install.installButton')}
+            label={repeated && !busy ? t('common.installed') : t('install.installButton')}
             description={`${t('install.installButton')}: ${project.title}`}
-            disabled={!selectedVersionId || noProfiles || (activeKind === 'datapack' && !worldFolder)}
+            disabled={(repeated && !busy && !installed) || !selectedVersionId || noProfiles || (activeKind === 'datapack' && !worldFolder)}
             onStart={() => void install()}
             onCancel={busy && download.cancellable && download.id ? () => void window.pleton.downloads.cancel(download.id as string) : undefined}
           />

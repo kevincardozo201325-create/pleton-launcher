@@ -5,6 +5,7 @@ use crate::{archive, bedrock, curseforge, http, logger, meta, modpack, modrinth,
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::{LazyLock, Mutex};
 
 const DEPTH_LIMIT: u8 = 4;
 
@@ -319,13 +320,17 @@ async fn dependency(provider: &str, needed: &Value, target: (&str, &str)) -> Res
     }
 }
 
-async fn plan(provider: &str, info: Value, version: Value, game: &Path, target: (&str, &str), with_dependencies: bool, world: Option<&str>) -> (Vec<Planned>, Vec<Value>) {
+async fn plan(provider: &str, info: Value, version: Value, game: &Path, target: (&str, &str), with_dependencies: bool, world: Option<&str>, have: &HashSet<String>) -> (Vec<Planned>, Vec<Value>) {
     let mut planned = Vec::new();
     let mut skipped = Vec::new();
     let mut visited = HashSet::new();
     let mut queue = vec![(info, version, 0u8)];
     while let Some((info, version, depth)) = queue.pop() {
         if !visited.insert(str_of(&info, "id").to_string()) {
+            continue;
+        }
+        // A dependency that is already there would only add a second copy of it.
+        if depth > 0 && have.contains(str_of(&info, "id")) {
             continue;
         }
         let destination = match java_destination(str_of(&info, "kind"), game, str_of(&version, "fileName"), world) {
@@ -542,6 +547,16 @@ pub async fn install(input: &Value) -> Result<Value> {
     if kind == "datapack" && world.is_none_or(str::is_empty) {
         return err("WORLD_REQUIRED", tr!("Selecciona el mundo donde instalar el datapack.", "Choose the world to install the datapack in."));
     }
+    let have = installed_projects(profile_id).await;
+    let repeated = match kind {
+        "mod" | "resourcepack" | "shader" => have.ids.contains(str_of(&info, "id")),
+        "datapack" => world.and_then(|w| have.worlds.get(w)).is_some_and(|ids| ids.contains(str_of(&info, "id"))),
+        _ => false,
+    };
+    if repeated {
+        let title = str_of(&info, "title");
+        return err("ALREADY_INSTALLED", tr!("{title} ya está instalado en esta instancia.", "{title} is already installed in this instance."));
+    }
     let Some(url) = download_url(provider, &version).await else {
         return err("DOWNLOAD_UNAVAILABLE", tr!("El autor desactivó la descarga mediante API. Descarga el archivo manualmente desde la web e impórtalo.", "The author disabled API downloads. Download the file from the website and import it."));
     };
@@ -565,8 +580,87 @@ pub async fn install(input: &Value) -> Result<Value> {
         return err("CONTENT_FILE_INVALID", tr!("{name} no es un archivo válido para este tipo de contenido.", "{name} is not a valid file for this content type."));
     }
     let with_dependencies = input["installDependencies"] != false;
-    let (planned, skipped) = plan(provider, info, version, &game, target, with_dependencies, world).await;
+    let (planned, skipped) = plan(provider, info, version, &game, target, with_dependencies, world, &have.ids).await;
     run_plan(profile_id, planned, title, skipped).await
+}
+
+#[derive(Default)]
+struct Projects {
+    ids: HashSet<String>,
+    worlds: HashMap<String, HashSet<String>>,
+}
+
+/// Modrinth project of a file by its hash; `None` is remembered for files it does not know.
+static HASHED: LazyLock<Mutex<HashMap<(PathBuf, i64), Option<String>>>> = LazyLock::new(Default::default);
+
+/// Project ids present in a Java instance: recorded installs first, Modrinth by hash for the rest.
+async fn installed_projects(profile_id: &str) -> Projects {
+    let game = paths::profile_game_dir(&settings::data_root(), profile_id);
+    let mods_index: Value = util::read_json(&game.join("mods").join(".pleton-index.json"));
+    let content_index: Value = util::read_json(&game.join(".pleton-content.json"));
+    // (world of a datapack, file, recorded project id)
+    let mut files: Vec<(Option<String>, PathBuf, Option<String>)> = Vec::new();
+    let mut list = |folder: String, world: Option<&str>, endings: &[&str], index: Option<&Value>| {
+        for (name, is_dir) in util::entries(&game.join(&folder)) {
+            let lower = name.to_lowercase();
+            if is_dir || !endings.iter().any(|e| lower.ends_with(e)) {
+                continue;
+            }
+            let meta = match index {
+                Some(index) => &index[&name],
+                None => &content_index[format!("{folder}/{name}")],
+            };
+            files.push((world.map(str::to_string), game.join(&folder).join(&name), meta["projectId"].as_str().map(str::to_string)));
+        }
+    };
+    list("mods".into(), None, &[".jar", ".jar.disabled"], Some(&mods_index));
+    list("resourcepacks".into(), None, &[".zip"], None);
+    list("shaderpacks".into(), None, &[".zip"], None);
+    for (world, is_dir) in util::entries(&game.join("saves")) {
+        if is_dir {
+            list(format!("saves/{world}/datapacks"), Some(&world), &[".zip"], None);
+        }
+    }
+
+    let mut unknown: HashMap<String, (PathBuf, i64)> = HashMap::new();
+    for (_, path, id) in &mut files {
+        if id.is_some() {
+            continue;
+        }
+        let key = (path.clone(), util::modified_ms(path) as i64);
+        if let Some(known) = HASHED.lock().unwrap().get(&key) {
+            id.clone_from(known);
+        } else if let Ok(hash) = util::hash_file(path, "sha1") {
+            unknown.insert(hash, key);
+        }
+    }
+    let hashes: Vec<&String> = unknown.keys().collect();
+    for batch in hashes.chunks(100) {
+        let body = json!({ "hashes": batch, "algorithm": "sha1" });
+        // Offline the files stay unknown and are asked about again next time.
+        let Ok(found) = http::json("https://api.modrinth.com/v2/version_files", &[], Some(&body), 15).await else { break };
+        for hash in batch {
+            let project = found[hash.as_str()]["project_id"].as_str().map(str::to_string);
+            HASHED.lock().unwrap().insert(unknown[*hash].clone(), project);
+        }
+    }
+
+    let mut out = Projects::default();
+    for (world, path, id) in files {
+        let id = id.or_else(|| HASHED.lock().unwrap().get(&(path.clone(), util::modified_ms(&path) as i64)).cloned().flatten());
+        let Some(id) = id else { continue };
+        match world {
+            Some(world) => out.worlds.entry(world).or_default().insert(id),
+            None => out.ids.insert(id),
+        };
+    }
+    out
+}
+
+pub async fn installed(profile_id: &str) -> Result<Value> {
+    profiles::get(profile_id)?;
+    let have = installed_projects(profile_id).await;
+    Ok(json!({ "ids": have.ids, "worlds": have.worlds }))
 }
 
 pub async fn worlds(profile_id: &str) -> Result<Vec<Value>> {

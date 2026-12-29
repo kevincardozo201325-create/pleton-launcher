@@ -1,5 +1,5 @@
 import type { ContentHit } from '@shared/types'
-import { Star } from 'lucide-react'
+import { Check, Star } from 'lucide-react'
 import { useLocale, useT } from '../lib/useT'
 import { formatCompact, timeAgo } from '../lib/format'
 import { kindLabel, loaderShortLabel } from '../lib/content'
@@ -9,20 +9,25 @@ import { DownloadButton } from './DownloadButton'
 interface ContentCardProps {
   hit: ContentHit
   favorite: boolean
+  /** The target already has it: nothing to install. */
+  installed?: boolean
+  /** Some instances have it; installing into another one stays possible. */
+  installedIn?: string
   onOpen: () => void
   onInstall: () => void
   onToggleFavorite: () => void
 }
 
 /** One search result as a full-width row: what it is on the left, what to do with it on the right. */
-export function ContentCard({ hit, favorite, onOpen, onInstall, onToggleFavorite }: ContentCardProps) {
+export function ContentCard({ hit, favorite, installed, installedIn, onOpen, onInstall, onToggleFavorite }: ContentCardProps) {
   const t = useT()
   const locale = useLocale()
   const download = useDownloadState(isDownloadOf(hit.title))
   const favoriteLabel = favorite ? t('project.unfavorite') : t('project.favorite')
   const facts = [
     kindLabel(t, hit.kind),
-    (hit.loaders ?? []).slice(0, 3).map(loaderShortLabel).join(', ')
+    (hit.loaders ?? []).slice(0, 3).map(loaderShortLabel).join(', '),
+    installedIn ? t('common.installedIn', { names: installedIn }) : ''
   ].filter(Boolean)
 
   return (
@@ -56,15 +61,21 @@ export function ContentCard({ hit, favorite, onOpen, onInstall, onToggleFavorite
           <Star size={16} fill={favorite ? 'currentColor' : 'none'} />
         </button>
         <button type="button" className="btn btn-ghost" aria-label={`${t('common.view')}: ${hit.title}`} onClick={onOpen}>{t('common.view')}</button>
-        <DownloadButton
-          size="sm"
-          status={download.status}
-          progress={download.progress}
-          label={t('common.install')}
-          description={`${t('common.install')}: ${hit.title}`}
-          onStart={onInstall}
-          onCancel={download.cancellable && download.id ? () => void window.pleton.downloads.cancel(download.id as string) : undefined}
-        />
+        {installed ? (
+          <button type="button" className="btn btn-secondary btn-sm" disabled>
+            <Check size={15} aria-hidden="true" />{t('common.installed')}
+          </button>
+        ) : (
+          <DownloadButton
+            size="sm"
+            status={download.status}
+            progress={download.progress}
+            label={t('common.install')}
+            description={`${t('common.install')}: ${hit.title}`}
+            onStart={onInstall}
+            onCancel={download.cancellable && download.id ? () => void window.pleton.downloads.cancel(download.id as string) : undefined}
+          />
+        )}
       </div>
     </article>
   )

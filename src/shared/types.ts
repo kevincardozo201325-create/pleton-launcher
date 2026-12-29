@@ -481,6 +481,12 @@ export interface FavoriteEntry {
   addedAt: number
 }
 
+/** Project ids already in an instance; datapacks are kept apart by world folder. */
+export interface InstalledContent {
+  ids: string[]
+  worlds: Record<string, string[]>
+}
+
 export interface InstalledModMeta {
   provider: ProviderId
   projectId?: string

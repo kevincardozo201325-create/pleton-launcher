@@ -28,6 +28,7 @@ import type {
   GameState,
   InstallContentRequest,
   InstallContentResult,
+  InstalledContent,
   IpcResult,
   JavaEnvironment,
   JavaListResult,
@@ -197,6 +198,7 @@ const api: PletonApi = {
     search: (query: ContentSearchQuery) => invoke<ContentSearchResult>(IPC.contentSearch, query),
     project: (provider: ProviderId, id: string) =>
       invoke<ContentProject>(IPC.contentProject, provider, id),
+    installed: (profileId: string) => invoke<InstalledContent>(IPC.contentInstalled, profileId),
     versions: (query: ContentVersionsQuery) =>
       invoke<ContentVersion[]>(IPC.contentVersions, query),
     install: (request: InstallContentRequest) =>

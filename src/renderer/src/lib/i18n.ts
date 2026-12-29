@@ -178,6 +178,7 @@ const es = {
   },
   common: {
     play: 'Jugar',
+    installedIn: 'Instalado en {names}',
     stop: 'Detener',
     cancel: 'Cancelar',
     close: 'Cerrar',
@@ -1401,6 +1402,7 @@ const en: typeof es = {
   },
   common: {
     play: 'Play',
+    installedIn: 'Installed in {names}',
     stop: 'Stop',
     cancel: 'Cancel',
     close: 'Close',
