@@ -40,7 +40,7 @@ Todo está en `src/renderer/src/styles/global.css`. Usa `var(--token)`, nunca el
 
 Blanco y negro, por decisión del dueño (1.2.4): nada de verde ni de colores de estado. El tema oscuro es texto y acento blancos sobre negro; el claro es el inverso (`:root:not(.dark)`). `--accent` es blanco o negro y `--accent-contrast` su opuesto. Los errores y avisos se distinguen por el icono y el texto. Los valores están en `global.css`; el cristal sale de `--panel`.
 
-Los mundos dibujados van en grises. Los iconos de mods y las imágenes de noticias son contenido de terceros y conservan su color.
+Las imágenes conservan sus colores originales: mundos de las instancias, ilustraciones de Minecraft, iconos de mods y noticias. El blanco y negro es solo para la interfaz, el logo y la mascota.
 
 ### Marca
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.5 - 2026-12-29
+
+- Las imágenes de las instancias y del juego vuelven a sus colores originales. La interfaz, el logo y Aleta siguen en blanco y negro.
+
 ## 1.2.4 - 2026-12-29
 
 - Blanco y negro: el tema oscuro es blanco sobre negro y el claro es el inverso. Cambian también el logo, el icono de la app, Aleta y los mundos dibujados.

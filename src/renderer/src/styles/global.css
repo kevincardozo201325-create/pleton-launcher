@@ -397,7 +397,7 @@ kbd {
 }
 
 /* Block worlds rendered by the launcher. The neutral ground stays until the picture is ready. */
-.instance-world { display: block; background: var(--panel-2); object-fit: cover; filter: grayscale(1) contrast(1.08); }
+.instance-world { display: block; background: var(--panel-2); object-fit: cover; }
 .instance-world:not([data-ready]) { animation: skeleton-pulse 1.8s ease-in-out infinite; }
 .instance-world[data-ready] { animation: world-in 0.5s ease-out; }
 @keyframes world-in { from { opacity: 0; } }
