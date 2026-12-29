@@ -153,6 +153,8 @@ export interface JavaProfileData {
   loader: LoaderKind
   loaderVersion?: string
   memoryMb: number
+  /** The player fixed memoryMb; otherwise the launcher picks it. */
+  memoryManual?: boolean
   minMemoryMb?: number
   jvmArgs: string
   resolution: Resolution

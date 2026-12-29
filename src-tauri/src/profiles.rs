@@ -1,6 +1,7 @@
 //! Instances: one folder per profile with a profile.json.
 use crate::error::{err, AppError, Result};
 use crate::settings::{self, DEFAULT_JVM_ARGS, MAX_MEMORY_MB, MIN_MEMORY_MB};
+use crate::memory;
 use crate::{events, icons, logger, paths, util};
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use serde_json::{json, Value};
@@ -41,7 +42,7 @@ fn decorate(mut profile: Value) -> Value {
     let java = profile["edition"] == "java";
     let automatic = if custom.is_none() && java { icons::automatic(&root, &id) } else { None };
     if custom.is_none() && java {
-        icons::queue(root, id);
+        icons::queue(root, id.clone());
     }
     if custom.is_some() {
         profile["iconSource"] = json!("custom");
@@ -49,6 +50,14 @@ fn decorate(mut profile: Value) -> Value {
         profile["iconSource"] = json!("mod");
     }
     profile["icon"] = json!(custom.or(automatic));
+    // Unless the player fixed a figure, the memory follows the machine and the instance.
+    if java && profile["java"].is_object() {
+        let auto = profile["java"]["memoryManual"] != true;
+        if auto {
+            let version = profile["java"]["versionId"].as_str().unwrap_or_default().to_string();
+            profile["java"]["memoryMb"] = json!(memory::automatic(&paths::profile_game_dir(&settings::data_root(), &id), &version));
+        }
+    }
     for key in ["playCount", "playTimeMs"] {
         if !profile[key].is_number() {
             profile[key] = json!(0);
@@ -112,7 +121,7 @@ fn resolution(value: &Value) -> Value {
     })
 }
 
-fn memory(value: &Value) -> i64 {
+fn memory_value(value: &Value) -> i64 {
     let fallback = settings::get()["java"]["defaultMemoryMb"].as_i64().unwrap_or(4096);
     settings::clamp(value, MIN_MEMORY_MB, MAX_MEMORY_MB, fallback)
 }
@@ -167,7 +176,8 @@ pub fn create(input: &Value) -> Result<Value> {
         let mut data = json!({
             "versionId": version,
             "loader": loader,
-            "memoryMb": memory(&java["memoryMb"]),
+            "memoryMb": memory_value(&java["memoryMb"]),
+            "memoryManual": java["memoryManual"] == true,
             "jvmArgs": java["jvmArgs"].as_str().map(str::to_string)
                 .or_else(|| config["java"]["defaultJvmArgs"].as_str().map(str::to_string))
                 .unwrap_or_else(|| DEFAULT_JVM_ARGS.to_string()),
@@ -213,7 +223,11 @@ pub fn update(id: &str, patch: &Value) -> Result<Value> {
             let previous_version = next.get("versionId").cloned().unwrap_or_default();
             next.extend(changes.clone());
             let mut next = Value::Object(next);
-            next["memoryMb"] = json!(memory(&next["memoryMb"]));
+            // Setting a figure without saying otherwise, as the crash advice does, fixes it.
+            if changes.contains_key("memoryMb") && !changes.contains_key("memoryManual") {
+                next["memoryManual"] = json!(true);
+            }
+            next["memoryMb"] = json!(memory_value(&next["memoryMb"]));
             next["resolution"] = resolution(&next["resolution"]);
             let new_version = !patch["java"]["versionId"].is_null() && patch["java"]["versionId"] != previous_version;
             let object = next.as_object_mut().unwrap();

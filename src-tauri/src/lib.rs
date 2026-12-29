@@ -24,6 +24,7 @@ mod ipc;
 mod java;
 mod launchers;
 mod logger;
+mod memory;
 mod meta;
 mod modpack;
 mod modrinth;

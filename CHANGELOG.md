@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.8 - 2026-12-29
+
+- La memoria de cada instancia se asigna sola según el equipo, la versión y los mods. En «Editar instancia» puedes fijar un valor.
+
 ## 1.2.7 - 2026-12-29
 
 - Aleta ya no se queda con ojos de más después de pasarle el ratón por encima.

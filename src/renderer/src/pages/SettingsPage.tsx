@@ -24,7 +24,6 @@ import type {
   SettingsPatch,
   UpdateStatus
 } from '@shared/types'
-import { MAX_MEMORY_MB, MIN_MEMORY_MB } from '@shared/catalog'
 import { useApp } from '../store/app'
 import { useSettings } from '../lib/hooks'
 import { useT } from '../lib/useT'
@@ -116,7 +115,6 @@ export function SettingsPage() {
   const platform = useApp((state) => state.platform)
 
   const [section, setSection] = useState<Section>('general')
-  const [memoryDraft, setMemoryDraft] = useState(settings.java.defaultMemoryMb)
   const [jvmDraft, setJvmDraft] = useState(settings.java.defaultJvmArgs)
   const [widthDraft, setWidthDraft] = useState(settings.java.resolution.width)
   const [heightDraft, setHeightDraft] = useState(settings.java.resolution.height)
@@ -134,7 +132,6 @@ export function SettingsPage() {
   })
 
   useEffect(() => {
-    setMemoryDraft(settings.java.defaultMemoryMb)
   }, [settings.java.defaultMemoryMb])
 
   useEffect(() => {
@@ -166,22 +163,6 @@ export function SettingsPage() {
       .catch(() => undefined)
   }, [refreshJava, setUpdateStatus])
 
-  const maxMemory = useMemo(
-    () =>
-      Math.max(
-        MIN_MEMORY_MB,
-        Math.min(
-          MAX_MEMORY_MB,
-          Math.round(
-            Math.max(
-              javaEnvironment?.totalMemoryMb ?? 8192,
-              settings.java.defaultMemoryMb + 1024
-            ) / 512
-          ) * 512
-        )
-      ),
-    [javaEnvironment?.totalMemoryMb, settings.java.defaultMemoryMb]
-  )
 
   const update = async (patch: SettingsPatch): Promise<Settings | null> => {
     try {
@@ -249,13 +230,6 @@ export function SettingsPage() {
       patch.defaultEdition = editions.java ? 'java' : 'bedrock'
     }
     await update(patch)
-  }
-
-  const commitMemory = async () => {
-    const value = Math.min(maxMemory, Math.max(MIN_MEMORY_MB, Math.round(memoryDraft / 512) * 512))
-    setMemoryDraft(value)
-    if (value === settings.java.defaultMemoryMb) return
-    await update({ java: { defaultMemoryMb: value } })
   }
 
   const commitJvm = async () => {
@@ -641,28 +615,7 @@ export function SettingsPage() {
               <div className="setting-row">
                 <div className="setting-info">
                   <div className="setting-label">{t('settings.memoryDefault')}</div>
-                  <div className="setting-desc">
-                    {t('settings.memoryDefaultHint')}{' '}
-                    {t('editor.memoryHint', {
-                      recommended: javaEnvironment?.recommendedMemoryMb ?? 4096
-                    })}
-                  </div>
-                </div>
-                <div className="setting-control">
-                  <input
-                    className="range"
-                    style={{ width: 180 }}
-                    type="range"
-                    min={MIN_MEMORY_MB}
-                    max={maxMemory}
-                    step={512}
-                    value={memoryDraft}
-                    onChange={(event) => setMemoryDraft(Number(event.target.value))}
-                    onPointerUp={() => void commitMemory()}
-                    onKeyUp={() => void commitMemory()}
-                    onBlur={() => void commitMemory()}
-                  />
-                  <span className="badge badge-accent">{memoryDraft} MB</span>
+                  <div className="setting-desc">{t('settings.memoryDefaultHint')}</div>
                 </div>
               </div>
               <div className="setting-row" style={{ alignItems: 'flex-start' }}>

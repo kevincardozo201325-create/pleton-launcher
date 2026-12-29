@@ -65,6 +65,7 @@ export function ProfileEditor({ profileId, edition, initialVersionId }: ProfileE
   const [memoryMb, setMemoryMb] = useState(
     profile?.java?.memoryMb ?? settings.java.defaultMemoryMb
   )
+  const [memoryManual, setMemoryManual] = useState(profile?.java?.memoryManual === true)
   const [jvmArgs, setJvmArgs] = useState(profile?.java?.jvmArgs ?? settings.java.defaultJvmArgs)
   const [width, setWidth] = useState(
     profile?.java?.resolution?.width ?? settings.java.resolution.width
@@ -241,6 +242,7 @@ export function ProfileEditor({ profileId, edition, initialVersionId }: ProfileE
                   loader,
                   loaderVersion: loader === 'vanilla' ? undefined : loaderVersion,
                   memoryMb,
+                  memoryManual,
                   jvmArgs,
                   resolution: { width, height, fullscreen },
                   javaPath: javaPath || undefined
@@ -261,6 +263,7 @@ export function ProfileEditor({ profileId, edition, initialVersionId }: ProfileE
                   loader,
                   loaderVersion: loader === 'vanilla' ? undefined : loaderVersion,
                   memoryMb,
+                  memoryManual,
                   jvmArgs,
                   resolution: { width, height, fullscreen },
                   javaPath: javaPath || undefined
@@ -473,10 +476,19 @@ export function ProfileEditor({ profileId, edition, initialVersionId }: ProfileE
               <div className="field">
                 <div className="split">
                   <span className="label">{t('editor.memory')}</span>
-                  <span className="badge badge-accent">{memoryMb} MB</span>
+                  <span className="badge badge-accent">{memoryManual || profile?.java ? `${memoryMb} MB` : t('editor.memoryAuto')}</span>
                 </div>
+                <label className="checkbox">
+                  <input
+                    type="checkbox"
+                    checked={!memoryManual}
+                    onChange={(event) => setMemoryManual(!event.target.checked)}
+                  />
+                  {t('editor.memoryAuto')}
+                </label>
                 <input
                   className="range"
+                  disabled={!memoryManual}
                   type="range"
                   min={MIN_MEMORY_MB}
                   max={maxMemory}
@@ -485,9 +497,9 @@ export function ProfileEditor({ profileId, edition, initialVersionId }: ProfileE
                   onChange={(event) => setMemoryMb(Number(event.target.value))}
                 />
                 <span className="hint">
-                  {t('editor.memoryHint', {
-                    recommended: javaEnvironment?.recommendedMemoryMb ?? 4096
-                  })}
+                  {memoryManual
+                    ? t('editor.memoryHint', { recommended: javaEnvironment?.recommendedMemoryMb ?? 4096 })
+                    : t('editor.memoryAutoHint')}
                 </span>
               </div>
 
