@@ -11,7 +11,8 @@ const SMILE = 'M26 43h13c0 4.5-2.7 7-6.5 7S26 47.5 26 43z'
 // The .mascot-eyes group follows the pointer.
 const eyes = (rx = 4, ry = 6.5, y = 34, left = 22, right = 43): ReactNode => (
   <g className="mascot-eyes">
-    {[left, right].map((x) => (
+    {/* A wink passes one position twice. Repeated keys would leave stray eyes behind. */}
+    {[...new Set([left, right])].map((x) => (
       <g key={x}>
         <ellipse className="mascot-ink" cx={x} cy={y} rx={rx} ry={ry} />
         <circle className="mascot-glint" cx={x + 1.2} cy={y - 2.8} r={1.4} />

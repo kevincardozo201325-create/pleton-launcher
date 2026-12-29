@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.7 - 2026-12-29
+
+- Aleta ya no se queda con ojos de más después de pasarle el ratón por encima.
+
 ## 1.2.6 - 2026-12-29
 
 - Los botones de eliminar, incluida la barra de «mantener para borrar», y los errores vuelven a estar en rojo en los dos temas.
