@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.6 - 2026-12-29
+
+- Los botones de eliminar, incluida la barra de «mantener para borrar», y los errores vuelven a estar en rojo en los dos temas.
+
 ## 1.2.5 - 2026-12-29
 
 - Las imágenes de las instancias y del juego vuelven a sus colores originales. La interfaz, el logo y Aleta siguen en blanco y negro.
