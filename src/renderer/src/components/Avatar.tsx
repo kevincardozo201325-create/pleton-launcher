@@ -9,12 +9,6 @@ interface AvatarProps {
   className?: string
 }
 
-function hueFor(name: string): number {
-  let hash = 0
-  for (let index = 0; index < name.length; index++) hash = (hash * 31 + name.charCodeAt(index)) % 360
-  return hash
-}
-
 export function Avatar({ name, skinUrl, size = 36, square = false, className = '' }: AvatarProps) {
   const style = useMemo(() => {
     if (skinUrl) {
@@ -26,13 +20,12 @@ export function Avatar({ name, skinUrl, size = 36, square = false, className = '
         imageRendering: 'pixelated' as const
       }
     }
-    const hue = hueFor(name || '?')
     return {
       width: size,
       height: size,
       fontSize: Math.max(10, Math.round(size * 0.36)),
-      background: `hsl(${hue} 28% 22%)`,
-      color: `hsl(${hue} 75% 78%)`
+      background: 'var(--panel-3)',
+      color: 'var(--text)'
     }
   }, [name, skinUrl, size])
 

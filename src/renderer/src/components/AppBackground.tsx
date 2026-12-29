@@ -4,20 +4,21 @@ import { ShaderBackground } from './ui/dithering-bugs'
 
 type Rgb = [number, number, number]
 
-/** Reads a `#rrggbb` token of the active theme. */
+/** Reads a hex token of the active theme. The CSS minifier shortens `#ffffff` to `#fff`. */
 function token(name: string): Rgb {
   const hex = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-  return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255) as Rgb
+  const full = hex.length === 4 ? hex.replace(/[0-9a-f]/gi, '$&$&') : hex
+  return [1, 3, 5].map((at) => parseInt(full.slice(at, at + 2), 16) / 255) as Rgb
 }
 
 const mix = (from: Rgb, to: Rgb, amount: number) =>
   from.map((channel, index) => channel + (to[index] - channel) * amount) as Rgb
 
-/** The dark surfaces of the theme, warming up to a deep shade of its accent. */
+/** The dark surfaces of the theme, fading into a faint shade of its accent. */
 function themeColors(): Rgb[] {
   const bg = token('--bg')
   const accent = token('--accent')
-  return [bg, mix(bg, accent, 0.07), mix(bg, accent, 0.2), mix(bg, accent, 0.42)]
+  return [bg, mix(bg, accent, 0.03), mix(bg, accent, 0.08), mix(bg, accent, 0.16)]
 }
 
 /** The animated ground of the app. It holds still while a game is open, so the GPU stays free for it. */

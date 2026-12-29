@@ -124,8 +124,8 @@ export function ThemeToggle({ className, size = "md" }: ThemeToggleProps) {
         "relative cursor-pointer rounded-full border-2 transition-colors duration-700 ease-[cubic-bezier(0.68,-0.55,0.265,1.55)]",
         config.track,
         isDark
-          ? "border-[#2d2a4e] bg-[#1a1838]"
-          : "border-[#e8d5b7] bg-[#fef3c7]",
+          ? "border-[#2d2d2d] bg-[#1b1b1b]"
+          : "border-[#d7d7d7] bg-[#f2f2f2]",
         className
       )}
       onClick={toggle}
@@ -136,7 +136,7 @@ export function ThemeToggle({ className, size = "md" }: ThemeToggleProps) {
           "absolute top-1/2 grid -translate-y-1/2 place-items-center rounded-full transition-[left,background-color] duration-700 ease-[cubic-bezier(0.68,-0.55,0.265,1.55)]",
           config.knob,
           isDark ? config.knobOffset : config.knobStart,
-          isDark ? "bg-[#e8e6f0] text-[#1a1838]" : "bg-[#ff9500] text-white"
+          isDark ? "bg-[#e7e7e7] text-[#1b1b1b]" : "bg-[#a1a1a1] text-white"
         )}
       >
         <ThemeSunIcon

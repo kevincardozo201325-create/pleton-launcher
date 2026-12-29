@@ -6,7 +6,7 @@
 .mascot:active svg { transform: scale(.94); }
 .mascot-skin { fill: var(--accent); }
 .mascot-ink { fill: var(--accent-contrast); }
-.mascot-glint { fill: #fff; }
+.mascot-glint { fill: #ffffff; }
 .mascot-line { fill: none; stroke: var(--accent-contrast); stroke-linecap: round; stroke-linejoin: round; }
 .mascot-prop { fill: var(--muted); }
 .mascot-prop-line { fill: none; stroke: var(--muted); stroke-linecap: round; stroke-linejoin: round; }

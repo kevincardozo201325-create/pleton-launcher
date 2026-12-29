@@ -12,7 +12,7 @@ Complementos:
 
 Un launcher de Minecraft para escritorio (Electron, React, TypeScript) con Java y Bedrock. Se abre para jugar. El jugador quiere entrar, ver que su instancia está lista y pulsar Jugar en menos de tres segundos.
 
-Identidad: un launcher de bloques, no una plantilla web. El color lo ponen el mundo de la instancia, el verde de la marca y el contenido de Minecraft. Los grises son casi neutros y el acento es uno solo.
+Identidad: un launcher de bloques en blanco y negro. Las superficies flotantes son de cristal y el contraste hace la jerarquía.
 
 Referencia de composición: Lunar Client (distribución, densidad, jerarquía). No se copian su logo, ilustraciones ni textos.
 
@@ -22,7 +22,7 @@ Acabado de la 1.2.3, pedido por el dueño sin cambiar los colores: cristal (pane
 
 1. **Todo responde a una pregunta del jugador:** ¿qué juego?, ¿está listo?, ¿cuánto falta? Lo demás sobra.
 2. **Lo normal calla, lo excepcional habla.** Una insignia aparece solo si requiere atención.
-3. **Un acento, una acción.** El acento (verde) es para la acción principal, lo activo y el foco. Nada más compite con él.
+3. **Un acento, una acción.** El acento (blanco o negro) es para la acción principal, lo activo y el foco. Nada más compite con él.
 4. **La estructura informa.** Filas, líneas y espacio agrupan; la tarjeta se usa solo para objetos comparables.
 5. **Pocos valores, repetidos.** Tamaños, radios, espacios y colores salen de tokens de `global.css`. No inventes valores sueltos.
 6. **La identidad sale del tema.** Bloques, biomas y mundos, no brillos ni degradados decorativos.
@@ -36,38 +36,15 @@ Acabado de la 1.2.3, pedido por el dueño sin cambiar los colores: cristal (pane
 
 Todo está en `src/renderer/src/styles/global.css`. Usa `var(--token)`, nunca el valor literal.
 
-### Color (modo oscuro, por defecto)
+### Color
 
-| Token | Valor | Uso |
-| --- | --- | --- |
-| `--bg` | `#0d0e11` | Fondo de la ventana y de la pantalla de arranque |
-| `--bg-soft` | `#16171b` | Superficie de la página (`--surface-2`) |
-| `--panel` | `#1f2025` | Paneles y tarjetas (`--surface-3`) |
-| `--panel-2` | `#282a2f` | Fila o control en reposo dentro de un panel, ítem activo |
-| `--panel-3` | `#33353b` | Hover de un control, riel de pestañas |
-| `--border` / `--border-strong` | blanco 7 % / 13 % | Líneas divisorias y bordes de campo |
-| `--text` | `#f2f3f6` | Texto principal |
-| `--muted` | `#b5b7be` | Texto secundario |
-| `--faint` | `#9598a0` | Metadatos y pistas (mínimo 5:1 sobre panel) |
-| `--accent` | `#68df56` | Verde PLETON: acción principal, activo, enlace, foco |
-| `--accent-contrast` | `#062008` | Texto sobre el acento |
-| `--accent-soft` | verde 14 % | Fondo suave de acento |
-| `--danger` / `--danger-ink` | `#ff6b6b` / `#ff9292` | Error y acciones destructivas |
-| `--success` | `#63e6a5` | Éxito y juego en marcha |
-| `--warning` | `#ffc46b` | Avisos (solo si algo requiere atención) |
-| `--badge-java-ink` / `--badge-bedrock-ink` | `#ffb27a` / `#8fd0ff` | Edición Java / Bedrock |
+Blanco y negro, por decisión del dueño (1.2.4): nada de verde ni de colores de estado. El tema oscuro es texto y acento blancos sobre negro; el claro es el inverso (`:root:not(.dark)`). `--accent` es blanco o negro y `--accent-contrast` su opuesto. Los errores y avisos se distinguen por el icono y el texto. Los valores están en `global.css`; el cristal sale de `--panel`.
 
-### Color (modo claro, `:root:not(.dark)`)
-
-Mismo orden y mismo significado: `--bg` `#f2f4f2`, `--bg-soft` `#fafbfa`, `--panel` `#ffffff`, `--panel-2` `#edf0ee`, `--panel-3` `#dfe4e1`, `--text` `#141a17`, `--muted` `#46514c`, `--faint` `#5c6862`, `--accent` `#1e7437`, `--accent-2` `#369452`, `--accent-contrast` `#ffffff`, `--danger` `#c0392b`, `--success` `#16794f`, `--warning` `#a05a06`.
-
-`--glass`, `--glass-line`, `--glass-shine` y `--glass-blur` hacen el cristal a partir de `--panel`.
-
-El acento claro es más oscuro a propósito: el verde de marca sobre blanco no llega a 4,5:1.
+Los mundos dibujados van en grises. Los iconos de mods y las imágenes de noticias son contenido de terceros y conservan su color.
 
 ### Marca
 
-`--logo-bg-*`, `--logo-aro-*`, `--logo-cupula-*`, `--logo-aleta-*` son los degradados del logo (`PletonMark`). Se pintan desde tokens para que el logo cambie de tono con el tema.
+`--logo-*` pinta el logo desde tokens: marca blanca sobre negro, e invertida en el tema claro. El icono de la app es la marca blanca sobre un cuadrado negro.
 
 ### Espacio, radios y tamaños
 

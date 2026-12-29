@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.4 - 2026-12-29
+
+- Blanco y negro: el tema oscuro es blanco sobre negro y el claro es el inverso. Cambian también el logo, el icono de la app, Aleta y los mundos dibujados.
+
 ## 1.2.3 - 2026-12-29
 
 - Nuevo aspecto con los mismos colores: paneles de cristal, datos ordenados en Inicio y barra lateral flotante de iconos.
