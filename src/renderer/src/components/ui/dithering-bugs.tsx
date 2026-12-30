@@ -12,7 +12,7 @@
 // other value are the original.
 
 
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 
 const VERT = `attribute vec2 a_position;
 void main() {
@@ -327,6 +327,7 @@ export function ShaderBackground({ className, paused = false, colors }: {
   const pausedRef = useRef(paused)
   const resumeRef = useRef<(() => void) | null>(null)
   const colorsRef = useRef(colors)
+  const [generation, setGeneration] = useState(0)
 
   useEffect(() => {
     pausedRef.current = paused
@@ -346,6 +347,16 @@ export function ShaderBackground({ className, paused = false, colors }: {
     pendingContextReleases.delete(canvas)
     const gl = canvas.getContext("webgl", { antialias: false }) as WebGLRenderingContext
     if (!gl) return
+    // Windows can reset the graphics driver at any time. A canvas that lost its context is
+    // painted solid white, over the theme, so it stays hidden until the context comes back.
+    const onContextLost = (event: Event) => {
+      event.preventDefault()
+      canvas.style.visibility = "hidden"
+    }
+    const onContextRestored = () => setGeneration((n) => n + 1)
+    canvas.addEventListener("webglcontextlost", onContextLost)
+    canvas.addEventListener("webglcontextrestored", onContextRestored)
+    canvas.style.visibility = gl.isContextLost() ? "hidden" : ""
 
     const compile = (type: number, src: string) => {
       const s = gl.createShader(type)!
@@ -604,6 +615,8 @@ export function ShaderBackground({ className, paused = false, colors }: {
           onPointerLeave,
         )
       }
+      canvas.removeEventListener("webglcontextlost", onContextLost)
+      canvas.removeEventListener("webglcontextrestored", onContextRestored)
       gl.deleteBuffer(buf)
       gl.deleteProgram(program)
       const releaseTimer = window.setTimeout(() => {
@@ -615,7 +628,7 @@ export function ShaderBackground({ className, paused = false, colors }: {
       }, 0)
       pendingContextReleases.set(canvas, releaseTimer)
     }
-  }, [])
+  }, [generation])
 
   return (
     <canvas ref={canvasRef} className={className} style={{ display: "block", width: "100%", height: "100%" }} />

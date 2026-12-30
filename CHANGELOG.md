@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.10 - 2026-12-29
+
+- El fondo ya no se pone blanco cuando Windows reinicia la placa de video.
+
 ## 1.2.9 - 2026-12-29
 
 - Lo que la instancia ya tiene (mods, texturas, shaders y datapacks) aparece como «Instalado» y no se puede instalar otra vez. Tampoco se duplican las dependencias.
