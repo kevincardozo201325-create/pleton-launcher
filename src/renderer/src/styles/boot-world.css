@@ -1,0 +1,15 @@
+/* The loading scene (components/BootWorld.tsx). [data-boot] is on the root only while it plays. */
+.boot-world { position: fixed; inset: 0; z-index: 70; width: 100%; height: 100%; pointer-events: none; }
+/* While it still covers the launcher, a click only skips the scene. The title bar stays above it. */
+[data-boot='opening'] .boot-world { pointer-events: auto; }
+[data-boot='opening'] .app-ready { animation: none; }
+/* The mark of the title bar appears when the one in the scene lands on it. */
+[data-boot='loading'] .brand-mark, [data-boot='opening'] .brand-mark { visibility: hidden; }
+
+/* The scene draws the mark, so only the stage and its steps stay, at the bottom. */
+[data-boot='loading'] .boot-screen.app-boot { z-index: 75; align-items: flex-end; background: transparent; }
+[data-boot='loading'] .boot-emblem { display: none; }
+[data-boot='loading'] .boot-status { margin-top: 0; padding: 2px var(--space-3); border-radius: var(--radius-small); background: var(--bg); color: var(--text); font-size: var(--font-size-md); }
+[data-boot='loading'] .boot-progress { width: 150px; }
+/* .app is its own layer; without this the title bar could not rise above the scene. */
+[data-boot] .app { z-index: auto; }

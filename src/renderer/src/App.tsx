@@ -23,6 +23,7 @@ import { SettingsPage } from './pages/SettingsPage'
 import { EnchantmentPlannerPage } from './pages/EnchantmentPlannerPage'
 import { OnboardingPage } from './pages/OnboardingPage'
 import { PletonMark } from './components/PletonMark'
+import { BootWorld } from './components/BootWorld'
 
 function BootScreen() {
   const t = useT()
@@ -140,7 +141,17 @@ class PageErrorBoundary extends Component<
   }
 }
 
+/** The loading scene stays mounted while the launcher replaces the boot screen under it. */
 export function App() {
+  return (
+    <>
+      <Launcher />
+      <BootWorld />
+    </>
+  )
+}
+
+function Launcher() {
   const ready = useApp((state) => state.ready)
   const settings = useApp((state) => state.settings)
   const route = useApp((state) => state.route)

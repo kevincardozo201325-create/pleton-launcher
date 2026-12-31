@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.11 - 2026-12-30
+
+- Nueva pantalla de carga: un mundo se genera desde el centro con el avance real, dibuja el logo y se abre en bloques sobre Inicio. Un clic o una tecla la salta.
+
 ## 1.2.10 - 2026-12-29
 
 - El fondo ya no se pone blanco cuando Windows reinicia la placa de video.

@@ -149,12 +149,12 @@ Aleta es opcional (Ajustes → Apariencia → Mascota). No se mueve de su sitio:
 
 Lo que se ve mientras PLETON inicia (`BootScreen` en `App.tsx`):
 
-- Fondo `--bg` y la barra de título arriba.
-- En el centro: el logo de PLETON (`PletonMark` de 72 px), la etapa real en curso (`app.bootStages.*`) y una barra que avanza cuando termina cada etapa. No hay porcentajes ni barra indeterminada ni imágenes.
+- Fondo `--bg` y la barra de título arriba, siempre por encima de la escena.
+- La escena (`BootWorld`, un lienzo) genera un mundo desde el centro: un anillo de cuadrados por cada etapa real terminada, y sus celdas dibujan el logo. Abajo van la etapa en curso (`app.bootStages.*`) y la barra. No hay porcentajes.
 - Etapas reales, en `store/app.ts`: ajustes y cuentas (`boot.core`), instancias (`profiles.list`), y en paralelo Java, Bedrock y proveedores. Cada etapa opcional tiene tiempo límite (8 s Java y Bedrock, 5 s proveedores).
 - Si una etapa opcional falla o se cuelga: la escena queda quieta, un mensaje breve dice qué falló y aparecen "Reintentar" (relleno de acento) y "Continuar sin conexión". Si falla una etapa necesaria (ajustes o instancias), solo se ofrece "Reintentar".
-- La pantalla se cierra apenas el arranque termina. Inicio entra con un fundido de 0,22 s (`app-ready`).
-- Movimiento: solo avanza la barra cuando termina una etapa. Con «Animaciones» apagado o movimiento reducido, Inicio no se funde al entrar.
+- Al terminar, el logo vuela a su lugar en la barra de título y la escena se abre en bloques sobre Inicio. `ready` no espera a la escena; un clic o una tecla la cierra.
+- Movimiento: la escena obedece solo a «Animaciones», no a los efectos de Windows, por pedido de la persona. Con «Animaciones» apagado queda la pantalla quieta: `PletonMark` de 72 px, etapa y barra.
 - El tema (`pleton.theme` y `pleton.animations` en `localStorage`) se aplica antes del primer pintado con `public/theme-boot.js`, que es un archivo externo porque la CSP empaquetada no permite scripts en línea. El fondo de la ventana también sigue el tema (`#0d0e11` oscuro, `#f2f4f2` claro), igual que `--bg`.
 
 ## 7. Temas
